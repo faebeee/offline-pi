@@ -10,5 +10,6 @@ export * from './modules/modules';
 export * from './network/network';
 export * from './settings/settings';
 export * from './supplies/supplies';
+export * from './sync/sync';
 export * from './system/system';
 export * from './users/users';

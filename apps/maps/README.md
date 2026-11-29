@@ -79,6 +79,7 @@ src/pois/       points of interest; /api/pois
 src/db/         TypeORM entities and migrations
 src/jobs/       job registry + SSE stream; /api/jobs
 src/downloads/  the add-a-region pipeline; /api/downloads
+src/imports/    a finished region from a URL (sync); /api/imports
 src/setup/      first-run bootstrap; /api/status, /api/setup
 src/tools/      go-pmtiles binary wrapper
 src/cli/        headless `setup` and `assets:fetch`, through
@@ -146,6 +147,20 @@ stored ETag is sent as `If-Match`, so a changed build fails instead of
 mixing data); a cancel or `DELETE /api/downloads/:name` removes it. Once the
 region is added, the folder goes. While downloading, a region needs about
 its archive size plus its transfer size on disk.
+
+### Importing a region from a URL
+
+`POST /api/imports` (`ImportRegionRequest`: `url`, the `region` record,
+`force`) adds a finished `.pmtiles` archive fetched from a URL, e.g. another
+outpost sharing its regions (sync). It is an `import` job, so it waits for no
+estimate and shares the one-job lock. The file streams into
+`data/downloads/import-<name>.pmtiles.partial`; a dropped connection is
+retried three times with `Range: bytes=<size>-`, and a failed job keeps the
+partial file so importing the same region (same build and size) again
+resumes it. A cancel deletes it. The finished file must have exactly
+`region.bytes` bytes and a readable pmtiles header before it is moved into
+`data/regions/` and the record is written. Bad input is a 400, an existing
+region without `force` a 409.
 
 ## Points of interest
 
@@ -270,6 +285,7 @@ Region management:
 | `POST /api/setup` | Install the pmtiles binary, vendor fonts and sprites |
 | `GET /api/places?q=` | Candidate boundaries for a place name |
 | `POST /api/downloads` | Start a download; parks on an estimate |
+| `POST /api/imports` | Import a finished region archive from a URL (an `import` job) |
 | `POST /api/downloads/:id/confirm` | Accept the estimate, run the extract |
 | `GET /api/downloads` | Unfinished downloads (paused, failed, interrupted) |
 | `POST /api/downloads/:name/resume` | Go on with an unfinished download |

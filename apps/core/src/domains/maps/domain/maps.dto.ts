@@ -77,7 +77,8 @@ export class JobProgress {
 
 export class Job {
   id!: string;
-  type!: 'download' | 'setup';
+  /** "import": a region copied from another outpost (sync) */
+  type!: 'download' | 'setup' | 'import';
   /** "paused": a download stopped on request; what it fetched is kept for a resume */
   state!: 'estimating' | 'awaiting-confirmation' | 'running' | 'done' | 'failed' | 'cancelled' | 'paused';
   /** short label for the current step, e.g. "downloading tiles" */

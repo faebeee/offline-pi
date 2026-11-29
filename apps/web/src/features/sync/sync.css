@@ -1,0 +1,263 @@
+/* Sync: layout only, tokens only (components from @outpost/ui). */
+
+.sync {
+  gap: var(--space-4);
+}
+
+.sync .card-head .row-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sync .h2,
+.sync .help,
+.sync-bundle p,
+.sync-code p {
+  margin: 0;
+}
+
+.sync-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sync-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* running / last run */
+.sync-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sync-log {
+  max-height: 112px;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  overflow: auto;
+  border: 1px solid var(--line);
+  background: var(--s2);
+  color: var(--fg2);
+  font: 500 12px/16px var(--font-mono);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.sync-run-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* paired devices */
+.sync-peers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sync-last {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.sync-profile-line {
+  margin: 0;
+}
+
+.sync-peer-actions,
+.sync-pair-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* pairing code */
+.sync-code {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--line2);
+  background: var(--s2);
+}
+
+.sync-code-value {
+  font: 700 40px/48px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+  color: var(--acc-ink);
+  overflow-wrap: anywhere;
+}
+
+.sync-code-input {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* sharing (profile) */
+.sync-profile {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sync-profile-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+}
+
+.sync-profile-row + .sync-profile-row {
+  border-top: 1px solid var(--line);
+}
+
+.sync-profile-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.sync-profile-head .row-main {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sync-profile-checks {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.sync-profile-items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--line2);
+}
+
+.sync-profile-items .seg {
+  align-self: flex-start;
+}
+
+.sync-warn {
+  color: var(--cau);
+}
+
+/* item lists with checkboxes (sharing, preview) */
+.sync-items {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sync-items > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.sync-item {
+  min-width: 0;
+}
+
+.sync-item-name {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.sync-item-size {
+  flex: none;
+}
+
+/* preview */
+.sync-preview {
+  gap: var(--space-4);
+}
+
+.sync-preview-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sync-preview-set {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.sync-preview-set.is-off .row-title {
+  color: var(--fg3);
+}
+
+.sync-preview-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+/* bundles */
+.sync-bundles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--space-5);
+}
+
+.sync-bundle {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sync-bundle > .label {
+  margin: 0;
+}
+
+.sync-bundle .btn {
+  align-self: flex-start;
+}
+
+.sync-export-sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+
+.sync-found .list > li {
+  background: var(--s1);
+}
+
+.sync-found .row-main {
+  min-width: 0;
+}

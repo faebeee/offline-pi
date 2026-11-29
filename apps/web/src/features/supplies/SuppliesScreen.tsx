@@ -7,7 +7,9 @@ import {
   suppliesSaveSettings,
   suppliesUpdate,
   useSuppliesItems,
+  useSuppliesPeers,
   useSuppliesStatus,
+  type PeerStock,
   type SuppliesSettings,
   type SuppliesStatus,
   type SupplyItem,
@@ -147,6 +149,8 @@ function Supplies({ status }: { status: SuppliesStatus | undefined }) {
         })
       )}
 
+      <OtherDevices />
+
       {editing && <ItemDialog editing={editing} onClose={() => setEditing(null)} onSaved={refresh} />}
       {settings && status && <SettingsDialog settings={status.settings} onClose={() => setSettings(false)} onSaved={refresh} />}
     </div>
@@ -198,6 +202,102 @@ function Summary({ status, onSettings }: { status: SuppliesStatus; onSettings: (
         <Icon name="sliders" />
         Household
       </button>
+    </article>
+  );
+}
+
+/**
+ * The stock of other outposts, as their last sync brought it: read only,
+ * with its age. Shown only once a paired device has sent its supplies.
+ */
+function OtherDevices() {
+  const peers = useSuppliesPeers({ query: { refetchInterval: POLL_MS } }).data ?? [];
+  if (!peers.length) return null;
+  return (
+    <section className="supplies-peers vstack" aria-labelledby="sup-peers">
+      <div className="supplies-bar">
+        <h2 className="h2" id="sup-peers">
+          Other devices
+        </h2>
+      </div>
+      <p className="help">
+        The stock of paired outposts, as the last sync brought it. Read only: it changes on that device.
+      </p>
+      {peers.map((p) => (
+        <PeerCard key={p.peerId} peer={p} />
+      ))}
+    </section>
+  );
+}
+
+function PeerCard({ peer: p }: { peer: PeerStock }) {
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+  const st = p.status;
+  const s = st.settings;
+  return (
+    <article className="card">
+      <div className="card-head">
+        <h3 className="h2">{p.peerName}</h3>
+        <span className="label">As of {ago(p.fetchedAt / 1000)}</span>
+      </div>
+      <dl className="kv supplies-peer-kv">
+        <dt>Water</dt>
+        <dd>
+          {st.waterDays != null ? `${num(st.waterDays)} of ${s.targetDays} days` : "none"} · {num(st.waterLitres)} L for{" "}
+          {s.people} {s.people === 1 ? "person" : "people"}
+        </dd>
+        <dt>Items</dt>
+        <dd>{st.items}</dd>
+        <dt>Expired</dt>
+        <dd>{st.expired}</dd>
+        <dt>Expiring</dt>
+        <dd>{st.expiring}</dd>
+        <dt>Low</dt>
+        <dd>{st.low}</dd>
+      </dl>
+      {p.items.length > 0 && (
+        <button type="button" className="btn btn-sm btn-ghost" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}>
+          <Icon name="list" />
+          {open ? "Hide items" : `Show ${p.items.length} ${p.items.length === 1 ? "item" : "items"}`}
+        </button>
+      )}
+      {open && (
+        <ul className="list supplies-list" id={listId}>
+          {p.items.map((i) => {
+            const meta = [CATEGORIES.find((c) => c.id === i.category)?.label, i.location, expiryText(i)].filter(Boolean);
+            return (
+              <li key={i.id}>
+                <div className="row static">
+                  <span className="row-main">
+                    <span className="row-title">{i.name}</span>
+                    {meta.length > 0 && <span className="row-meta">{meta.join(" · ")}</span>}
+                  </span>
+                  <span className="supplies-flags">
+                    {i.expired ? (
+                      <Badge state="crit" className="badge-sm">
+                        Expired
+                      </Badge>
+                    ) : i.expiring ? (
+                      <Badge state="cau" className="badge-sm">
+                        Expiring
+                      </Badge>
+                    ) : null}
+                    {i.low && (
+                      <Badge state="cau" className="badge-sm">
+                        Low
+                      </Badge>
+                    )}
+                  </span>
+                  <span className="row-value">
+                    {num(i.quantity)} {i.unit}
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </article>
   );
 }

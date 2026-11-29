@@ -1,0 +1,13 @@
+{
+  "id": "sync",
+  "num": 13,
+  "label": "Sync",
+  "icon": "refresh",
+  "description": "Share board, supplies, files, maps and books with another outpost, over the network or on a USB drive.",
+  "service": "core",
+  "path": "/sync/",
+  "dirs": [],
+  "optional": false,
+  "nav": "system",
+  "admin": true
+}

@@ -1,38 +1,120 @@
 import { ConflictException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { hlcFromSeconds, parseHlc } from '../../../platform/instance/hlc';
+import { InstanceService } from '../../../platform/instance/instance.service';
 import { JsonFile } from '../../../platform/storage/json-file';
+import { remoteWins, tombstoneMaxAgeSeconds, type SyncMeta, type Tombstone } from '../../../platform/sync/record-merge';
 import type { BoardPost, BoardStatus, CreatePostRequest, PostKind, UpdatePostRequest } from '../domain/board.dto';
 import { POST_KINDS } from '../domain/board.dto';
 
 export const MAX_POSTS = 5000;
 
-type Stored = { nextId: number; posts: BoardPost[] };
+/** What is stored per post: the API fields (without origin) and the sync fields. */
+type StoredPost = Omit<BoardPost, 'origin'> & SyncMeta;
+type Stored = { nextId: number; seq: number; posts: StoredPost[]; tombstones: Tombstone[] };
+
+/** A post as another instance gets it: the content and its sync fields, no local id or pin. */
+export type SyncPost = Pick<BoardPost, 'kind' | 'title' | 'body' | 'author' | 'done' | 'createdAt' | 'updatedAt'> & Omit<SyncMeta, 'seq'>;
+export type SyncTombstone = Omit<Tombstone, 'seq'>;
+export type BoardChanges = { posts: SyncPost[]; tombstones: SyncTombstone[]; next: number; more: boolean };
+export type ApplyResult = { added: number; updated: number; deleted: number; skipped: number };
 
 const now = () => Math.floor(Date.now() / 1000);
+const UID = /^[0-9a-f-]{8,64}$/;
 
 /** pinned first, done last, newest change first */
-const order = (a: BoardPost, b: BoardPost) =>
+const order = (a: Omit<BoardPost, 'origin'>, b: Omit<BoardPost, 'origin'>) =>
   Number(b.pinned) - Number(a.pinned) || Number(a.done) - Number(b.done) || b.updatedAt - a.updatedAt || b.id - a.id;
+
+/** A post from another instance, checked like a request body (it is untrusted input). */
+function cleanRemotePost(p: unknown): SyncPost | null {
+  const r = p as Partial<SyncPost> | null;
+  if (!r || typeof r !== 'object') return null;
+  const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : null);
+  const title = str(r.title, 120);
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : null);
+  if (!POST_KINDS.includes(r.kind as PostKind) || !title) return null;
+  if (typeof r.uid !== 'string' || !UID.test(r.uid) || typeof r.origin !== 'string' || !UID.test(r.origin)) return null;
+  if (typeof r.hlc !== 'string' || !parseHlc(r.hlc)) return null;
+  const createdAt = num(r.createdAt);
+  const updatedAt = num(r.updatedAt);
+  if (createdAt === null || updatedAt === null) return null;
+  return {
+    kind: r.kind as PostKind,
+    title,
+    body: str(r.body, 4000) ?? '',
+    author: str(r.author, 60) || null,
+    done: r.done === true,
+    createdAt,
+    updatedAt,
+    uid: r.uid,
+    origin: r.origin,
+    originName: str(r.originName, 40) || 'another outpost',
+    hlc: r.hlc,
+  };
+}
+
+function cleanRemoteTombstone(t: unknown): SyncTombstone | null {
+  const r = t as Partial<SyncTombstone> | null;
+  if (!r || typeof r !== 'object') return null;
+  if (typeof r.uid !== 'string' || !UID.test(r.uid) || typeof r.origin !== 'string' || !UID.test(r.origin)) return null;
+  if (typeof r.hlc !== 'string' || !parseHlc(r.hlc)) return null;
+  const deletedAt = typeof r.deletedAt === 'number' && Number.isFinite(r.deletedAt) ? Math.floor(r.deletedAt) : now();
+  return { uid: r.uid, origin: r.origin, hlc: r.hlc, deletedAt };
+}
 
 /**
  * The board's posts, kept by core in CORE_DATA_DIR/board.json (small: at
  * most MAX_POSTS short posts). Held in memory, every change saved at once.
+ *
+ * Syncable (domain sync): every post has a uid shared by all instances,
+ * its origin and the HLC of its last change; a deleted post leaves a
+ * tombstone (purged after SYNC_TOMBSTONE_DAYS) so a sync doesn't bring it
+ * back. `seq` counts the changes on this instance: changes(since) gives
+ * another instance what changed after its last sync. `pinned` stays local.
  */
 @Injectable()
 export class BoardStore implements OnModuleInit {
   private readonly logger = new Logger('BoardStore');
   private readonly file = JsonFile.inDataDir<Partial<Stored>>('board.json', () => ({}));
-  private data: Stored = { nextId: 1, posts: [] };
+  private data: Stored = { nextId: 1, seq: 0, posts: [], tombstones: [] };
+
+  constructor(private readonly instance: InstanceService) {}
 
   async onModuleInit(): Promise<void> {
     const raw = await this.file.load();
-    const posts = Array.isArray(raw.posts) ? raw.posts.filter((p) => POST_KINDS.includes(p?.kind)) : [];
+    const posts = (Array.isArray(raw.posts) ? raw.posts : []).filter((p) => POST_KINDS.includes(p?.kind));
+    const tombstones = Array.isArray(raw.tombstones) ? raw.tombstones.filter((t) => typeof t?.uid === 'string') : [];
     const nextId = Math.max(Number(raw.nextId) || 1, ...posts.map((p) => p.id + 1));
-    this.data = { nextId, posts };
+    let seq = Math.max(Number(raw.seq) || 0, ...posts.map((p) => p.seq || 0), ...tombstones.map((t) => t.seq || 0));
+    // posts from before sync: give them their sync fields once
+    let migrated = 0;
+    for (const p of posts) {
+      if (typeof p.uid === 'string' && typeof p.hlc === 'string') continue;
+      p.uid = randomUUID();
+      p.origin = this.instance.id;
+      p.originName = this.instance.name;
+      p.hlc = hlcFromSeconds(p.updatedAt, this.instance.id);
+      p.seq = ++seq;
+      migrated += 1;
+    }
+    for (const p of posts) this.instance.receive(p.hlc);
+    this.data = { nextId, seq, posts, tombstones };
+    this.purgeTombstones();
+    if (migrated) await this.save();
     if (posts.length) this.logger.log(`Loaded ${posts.length} posts from ${this.file.path}`);
   }
 
+  private view(p: StoredPost): BoardPost {
+    const { uid: _uid, origin, originName, hlc: _hlc, seq: _seq, ...post } = p;
+    return { ...post, origin: origin === this.instance.id ? null : { id: origin, name: originName } };
+  }
+
   list(kind?: PostKind, includeDone = true): BoardPost[] {
-    return this.data.posts.filter((p) => (!kind || p.kind === kind) && (includeDone || !p.done)).sort(order);
+    return this.data.posts
+      .filter((p) => (!kind || p.kind === kind) && (includeDone || !p.done))
+      .sort(order)
+      .map((p) => this.view(p));
   }
 
   status(): BoardStatus {
@@ -50,7 +132,7 @@ export class BoardStore implements OnModuleInit {
       throw new ConflictException(`The board is full (${MAX_POSTS} posts). Delete old ones first.`);
     }
     const t = now();
-    const post: BoardPost = {
+    const post: StoredPost = {
       id: this.data.nextId++,
       kind: body.kind,
       title: body.title,
@@ -60,10 +142,15 @@ export class BoardStore implements OnModuleInit {
       done: false,
       createdAt: t,
       updatedAt: t,
+      uid: randomUUID(),
+      origin: this.instance.id,
+      originName: this.instance.name,
+      hlc: this.instance.now(),
+      seq: ++this.data.seq,
     };
     this.data.posts.push(post);
     await this.save();
-    return post;
+    return this.view(post);
   }
 
   async update(id: number, body: UpdatePostRequest): Promise<BoardPost> {
@@ -72,20 +159,118 @@ export class BoardStore implements OnModuleInit {
     if (body.title !== undefined) post.title = body.title;
     if (body.body !== undefined) post.body = body.body;
     if (body.author !== undefined) post.author = body.author || null;
-    if (body.pinned !== undefined) post.pinned = body.pinned;
     if (body.done !== undefined) post.done = body.done;
+    const content = [body.kind, body.title, body.body, body.author, body.done].some((v) => v !== undefined);
+    if (body.pinned !== undefined) post.pinned = body.pinned;
     post.updatedAt = now();
+    // pinning is this instance's business: only content changes are synced
+    if (content) {
+      post.hlc = this.instance.now();
+      post.seq = ++this.data.seq;
+    }
     await this.save();
-    return post;
+    return this.view(post);
   }
 
   async remove(id: number): Promise<void> {
-    this.find(id);
+    const post = this.find(id);
     this.data.posts = this.data.posts.filter((p) => p.id !== id);
+    this.data.tombstones.push({ uid: post.uid, origin: post.origin, hlc: this.instance.now(), seq: ++this.data.seq, deletedAt: now() });
     await this.save();
   }
 
-  private find(id: number): BoardPost {
+  // ------------------------------------------------------------- sync ----
+
+  /** The change counter: everything up to it has been handed out by changes(). */
+  get seq(): number {
+    return this.data.seq;
+  }
+
+  /**
+   * Posts and tombstones changed after SINCE (this instance's seq), oldest
+   * change first, at most LIMIT; `next` is the cursor for the next call.
+   * KINDS limits the posts (tombstones always go along: they carry no
+   * content).
+   */
+  changes(since: number, kinds: readonly PostKind[] | null, limit = 200): BoardChanges {
+    type Item = { seq: number; post?: StoredPost; tomb?: Tombstone };
+    const items: Item[] = [
+      ...this.data.posts.filter((p) => p.seq > since && (!kinds || kinds.includes(p.kind))).map((p) => ({ seq: p.seq, post: p })),
+      ...this.data.tombstones.filter((t) => t.seq > since).map((t) => ({ seq: t.seq, tomb: t })),
+    ].sort((a, b) => a.seq - b.seq);
+    const page = items.slice(0, limit);
+    const more = items.length > page.length;
+    return {
+      posts: page.filter((i) => i.post).map(({ post: p }) => ({
+        kind: p!.kind, title: p!.title, body: p!.body, author: p!.author, done: p!.done,
+        createdAt: p!.createdAt, updatedAt: p!.updatedAt,
+        uid: p!.uid, origin: p!.origin, originName: p!.originName, hlc: p!.hlc,
+      })),
+      tombstones: page.filter((i) => i.tomb).map(({ tomb: t }) => ({ uid: t!.uid, origin: t!.origin, hlc: t!.hlc, deletedAt: t!.deletedAt })),
+      // the end of this page; with nothing left, everything so far
+      next: more ? page[page.length - 1].seq : Math.max(since, this.data.seq),
+      more,
+    };
+  }
+
+  /**
+   * Merges posts and tombstones from another instance: per post the later
+   * change (HLC) wins; merged changes get a new local seq, so they travel on
+   * to other instances. Returns what changed here.
+   */
+  async applyRemote(rawPosts: unknown[], rawTombstones: unknown[]): Promise<ApplyResult> {
+    const result: ApplyResult = { added: 0, updated: 0, deleted: 0, skipped: 0 };
+    for (const raw of rawPosts) {
+      const r = cleanRemotePost(raw);
+      if (!r) {
+        result.skipped += 1;
+        continue;
+      }
+      this.instance.receive(r.hlc);
+      const post = this.data.posts.find((p) => p.uid === r.uid);
+      const tomb = this.data.tombstones.find((t) => t.uid === r.uid);
+      if (!remoteWins(post ?? tomb, r)) continue;
+      if (post) {
+        Object.assign(post, { kind: r.kind, title: r.title, body: r.body, author: r.author, done: r.done, updatedAt: r.updatedAt, originName: r.originName, hlc: r.hlc, seq: ++this.data.seq });
+        result.updated += 1;
+        continue;
+      }
+      if (this.data.posts.length >= MAX_POSTS) {
+        result.skipped += 1;
+        continue;
+      }
+      if (tomb) this.data.tombstones = this.data.tombstones.filter((t) => t !== tomb);
+      this.data.posts.push({ ...r, id: this.data.nextId++, pinned: false, seq: ++this.data.seq });
+      result.added += 1;
+    }
+    for (const raw of rawTombstones) {
+      const r = cleanRemoteTombstone(raw);
+      if (!r) {
+        result.skipped += 1;
+        continue;
+      }
+      this.instance.receive(r.hlc);
+      const post = this.data.posts.find((p) => p.uid === r.uid);
+      const tomb = this.data.tombstones.find((t) => t.uid === r.uid);
+      if (!remoteWins(post ?? tomb, r)) continue;
+      if (post) {
+        this.data.posts = this.data.posts.filter((p) => p !== post);
+        result.deleted += 1;
+      }
+      if (tomb) Object.assign(tomb, { hlc: r.hlc, deletedAt: r.deletedAt, seq: ++this.data.seq });
+      else this.data.tombstones.push({ ...r, seq: ++this.data.seq });
+    }
+    this.purgeTombstones();
+    await this.save();
+    return result;
+  }
+
+  private purgeTombstones(): void {
+    const cutoff = now() - tombstoneMaxAgeSeconds();
+    this.data.tombstones = this.data.tombstones.filter((t) => t.deletedAt >= cutoff);
+  }
+
+  private find(id: number): StoredPost {
     const post = this.data.posts.find((p) => p.id === id);
     if (!post) throw new NotFoundException(`Post ${id} does not exist.`);
     return post;

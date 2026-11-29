@@ -92,6 +92,18 @@ books.
 - API (core's library domain): `GET /api/library/catalog`,
   `PUT /api/library/selection` (`{ keys }`, the complete new selection),
   `POST /api/library/sync` (`{ update }`, retry or check for updates).
+- Books from another outpost (sync): core's sync domain runs
+  `knowledge fetch-bg URL FILE SIZE` in the container. Core can only read
+  the content dir, so the container downloads the ZIM itself with `aria2c`
+  from a direct URL with range support (the other outpost's core, or this
+  core on loopback for a staged upload) into `.partial/`, checks it has
+  exactly SIZE bytes, moves it into `zim/` and rebuilds `library.xml`. It
+  adds the book's key to `selection.txt` first, so `apply`/`prune` keep it.
+  One fetch at a time (exit 3 while one runs, exit 2 for invalid
+  arguments); the status is `.cache/fetch.json` (`file`, `state`
+  running/done/failed, `error`, `bytes`, `startedAt`, `finishedAt`), which
+  core reads through its host mount. A failed fetch keeps its partial file,
+  so the next try resumes; a sync skips the book while it is being fetched.
 - Upgrading from the old fixed set (`zims.txt`): on the first start without
   `selection.txt` the container selects every book already on disk, so
   nothing is deleted or downloaded.
@@ -151,7 +163,7 @@ unless you confirm deleting it.
 
 ```
 Dockerfile                kiwix-serve + aria2/curl/xmlstarlet
-container/knowledge.sh    In-container tool: serve / apply / sync / prune / list / library
+container/knowledge.sh    In-container tool: serve / apply / sync / fetch-bg / prune / list / library
 module.json               Module manifest (path, port, data dir, health /svc/library/)
 ```
 

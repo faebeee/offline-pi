@@ -7,6 +7,21 @@ import { APPS_DIR } from '../../../platform/modules/registry';
 /** A Kiwix name: the ZIM file name without date suffix and ".zim". */
 export const KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
+/** A ZIM file name (same rule as knowledge.sh fetch-bg). */
+export const ZIM_FILE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*\.zim$/;
+
+/** The knowledge container's one fetch (fetch-bg), from .cache/fetch.json. */
+export type FetchStatus = {
+  file: string;
+  state: 'running' | 'done' | 'failed';
+  error: string | null;
+  /** The book's size in bytes. */
+  bytes: number;
+  /** Unix seconds. */
+  startedAt: number | null;
+  finishedAt: number | null;
+};
+
 /** "wikipedia_en_all_maxi_2026-10.zim" -> "wikipedia_en_all_maxi" (same rule as knowledge.sh). */
 export function zimKey(file: string): string {
   return file
@@ -73,6 +88,46 @@ export class ContentDir {
       }
     }
     return out;
+  }
+
+  /**
+   * The last fetch (knowledge.sh fetch-bg), or null when there was none or
+   * the file is unreadable. "running" can be stale only until the container
+   * starts again (it marks it failed).
+   */
+  async fetchStatus(): Promise<FetchStatus | null> {
+    const text = await this.readText('.cache', 'fetch.json');
+    if (!text) return null;
+    let raw: Record<string, unknown>;
+    try {
+      raw = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      return null;
+    }
+    if (!raw || typeof raw !== 'object') return null;
+    const time = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null);
+    const state = raw.state;
+    if (typeof raw.file !== 'string' || !ZIM_FILE_PATTERN.test(raw.file)) return null;
+    if (state !== 'running' && state !== 'done' && state !== 'failed') return null;
+    return {
+      file: raw.file,
+      state,
+      error: typeof raw.error === 'string' && raw.error ? raw.error : null,
+      bytes: typeof raw.bytes === 'number' && Number.isFinite(raw.bytes) && raw.bytes > 0 ? raw.bytes : 0,
+      startedAt: time(raw.startedAt),
+      finishedAt: time(raw.finishedAt),
+    };
+  }
+
+  /** Whether zim/ has exactly this file (a plain ZIM file name, no path). */
+  async hasZim(file: string): Promise<boolean> {
+    const dir = this.path();
+    if (!dir || !ZIM_FILE_PATTERN.test(file)) return false;
+    try {
+      return (await stat(join(dir, 'zim', file))).isFile();
+    } catch {
+      return false;
+    }
   }
 
   /** Bytes free for downloads, or null when unknown. */

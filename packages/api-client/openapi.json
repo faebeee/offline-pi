@@ -1576,6 +1576,31 @@
         ]
       }
     },
+    "/api/supplies/peers": {
+      "get": {
+        "operationId": "suppliesPeers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PeerStock"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "The stock of paired instances, as of their last sync (domain sync, read only).",
+        "tags": [
+          "supplies"
+        ]
+      }
+    },
     "/api/supplies/status": {
       "get": {
         "operationId": "suppliesStatus",
@@ -2316,6 +2341,396 @@
         "summary": "Runs every check (setup, modules, storage, host); takes a few seconds.",
         "tags": [
           "diagnostics"
+        ]
+      }
+    },
+    "/api/sync/status": {
+      "get": {
+        "operationId": "syncStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncStatus"
+                }
+              }
+            }
+          }
+        },
+        "summary": "This device, the paired ones, the running (or last) sync and an open pairing code.",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/sync/local": {
+      "get": {
+        "operationId": "syncLocal",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalItems"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What this device could share: board kinds, Files folders, map regions, books.",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/sync/instance": {
+      "put": {
+        "operationId": "syncRename",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameInstanceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncInstance"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The name other devices see.",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/sync/pair/code": {
+      "post": {
+        "operationId": "syncNewCode",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairCode"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A pairing code (10 minutes, one use) to type on the other device.",
+        "tags": [
+          "sync"
+        ]
+      },
+      "delete": {
+        "operationId": "syncCancelCode",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Close the open pairing code.",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/sync/peers": {
+      "post": {
+        "operationId": "syncAddPeer",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPeerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeerView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Pair with another device: its address and the code it shows.",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/sync/peers/{id}/profile": {
+      "put": {
+        "operationId": "syncUpdateProfile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeerView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What is shared with a paired device.",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/sync/peers/{id}": {
+      "delete": {
+        "operationId": "syncRemovePeer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Unpair (this side only; the other device keeps its entry until it unpairs too).",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/sync/peers/{id}/preview": {
+      "get": {
+        "operationId": "syncPreview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncPreview"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What a sync with that device would bring here now.",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/sync/peers/{id}/run": {
+      "post": {
+        "operationId": "syncRun",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunState"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sync now: fetch from the device, then ask it to fetch from here.",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/sync/import/preview": {
+      "get": {
+        "operationId": "syncImportPreview",
+        "parameters": [
+          {
+            "name": "path",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncPreview"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What importing a bundle would bring.",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/sync/import": {
+      "post": {
+        "operationId": "syncImportBundle",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunState"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Import a bundle (from Files or a folder on the Pi).",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/sync/export": {
+      "post": {
+        "operationId": "syncExportBundle",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunState"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Export a bundle into Files (Sync/...), for a paired device or with chosen datasets.",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
+    "/api/sync/run/cancel": {
+      "post": {
+        "operationId": "syncCancel",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Stop the running sync after its current step.",
+        "tags": [
+          "sync"
         ]
       }
     }
@@ -3814,9 +4229,11 @@
             "type": "string"
           },
           "type": {
+            "description": "\"import\": a region copied from another outpost (sync)",
             "enum": [
               "setup",
-              "download"
+              "download",
+              "import"
             ],
             "type": "string"
           },
@@ -4776,6 +5193,23 @@
           "updatedAt"
         ]
       },
+      "PostOrigin": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "its instance id"
+          },
+          "name": {
+            "type": "string",
+            "description": "its display name, e.g. \"Base camp\""
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
       "BoardPost": {
         "type": "object",
         "properties": {
@@ -4818,6 +5252,16 @@
           "updatedAt": {
             "type": "number",
             "description": "unix seconds"
+          },
+          "origin": {
+            "nullable": true,
+            "description": "where it was written when it came from another instance by sync; null: written here",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PostOrigin"
+              }
+            ]
           }
         },
         "required": [
@@ -4829,7 +5273,8 @@
           "pinned",
           "done",
           "createdAt",
-          "updatedAt"
+          "updatedAt",
+          "origin"
         ]
       },
       "CreatePostRequest": {
@@ -4895,6 +5340,91 @@
             "type": "boolean"
           }
         }
+      },
+      "SupplyItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "other",
+              "power",
+              "food",
+              "water",
+              "medicine",
+              "hygiene",
+              "tools"
+            ],
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string",
+            "description": "free text, e.g. \"L\", \"kg\", \"pcs\"; L, dl, cl and ml count as water"
+          },
+          "minimum": {
+            "type": "number",
+            "nullable": true,
+            "description": "below this the item is low"
+          },
+          "expires": {
+            "type": "string",
+            "nullable": true,
+            "description": "YYYY-MM-DD"
+          },
+          "location": {
+            "type": "string",
+            "nullable": true,
+            "description": "where it is kept, e.g. \"Cellar shelf 2\""
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "daysLeft": {
+            "type": "number",
+            "nullable": true,
+            "description": "days until it expires (negative: expired), null without a date"
+          },
+          "expired": {
+            "type": "boolean"
+          },
+          "expiring": {
+            "type": "boolean",
+            "description": "expires within the warning window (expiryWarningDays)"
+          },
+          "low": {
+            "type": "boolean",
+            "description": "quantity below its minimum"
+          },
+          "updatedAt": {
+            "type": "number",
+            "description": "unix seconds"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "quantity",
+          "unit",
+          "minimum",
+          "expires",
+          "location",
+          "note",
+          "daysLeft",
+          "expired",
+          "expiring",
+          "low",
+          "updatedAt"
+        ]
       },
       "CategoryCounts": {
         "type": "object",
@@ -5006,89 +5536,36 @@
           "updatedAt"
         ]
       },
-      "SupplyItem": {
+      "PeerStock": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "number"
+          "peerId": {
+            "type": "string",
+            "description": "the instance it belongs to"
           },
-          "name": {
+          "peerName": {
             "type": "string"
           },
-          "category": {
-            "enum": [
-              "other",
-              "power",
-              "food",
-              "water",
-              "medicine",
-              "hygiene",
-              "tools"
-            ],
-            "type": "string"
-          },
-          "quantity": {
-            "type": "number"
-          },
-          "unit": {
-            "type": "string",
-            "description": "free text, e.g. \"L\", \"kg\", \"pcs\"; L, dl, cl and ml count as water"
-          },
-          "minimum": {
+          "fetchedAt": {
             "type": "number",
-            "nullable": true,
-            "description": "below this the item is low"
+            "description": "ms since epoch: when this copy was fetched"
           },
-          "expires": {
-            "type": "string",
-            "nullable": true,
-            "description": "YYYY-MM-DD"
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplyItem"
+            }
           },
-          "location": {
-            "type": "string",
-            "nullable": true,
-            "description": "where it is kept, e.g. \"Cellar shelf 2\""
-          },
-          "note": {
-            "type": "string",
-            "nullable": true
-          },
-          "daysLeft": {
-            "type": "number",
-            "nullable": true,
-            "description": "days until it expires (negative: expired), null without a date"
-          },
-          "expired": {
-            "type": "boolean"
-          },
-          "expiring": {
-            "type": "boolean",
-            "description": "expires within the warning window (expiryWarningDays)"
-          },
-          "low": {
-            "type": "boolean",
-            "description": "quantity below its minimum"
-          },
-          "updatedAt": {
-            "type": "number",
-            "description": "unix seconds"
+          "status": {
+            "$ref": "#/components/schemas/SuppliesStatus"
           }
         },
         "required": [
-          "id",
-          "name",
-          "category",
-          "quantity",
-          "unit",
-          "minimum",
-          "expires",
-          "location",
-          "note",
-          "daysLeft",
-          "expired",
-          "expiring",
-          "low",
-          "updatedAt"
+          "peerId",
+          "peerName",
+          "fetchedAt",
+          "items",
+          "status"
         ]
       },
       "CreateItemRequest": {
@@ -6349,6 +6826,599 @@
           "counts",
           "checks"
         ]
+      },
+      "SyncInstance": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "the instance id (random, made once per install)"
+          },
+          "name": {
+            "type": "string",
+            "description": "its display name"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "DatasetProfile": {
+        "type": "object",
+        "properties": {
+          "send": {
+            "type": "boolean",
+            "description": "this instance gives it to the peer"
+          },
+          "receive": {
+            "type": "boolean",
+            "description": "this instance takes it from the peer"
+          },
+          "items": {
+            "nullable": true,
+            "description": "What is sent: board kinds, Files folders, region names or book keys;\nnull = all of it. Ignored for supplies.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "send",
+          "receive",
+          "items"
+        ]
+      },
+      "SyncProfile": {
+        "type": "object",
+        "properties": {
+          "board": {
+            "$ref": "#/components/schemas/DatasetProfile"
+          },
+          "supplies": {
+            "$ref": "#/components/schemas/DatasetProfile"
+          },
+          "files": {
+            "$ref": "#/components/schemas/DatasetProfile"
+          },
+          "maps": {
+            "$ref": "#/components/schemas/DatasetProfile"
+          },
+          "library": {
+            "$ref": "#/components/schemas/DatasetProfile"
+          }
+        },
+        "required": [
+          "board",
+          "supplies",
+          "files",
+          "maps",
+          "library"
+        ]
+      },
+      "LastSync": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "number",
+            "description": "ms since epoch"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "summary": {
+            "type": "string",
+            "description": "e.g. \"3 posts, 1 region\""
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "at",
+          "ok",
+          "summary",
+          "error"
+        ]
+      },
+      "PeerView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "where this instance reaches it, e.g. http://10.42.0.1:8080"
+          },
+          "pairedAt": {
+            "type": "number",
+            "description": "ms since epoch"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/SyncProfile"
+          },
+          "lastSync": {
+            "nullable": true,
+            "description": "the last sync this instance ran with it, or that it ran with this one",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LastSync"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "url",
+          "pairedAt",
+          "profile",
+          "lastSync"
+        ]
+      },
+      "RunResult": {
+        "type": "object",
+        "properties": {
+          "dataset": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string",
+            "description": "e.g. \"2 new, 1 changed\""
+          }
+        },
+        "required": [
+          "dataset",
+          "summary"
+        ]
+      },
+      "RunState": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "description": "peer: a sync with a paired instance; import / export: a bundle",
+            "enum": [
+              "import",
+              "peer",
+              "export"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "done",
+              "running",
+              "failed",
+              "cancelled"
+            ],
+            "type": "string"
+          },
+          "peer": {
+            "nullable": true,
+            "description": "the other side (peer, or the bundle's instance)",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SyncInstance"
+              }
+            ]
+          },
+          "stage": {
+            "type": "string",
+            "description": "what it does now"
+          },
+          "dataset": {
+            "type": "string",
+            "nullable": true
+          },
+          "item": {
+            "type": "string",
+            "nullable": true
+          },
+          "bytes": {
+            "type": "number",
+            "nullable": true,
+            "description": "progress of the current item"
+          },
+          "total": {
+            "type": "number",
+            "nullable": true
+          },
+          "startedAt": {
+            "type": "number",
+            "description": "ms since epoch"
+          },
+          "finishedAt": {
+            "type": "number",
+            "nullable": true
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunResult"
+            }
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          },
+          "log": {
+            "description": "the last lines of its log",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "path": {
+            "type": "string",
+            "nullable": true,
+            "description": "export: the bundle's folder in Files"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "state",
+          "peer",
+          "stage",
+          "dataset",
+          "item",
+          "bytes",
+          "total",
+          "startedAt",
+          "finishedAt",
+          "results",
+          "error",
+          "log",
+          "path"
+        ]
+      },
+      "PairCode": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "8 characters, to type on the other instance"
+          },
+          "expiresAt": {
+            "type": "number",
+            "description": "ms since epoch"
+          }
+        },
+        "required": [
+          "code",
+          "expiresAt"
+        ]
+      },
+      "SyncStatus": {
+        "type": "object",
+        "properties": {
+          "instance": {
+            "$ref": "#/components/schemas/SyncInstance"
+          },
+          "peers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeerView"
+            }
+          },
+          "run": {
+            "nullable": true,
+            "description": "the running or last run (since core started)",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RunState"
+              }
+            ]
+          },
+          "pairCode": {
+            "nullable": true,
+            "description": "an open pairing code of this instance",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PairCode"
+              }
+            ]
+          }
+        },
+        "required": [
+          "instance",
+          "peers",
+          "run",
+          "pairCode"
+        ]
+      },
+      "LocalItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "bytes"
+        ]
+      },
+      "LocalItems": {
+        "type": "object",
+        "properties": {
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocalItem"
+            }
+          },
+          "folders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocalItem"
+            }
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocalItem"
+            }
+          },
+          "books": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocalItem"
+            }
+          }
+        },
+        "required": [
+          "kinds",
+          "folders",
+          "regions",
+          "books"
+        ]
+      },
+      "RenameInstanceRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "AddPeerRequest": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "the other instance's address: \"10.42.0.1\", \"10.42.0.1:8080\" or \"http://basecamp.local:8080\"",
+            "minLength": 3,
+            "maxLength": 200
+          },
+          "code": {
+            "type": "string",
+            "description": "the pairing code it shows",
+            "pattern": "^[A-Z0-9]{8}$"
+          }
+        },
+        "required": [
+          "url",
+          "code"
+        ]
+      },
+      "UpdateProfileRequest": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "description": "per dataset: send, receive, items (checked by the service)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SyncProfile"
+              }
+            ]
+          }
+        },
+        "required": [
+          "profile"
+        ]
+      },
+      "PreviewItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "\"<dataset>:<name>\", for skip"
+          },
+          "dataset": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "description": "new: not here yet; update: newer than here; conflict: kept as a copy; merge: records merged; snapshot: replaces the last copy",
+            "enum": [
+              "update",
+              "snapshot",
+              "new",
+              "conflict",
+              "merge"
+            ]
+          },
+          "bytes": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "dataset",
+          "name",
+          "label",
+          "action",
+          "bytes"
+        ]
+      },
+      "PreviewDataset": {
+        "type": "object",
+        "properties": {
+          "dataset": {
+            "type": "string"
+          },
+          "offered": {
+            "type": "boolean",
+            "description": "the other side offers it"
+          },
+          "receiving": {
+            "type": "boolean",
+            "description": "this side takes it (its profile, or always for a bundle)"
+          },
+          "summary": {
+            "type": "string",
+            "description": "e.g. \"2 new regions, 1.3 GB\""
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreviewItem"
+            }
+          },
+          "bytes": {
+            "type": "number",
+            "description": "bytes to transfer"
+          },
+          "freeBytes": {
+            "type": "number",
+            "nullable": true,
+            "description": "free space where it goes, null when unknown"
+          },
+          "enough": {
+            "type": "boolean",
+            "description": "false: not enough free space"
+          }
+        },
+        "required": [
+          "dataset",
+          "offered",
+          "receiving",
+          "summary",
+          "items",
+          "bytes",
+          "freeBytes",
+          "enough"
+        ]
+      },
+      "SyncPreview": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/SyncInstance"
+          },
+          "verified": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "bundle: signed by a paired instance (true), unsigned or from an unknown one (false); null for a peer"
+          },
+          "datasets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreviewDataset"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "source",
+          "verified",
+          "datasets",
+          "warnings"
+        ]
+      },
+      "RunRequest": {
+        "type": "object",
+        "properties": {
+          "skip": {
+            "description": "preview item ids to leave out this time",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ImportRequest": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "a bundle folder: in Files (\"Sync/outpost-sync-...\") or an absolute path on the Pi (a USB drive)",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "skip": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "ExportRequest": {
+        "type": "object",
+        "properties": {
+          "peerId": {
+            "type": "string",
+            "description": "export what this instance sends to that peer (its profile), signed for it"
+          },
+          "datasets": {
+            "type": "array",
+            "description": "without peerId: the datasets to export, all of each",
+            "items": {
+              "type": "string",
+              "enum": [
+                "board",
+                "supplies",
+                "files",
+                "maps",
+                "library"
+              ]
+            }
+          }
+        }
       },
       "SystemInit": {
         "type": "object",

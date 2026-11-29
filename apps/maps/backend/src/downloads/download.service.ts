@@ -33,7 +33,7 @@ import { PmtilesService } from "../tools/pmtiles.service.ts";
 import { PartialStore, type PartialState } from "./partial.store.ts";
 import { startRangeCache } from "./range-cache.ts";
 
-const NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
+export const NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
 type Plan = {
   place: Place;

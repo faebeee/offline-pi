@@ -205,6 +205,12 @@ function PostCard({ post: p, onEdit, onChanged }: { post: BoardPost; onEdit: () 
         </Badge>
         {p.pinned && <span className="badge badge-sm badge-acc">Pinned</span>}
         {p.done && <span className="label">Done</span>}
+        {p.origin && (
+          <span className="badge badge-sm" title={`Came by sync from ${p.origin.name}`}>
+            <Icon name="refresh" />
+            From {p.origin.name}
+          </span>
+        )}
         <span className="board-post-meta label">
           {[p.author, ago(p.createdAt), p.updatedAt - p.createdAt > 60 ? `edited ${ago(p.updatedAt)}` : null]
             .filter(Boolean)

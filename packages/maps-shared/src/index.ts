@@ -68,7 +68,8 @@ export type PlacesResponse = { places: PlaceCandidate[] };
 
 // --------------------------------------------------------------- jobs ---
 
-export type JobType = "download" | "setup";
+/** "import": a region copied from a URL (another outpost), see ImportRegionRequest */
+export type JobType = "download" | "setup" | "import";
 
 export type JobState =
   | "estimating"
@@ -134,6 +135,20 @@ export type CreateDownloadRequest = {
   maxzoom?: number;
   /** planet build to extract from, YYYYMMDD; omit for the latest */
   build?: string;
+  /** replace an existing region of the same name */
+  force?: boolean;
+};
+
+/**
+ * `POST /api/imports`: fetch a finished region archive (`.pmtiles`) from a URL,
+ * e.g. another outpost's core, and add it with the given registry record.
+ * The URL must answer `Range: bytes=N-` with 206 for a retry to resume.
+ */
+export type ImportRegionRequest = {
+  /** http(s) URL serving the raw `.pmtiles` file */
+  url: string;
+  /** the registry record; `bytes` must be the file's exact size */
+  region: Omit<Region, "addedAt"> & { addedAt?: string };
   /** replace an existing region of the same name */
   force?: boolean;
 };

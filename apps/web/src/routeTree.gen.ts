@@ -18,6 +18,7 @@ import { Route as MapsRouteImport } from './routes/maps'
 import { Route as NetworkRouteImport } from './routes/network'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SuppliesRouteImport } from './routes/supplies'
+import { Route as SyncRouteImport } from './routes/sync'
 import { Route as SystemRouteImport } from './routes/system'
 import { Route as UsersRouteImport } from './routes/users'
 import { Route as InfoIndexRouteImport } from './routes/info.index'
@@ -71,6 +72,11 @@ const SuppliesRoute = SuppliesRouteImport.update({
   path: '/supplies',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SyncRoute = SyncRouteImport.update({
+  id: '/sync',
+  path: '/sync',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SystemRoute = SystemRouteImport.update({
   id: '/system',
   path: '/system',
@@ -117,6 +123,7 @@ export interface FileRoutesByFullPath {
   '/network': typeof NetworkRoute
   '/settings': typeof SettingsRoute
   '/supplies': typeof SuppliesRoute
+  '/sync': typeof SyncRoute
   '/system': typeof SystemRoute
   '/users': typeof UsersRoute
   '/info/$': typeof InfoSplatRoute
@@ -135,6 +142,7 @@ export interface FileRoutesByTo {
   '/network': typeof NetworkRoute
   '/settings': typeof SettingsRoute
   '/supplies': typeof SuppliesRoute
+  '/sync': typeof SyncRoute
   '/system': typeof SystemRoute
   '/users': typeof UsersRoute
   '/info/$': typeof InfoSplatRoute
@@ -154,6 +162,7 @@ export interface FileRoutesById {
   '/network': typeof NetworkRoute
   '/settings': typeof SettingsRoute
   '/supplies': typeof SuppliesRoute
+  '/sync': typeof SyncRoute
   '/system': typeof SystemRoute
   '/users': typeof UsersRoute
   '/info/$': typeof InfoSplatRoute
@@ -174,6 +183,7 @@ export interface FileRouteTypes {
     | '/network'
     | '/settings'
     | '/supplies'
+    | '/sync'
     | '/system'
     | '/users'
     | '/info/$'
@@ -192,6 +202,7 @@ export interface FileRouteTypes {
     | '/network'
     | '/settings'
     | '/supplies'
+    | '/sync'
     | '/system'
     | '/users'
     | '/info/$'
@@ -210,6 +221,7 @@ export interface FileRouteTypes {
     | '/network'
     | '/settings'
     | '/supplies'
+    | '/sync'
     | '/system'
     | '/users'
     | '/info/$'
@@ -229,6 +241,7 @@ export interface RootRouteChildren {
   NetworkRoute: typeof NetworkRoute
   SettingsRoute: typeof SettingsRoute
   SuppliesRoute: typeof SuppliesRoute
+  SyncRoute: typeof SyncRoute
   SystemRoute: typeof SystemRoute
   UsersRoute: typeof UsersRoute
   InfoSplatRoute: typeof InfoSplatRoute
@@ -303,6 +316,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SuppliesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sync': {
+      id: '/sync'
+      path: '/sync'
+      fullPath: '/sync'
+      preLoaderRoute: typeof SyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/system': {
       id: '/system'
       path: '/system'
@@ -365,6 +385,7 @@ const rootRouteChildren: RootRouteChildren = {
   NetworkRoute: NetworkRoute,
   SettingsRoute: SettingsRoute,
   SuppliesRoute: SuppliesRoute,
+  SyncRoute: SyncRoute,
   SystemRoute: SystemRoute,
   UsersRoute: UsersRoute,
   InfoSplatRoute: InfoSplatRoute,

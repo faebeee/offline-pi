@@ -85,6 +85,17 @@ export class SuppliesStatus {
   updatedAt!: number | null;
 }
 
+/** Another instance's stock, as it was at its last sync (read only). */
+export class PeerStock {
+  /** the instance it belongs to */
+  peerId!: string;
+  peerName!: string;
+  /** ms since epoch: when this copy was fetched */
+  fetchedAt!: number;
+  items!: SupplyItem[];
+  status!: SuppliesStatus;
+}
+
 export class CreateItemRequest {
   @Transform(trim)
   @IsString()

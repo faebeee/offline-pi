@@ -44,3 +44,4 @@ lib
 
 # leftovers of the services/ layout
 services
+**/dist-test

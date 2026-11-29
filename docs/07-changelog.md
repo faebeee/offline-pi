@@ -11,7 +11,16 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Added
+
+- Sync (`/sync`, admins): share board posts, supplies, files, map regions
+  and library books with another outpost. Pair two devices once with a
+  code, choose per device what it sends and receives, and press Sync now:
+  a preview shows what comes in, then both devices fetch from each other.
+  Without a common network, export a bundle into Files, carry it on a USB
+  drive and import it on the other device. Board posts from another device
+  show where they come from; Supplies shows the other devices' stock read
+  only. See [Sync](03-modules/15-sync.md).
 
 ## 0.2.0 (2026-11-28)
 

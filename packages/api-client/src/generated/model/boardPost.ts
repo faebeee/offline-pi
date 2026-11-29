@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1
  */
 import type { BoardPostKind } from './boardPostKind';
+import type { PostOrigin } from './postOrigin';
 
 export interface BoardPost {
   id: number;
@@ -26,4 +27,9 @@ export interface BoardPost {
   createdAt: number;
   /** unix seconds */
   updatedAt: number;
+  /**
+     * where it was written when it came from another instance by sync; null: written here
+     * @nullable
+     */
+  origin: PostOrigin | null;
 }

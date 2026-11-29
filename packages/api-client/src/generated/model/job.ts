@@ -13,6 +13,7 @@ import type { RegionRef } from './regionRef';
 
 export interface Job {
   id: string;
+  /** "import": a region copied from another outpost (sync) */
   type: JobType;
   /** "paused": a download stopped on request; what it fetched is kept for a resume */
   state: JobState;

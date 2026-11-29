@@ -1,4 +1,4 @@
-import { BadGatewayException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadGatewayException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ModulesService } from '../../../platform/modules/modules.service';
 import { PodmanService } from '../../../platform/modules/podman.service';
 import { moduleDown } from '../../../platform/upstream/upstream.service';
@@ -7,7 +7,7 @@ import { moduleDown } from '../../../platform/upstream/upstream.service';
  * The knowledge container's own tool (container/knowledge.sh), run through
  * podman exec: kiwix-serve has no API for downloads, and core's host mount
  * is read-only, so the container writes the selection and downloads itself.
- * Long work (the sync) is detached by the tool; these calls return quickly.
+ * Long work (the sync, a fetch) is detached by the tool; these calls return quickly.
  */
 @Injectable()
 export class KnowledgeCommands {
@@ -28,6 +28,15 @@ export class KnowledgeCommands {
     return this.run(update ? ['sync-bg', '--update'] : ['sync-bg']);
   }
 
+  /**
+   * Download one ZIM from a direct URL (another outpost's blob, or a book
+   * core staged on loopback) in the background, and select it. Progress and
+   * result: ContentDir.fetchStatus(). 409 while another fetch is running.
+   */
+  fetch(url: string, file: string, size: number): Promise<void> {
+    return this.run(['fetch-bg', url, file, String(size)]);
+  }
+
   private async run(args: string[]): Promise<void> {
     const m = this.modules.get('knowledge');
     if (!m || !this.modules.isInstalled('knowledge')) {
@@ -41,6 +50,9 @@ export class KnowledgeCommands {
       throw new BadGatewayException(`Could not run the library tool: ${(err as Error).message}`);
     }
     for (const line of result.output) this.logger.log(line);
+    if (result.exitCode === 3) {
+      throw new ConflictException('The library is fetching another book; try again when it is done.');
+    }
     if (result.exitCode !== 0) {
       const last = result.output.at(-1) ?? `exit code ${result.exitCode}`;
       throw new BadGatewayException(`The library tool failed: ${last.replace(/^\[\w+\]\s*/, '')}`);

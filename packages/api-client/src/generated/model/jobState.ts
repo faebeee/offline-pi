@@ -13,9 +13,9 @@ export type JobState = typeof JobState[keyof typeof JobState];
 
 
 export const JobState = {
+  done: 'done',
   running: 'running',
   paused: 'paused',
-  done: 'done',
   failed: 'failed',
   estimating: 'estimating',
   'awaiting-confirmation': 'awaiting-confirmation',

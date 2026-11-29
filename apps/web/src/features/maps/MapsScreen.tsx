@@ -91,6 +91,9 @@ export function MapsScreen() {
           setView("regions");
           setPreview(null);
           toast(`${job.region.label} cached. It now works offline.`);
+        } else if (job.type === "import" && job.state === "done") {
+          // a region copied from another outpost by sync
+          toast(`${job.region?.label ?? "A region"} arrived by sync. It now works offline.`);
         }
       });
     },
@@ -99,7 +102,7 @@ export function MapsScreen() {
 
   const { job, track } = useJob(running, onJobFinished);
 
-  const downloading = !!job && job.type === "download" && !isJobFinished(job);
+  const downloading = !!job && (job.type === "download" || job.type === "import") && !isJobFinished(job);
   const totalBytes = regions?.reduce((sum, r) => sum + r.bytes, 0) ?? 0;
 
 
@@ -248,13 +251,17 @@ export function MapsScreen() {
                   {downloading && job && (
                     <div className="card brackets">
                       <div className="card-head">
-                        <span className="label">{job.region?.label ?? "Download"}</span>
+                        <span className="label">{job.region?.label ?? (job.type === "import" ? "Import" : "Download")}</span>
                         <JobBadge job={job} />
                       </div>
                       <JobView job={job} />
-                      <button type="button" className="btn btn-block" onClick={() => setView("add")}>
-                        Open download
-                      </button>
+                      {job.type === "import" ? (
+                        <p className="help">Copied from another outpost by sync.</p>
+                      ) : (
+                        <button type="button" className="btn btn-block" onClick={() => setView("add")}>
+                          Open download
+                        </button>
+                      )}
                     </div>
                   )}
 

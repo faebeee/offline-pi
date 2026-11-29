@@ -6,10 +6,14 @@
  * OpenAPI spec version: 1
  */
 
+/**
+ * "import": a region copied from another outpost (sync)
+ */
 export type JobType = typeof JobType[keyof typeof JobType];
 
 
 export const JobType = {
   setup: 'setup',
   download: 'download',
+  import: 'import',
 } as const;

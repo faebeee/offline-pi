@@ -12,5 +12,7 @@ import { SyncStatusReader } from './infrastructure/sync-status.reader';
 @Module({
   controllers: [LibraryController],
   providers: [KiwixClient, ContentDir, SyncStatusReader, KnowledgeCommands, CatalogService, EmergencyService, LibrarySearch],
+  // the sync domain installs books from other outposts through these
+  exports: [ContentDir, KnowledgeCommands],
 })
 export class LibraryModule {}

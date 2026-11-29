@@ -4,6 +4,7 @@ import { SameOriginGuard } from "./common/same-origin.guard.ts";
 import { AssetsModule } from "./assets/assets.module.ts";
 import { DatabaseModule } from "./db/db.module.ts";
 import { DownloadsModule } from "./downloads/downloads.module.ts";
+import { ImportsModule } from "./imports/imports.module.ts";
 import { JobsModule } from "./jobs/jobs.module.ts";
 import { PlacesModule } from "./places/places.module.ts";
 import { PoisModule } from "./pois/pois.module.ts";
@@ -26,6 +27,7 @@ import { StylesModule } from "./styles/styles.module.ts";
     PoisModule,
     JobsModule,
     DownloadsModule,
+    ImportsModule,
     SetupModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: SameOriginGuard }],

@@ -14,7 +14,20 @@ declare module 'express-serve-static-core' {
  * web app's own files (/, /assets/, /ui/) are public so the login screen can
  * load. Socket.IO is checked in AuthIoAdapter.
  */
-const PUBLIC_API = new Set(['/api/auth/state', '/api/auth/login', '/api/auth/setup', '/api/auth/logout', '/api/system/status']);
+const PUBLIC_API = new Set(['/api/auth/state', '/api/auth/login', '/api/auth/setup', '/api/auth/logout', '/api/system/status', '/api/sync/pair']);
+
+/**
+ * Other outposts (domain sync): no session, every route there checks the
+ * caller itself (request signature, signed link or loopback token; see
+ * domains/sync/api/peer.controller.ts). Never put a route there that
+ * doesn't.
+ */
+const PEER_API = '/api/sync/peer/';
+
+/** A peer route, spelled plainly: no dot segments or encoded slashes that could lead elsewhere. */
+function isPeerPath(path: string): boolean {
+  return path.startsWith(PEER_API) && !/(^|\/)\.{1,2}(\/|$)|%2e|%2f|%5c|\\/i.test(path);
+}
 const PROTECTED = /^\/(api|svc)(\/|$)/;
 
 /** Open to every account although their module is admin only: the status strip's values. */
@@ -26,7 +39,7 @@ const ANY_ACCOUNT = new Set(['/api/system/vitals']);
  * Diagnostics, Users). ADMIN_IDS comes from the module registry.
  */
 export function adminOnlyPath(path: string, adminIds: readonly string[]): boolean {
-  if (PUBLIC_API.has(path) || ANY_ACCOUNT.has(path)) return false;
+  if (PUBLIC_API.has(path) || ANY_ACCOUNT.has(path) || isPeerPath(path)) return false;
   return adminIds.some((id) => path === `/api/${id}` || path.startsWith(`/api/${id}/`));
 }
 
@@ -61,7 +74,7 @@ export function authMiddleware(auth: AuthService, adminIds: () => readonly strin
       res.status(403).json({ statusCode: 403, message: 'Only an admin can open this.' });
       return;
     }
-    if (user || !PROTECTED.test(path) || PUBLIC_API.has(path)) return next();
+    if (user || !PROTECTED.test(path) || PUBLIC_API.has(path) || isPeerPath(path)) return next();
     // a page load of a module's raw file (e.g. an article opened in a new
     // tab): the web app, which shows the login
     if (req.method === 'GET' && (req.headers.accept ?? '').includes('text/html') && path.startsWith('/svc/')) {

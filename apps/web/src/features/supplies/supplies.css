@@ -96,3 +96,17 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* other devices (sync): read only */
+.supplies-peers {
+  padding-top: var(--space-2);
+}
+
+.supplies-peers > .help,
+.supplies-peers .card-head .h2 {
+  margin: 0;
+}
+
+.supplies-peers .btn-ghost {
+  align-self: flex-start;
+}

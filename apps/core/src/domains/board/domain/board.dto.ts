@@ -8,6 +8,14 @@ export type PostKind = (typeof POST_KINDS)[number];
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
+/** The instance a synced post came from. */
+export class PostOrigin {
+  /** its instance id */
+  id!: string;
+  /** its display name, e.g. "Base camp" */
+  name!: string;
+}
+
 export class BoardPost {
   id!: number;
   /** notice: news for everyone; need: someone needs something; offer: someone can give or help; checkin: who is where and how */
@@ -24,6 +32,8 @@ export class BoardPost {
   createdAt!: number;
   /** unix seconds */
   updatedAt!: number;
+  /** where it was written when it came from another instance by sync; null: written here */
+  origin!: PostOrigin | null;
 }
 
 export class KindCount {

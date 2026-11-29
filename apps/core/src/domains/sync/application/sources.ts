@@ -1,0 +1,200 @@
+import { BadRequestException } from '@nestjs/common';
+import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { readFile, stat } from 'node:fs/promises';
+import { join } from 'node:path';
+import type { Readable } from 'node:stream';
+import type { BoardChanges } from '../../board/infrastructure/board.store';
+import type { BookWire, BundleManifest, FileEntryWire, Offered, RegionWire, SuppliesSnapshot } from '../domain/wire';
+import { WIRE_VERSION } from '../domain/wire';
+import { blobSignature, safeEqualHex, sign } from '../infrastructure/peer-auth';
+import type { PeerClient } from '../infrastructure/peer.client';
+import type { PeersStore, StoredPeer } from '../infrastructure/peers.store';
+import type { Staging } from '../infrastructure/staging';
+
+/** Blob links for a peer's container are valid this long. */
+const BLOB_LINK_MS = 12 * 3600_000;
+
+/**
+ * Where a sync takes data from: a paired instance over the network, or a
+ * bundle folder. The run (RunService) only talks to this interface.
+ */
+export interface Source {
+  readonly kind: 'peer' | 'bundle';
+  readonly origin: { id: string; name: string };
+  readonly offered: Offered;
+  boardChanges(since: number): Promise<BoardChanges>;
+  supplies(): Promise<SuppliesSnapshot>;
+  files(): Promise<FileEntryWire[]>;
+  openFile(path: string): Promise<Readable>;
+  regions(): Promise<RegionWire[]>;
+  books(): Promise<BookWire[]>;
+  /** A URL this instance's maps or knowledge container downloads the file from. */
+  blobUrl(kind: 'maps' | 'library', name: string): string;
+}
+
+const q = (s: string) => encodeURIComponent(s);
+
+export class PeerSource implements Source {
+  readonly kind = 'peer';
+
+  private constructor(
+    readonly peer: StoredPeer,
+    readonly offered: Offered,
+    private readonly selfId: string,
+    private readonly client: PeerClient,
+    private readonly peers: PeersStore,
+  ) {}
+
+  get origin() {
+    return { id: this.peer.id, name: this.peer.name };
+  }
+
+  static async open(peer: StoredPeer, selfId: string, client: PeerClient, peers: PeersStore): Promise<PeerSource> {
+    const offered = await client.json<Offered>(peer, '/api/sync/peer/hello');
+    if (offered.version !== WIRE_VERSION) throw new BadRequestException(`${peer.name} runs another version of sync: update both devices.`);
+    if (offered.instance?.name && offered.instance.name !== peer.name) {
+      await peers.update(peer.id, { name: String(offered.instance.name).slice(0, 40) });
+    }
+    return new PeerSource(peer, offered, selfId, client, peers);
+  }
+
+  boardChanges(since: number) {
+    return this.client.json<BoardChanges>(this.peer, `/api/sync/peer/board?since=${Math.max(0, Math.floor(since))}`);
+  }
+  supplies() {
+    return this.client.json<SuppliesSnapshot>(this.peer, '/api/sync/peer/supplies');
+  }
+  files() {
+    return this.client.json<FileEntryWire[]>(this.peer, '/api/sync/peer/files', 'GET', 300_000);
+  }
+  openFile(path: string) {
+    return this.client.stream(this.peer, `/api/sync/peer/file?path=${q(path)}`);
+  }
+  regions() {
+    return this.client.json<RegionWire[]>(this.peer, '/api/sync/peer/regions');
+  }
+  books() {
+    return this.client.json<BookWire[]>(this.peer, '/api/sync/peer/books');
+  }
+  blobUrl(kind: 'maps' | 'library', name: string): string {
+    // the expiry in the peer's clock
+    const exp = Math.floor(Date.now() + this.peer.offsetMs + BLOB_LINK_MS);
+    const sig = blobSignature(this.peers.secret(this.peer), kind, name, this.selfId, exp);
+    return `${this.peer.url}/api/sync/peer/blob/${kind}/${q(name)}?peer=${q(this.selfId)}&exp=${exp}&sig=${sig}`;
+  }
+}
+
+/** A path inside a bundle: "/"-separated, no "..", no absolute paths. */
+function inside(dir: string, ...parts: string[]): string {
+  const rel = parts.join('/');
+  if (rel.split('/').some((p) => p === '..' || p === '') || rel.startsWith('/') || rel.includes('\0') || rel.includes('\\')) {
+    throw new BadRequestException(`Invalid path in the bundle: ${rel}`);
+  }
+  return join(dir, ...rel.split('/'));
+}
+
+const sha256 = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
+
+export class BundleSource implements Source {
+  readonly kind = 'bundle';
+
+  private constructor(
+    readonly dir: string,
+    readonly manifest: BundleManifest,
+    /** signed for this instance by a paired one */
+    readonly verified: boolean,
+    readonly warnings: string[],
+    private readonly staging: Staging,
+  ) {}
+
+  get origin() {
+    return this.manifest.instance;
+  }
+  get offered() {
+    return this.manifest.offered;
+  }
+
+  /**
+   * Reads and checks a bundle: its manifest, and the signature when it comes
+   * from a paired instance. A wrong signature refuses it; an unsigned one or
+   * one from an unknown instance is allowed with a warning.
+   */
+  static async open(dir: string, selfId: string, peers: PeersStore, staging: Staging): Promise<BundleSource> {
+    let raw: Buffer;
+    try {
+      raw = await readFile(join(dir, 'manifest.json'));
+    } catch {
+      throw new BadRequestException('No outpost bundle there (manifest.json is missing).');
+    }
+    let m: BundleManifest;
+    try {
+      m = JSON.parse(raw.toString('utf8')) as BundleManifest;
+    } catch {
+      throw new BadRequestException("The bundle's manifest.json is damaged.");
+    }
+    if (m.format !== 'outpost-sync' || typeof m.instance?.id !== 'string' || !m.offered?.datasets) throw new BadRequestException('Not an outpost bundle.');
+    if (m.version !== WIRE_VERSION) throw new BadRequestException('The bundle was made by another version of sync: update outpost.');
+    m.files = Array.isArray(m.files) ? m.files : [];
+    m.regions = Array.isArray(m.regions) ? m.regions : [];
+    m.books = Array.isArray(m.books) ? m.books : [];
+    m.records = m.records ?? {};
+
+    const warnings: string[] = [];
+    let verified = false;
+    const peer = peers.find(m.instance.id);
+    const sig = (await readFile(join(dir, 'signature'), 'utf8').catch(() => '')).trim();
+    if (peer && sig) {
+      if (m.forPeer !== selfId) {
+        warnings.push(`Made by ${peer.name} for another device: not verified.`);
+      } else if (safeEqualHex(sig, sign(peers.secret(peer), sha256(raw)))) {
+        verified = true;
+      } else {
+        throw new BadRequestException(`The bundle claims to come from ${peer.name}, but its signature is wrong. It may have been changed.`);
+      }
+    } else if (peer) {
+      warnings.push(`Not signed: it can't be checked that it really comes from ${peer.name}.`);
+    } else {
+      warnings.push(`From "${String(m.instance.name ?? 'unknown').slice(0, 40)}", a device not paired with this one: its origin can't be checked.`);
+    }
+    return new BundleSource(dir, m, verified, warnings, staging);
+  }
+
+  private async records<T>(name: 'board' | 'supplies'): Promise<T> {
+    const raw = await readFile(inside(this.dir, 'records', `${name}.json`));
+    const want = this.manifest.records[name];
+    if (!want || sha256(raw) !== want) throw new BadRequestException(`The bundle's ${name} records are damaged.`);
+    return JSON.parse(raw.toString('utf8')) as T;
+  }
+
+  async boardChanges(): Promise<BoardChanges> {
+    const r = await this.records<{ posts?: unknown[]; tombstones?: unknown[] }>('board');
+    return { posts: (r.posts ?? []) as BoardChanges['posts'], tombstones: (r.tombstones ?? []) as BoardChanges['tombstones'], next: 0, more: false };
+  }
+  supplies() {
+    return this.records<SuppliesSnapshot>('supplies');
+  }
+  async files() {
+    return this.manifest.files;
+  }
+  async openFile(path: string) {
+    return createReadStream(inside(this.dir, 'files', path));
+  }
+  async regions() {
+    return this.manifest.regions;
+  }
+  async books() {
+    return this.manifest.books;
+  }
+  blobUrl(kind: 'maps' | 'library', name: string): string {
+    const file = kind === 'maps' ? `${name}.pmtiles` : name;
+    return this.staging.url(this.staging.add(inside(this.dir, 'blobs', kind, file)));
+  }
+
+  /** Whether a blob is in the bundle with the size the manifest says. */
+  async hasBlob(kind: 'maps' | 'library', name: string, bytes: number): Promise<boolean> {
+    const file = kind === 'maps' ? `${name}.pmtiles` : name;
+    const st = await stat(inside(this.dir, 'blobs', kind, file)).catch(() => null);
+    return !!st?.isFile() && st.size === bytes;
+  }
+}

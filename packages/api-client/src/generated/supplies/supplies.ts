@@ -27,6 +27,7 @@ import type {
 import type {
   AdjustItemRequest,
   CreateItemRequest,
+  PeerStock,
   SuppliesSettings,
   SuppliesStatus,
   SupplyItem,
@@ -56,6 +57,106 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getSuppliesPeersUrl = () => {
+
+
+
+
+  return `/api/supplies/peers`
+}
+
+/**
+ * @summary The stock of paired instances, as of their last sync (domain sync, read only).
+ */
+export const suppliesPeers = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PeerStock[]> => {
+
+  return apiFetch<PeerStock[]>(getSuppliesPeersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSuppliesPeersQueryKey = () => {
+    return [
+    `/api/supplies/peers`
+    ] as const;
+    }
+
+
+export const getSuppliesPeersQueryOptions = <TData = Awaited<ReturnType<typeof suppliesPeers>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliesPeers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSuppliesPeersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof suppliesPeers>>> = ({ signal }) => suppliesPeers({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof suppliesPeers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SuppliesPeersQueryResult = NonNullable<Awaited<ReturnType<typeof suppliesPeers>>>
+export type SuppliesPeersQueryError = ErrorType<unknown>
+
+
+/** @summary The stock of paired instances, as of their last sync (domain sync, read only). */
+export function useSuppliesPeers<TData = Awaited<ReturnType<typeof suppliesPeers>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliesPeers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof suppliesPeers>>,
+          TError,
+          Awaited<ReturnType<typeof suppliesPeers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The stock of paired instances, as of their last sync (domain sync, read only). */
+export function useSuppliesPeers<TData = Awaited<ReturnType<typeof suppliesPeers>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliesPeers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof suppliesPeers>>,
+          TError,
+          Awaited<ReturnType<typeof suppliesPeers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The stock of paired instances, as of their last sync (domain sync, read only). */
+export function useSuppliesPeers<TData = Awaited<ReturnType<typeof suppliesPeers>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliesPeers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The stock of paired instances, as of their last sync (domain sync, read only). */
+export function useSuppliesPeers<TData = Awaited<ReturnType<typeof suppliesPeers>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliesPeers>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSuppliesPeersQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
 
 export const getSuppliesStatusUrl = () => {
 

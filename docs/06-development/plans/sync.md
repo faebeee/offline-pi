@@ -1,7 +1,24 @@
 # Plan: sync between two outpost instances
 
-> **Status (2026-11):** planned, nothing implemented yet. Written for the
-> single-app layout (core domains, `module.json`, one web app).
+> **Status (2026-11-29):** S0 to S3 implemented, to verify on two Pis
+> (checkboxes stay open until then); S4 not started. Changes against this
+> plan, as built:
+>
+> - **Pull only.** No push endpoint: every byte is fetched by the
+>   receiver; "Sync now" pulls, then asks the other side to pull
+>   (`POST /api/sync/peer/pull-request`), which also tells it this
+>   device's current address. Only GET and empty-body requests are signed,
+>   so no raw-body hashing is needed.
+> - **Pairing** uses an X25519 key exchange plus HMAC proofs of the code
+>   (the code never travels), not two plain secret shares.
+> - **Tests** use Node's built-in `node:test` (`npm test` in `apps/core`),
+>   not vitest: no new dependency.
+> - **Tombstones** of board posts live in their own list in `board.json`;
+>   supplies have no sync fields yet (view mode only, S3).
+> - **Bundles** are signed only when exported for a paired device; the
+>   passphrase option was dropped.
+> - **Not built yet:** `SYNC_MAX_MBPS` (bandwidth limit), `./manage.sh sync`,
+>   preview items held between preview and run (the run plans again).
 
 ## What it is
 

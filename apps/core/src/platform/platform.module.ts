@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { AuthModule } from './auth/auth.module';
+import { InstanceModule } from './instance/instance.module';
 import { LogBuffer, coreLogBuffer } from './logging/log-buffer';
 import { ModulesService } from './modules/modules.service';
 import { PodmanService } from './modules/podman.service';
@@ -12,11 +13,12 @@ import { UpstreamService } from './upstream/upstream.service';
  * socket sampler (RuntimeService), core's own log lines (LogBuffer, filled
  * by CoreLogger), and UpstreamService, through which a
  * domain talks to its module's container, and the accounts and logins
- * (AuthModule). No feature logic lives here.
+ * (AuthModule), and this instance's id and clock for sync (InstanceModule).
+ * No feature logic lives here.
  */
 @Global()
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule, InstanceModule],
   providers: [
     PodmanService,
     RuntimeService,
@@ -24,6 +26,6 @@ import { UpstreamService } from './upstream/upstream.service';
     UpstreamService,
     { provide: LogBuffer, useValue: coreLogBuffer },
   ],
-  exports: [PodmanService, RuntimeService, ModulesService, UpstreamService, LogBuffer, AuthModule],
+  exports: [PodmanService, RuntimeService, ModulesService, UpstreamService, LogBuffer, AuthModule, InstanceModule],
 })
 export class PlatformModule {}

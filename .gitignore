@@ -20,3 +20,4 @@ apps/maps/packages/
 
 # leftovers of the services/ layout (build copies, node_modules)
 services/
+dist-test/

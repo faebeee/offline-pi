@@ -9,18 +9,24 @@
 #                               deselected ZIMs, sync the rest in the background
 #   knowledge sync [--update]   download missing ZIMs (--update: also newer versions)
 #   knowledge sync-bg [--update] the same, detached (output in the container log)
+#   knowledge fetch-bg URL FILE SIZE
+#                               download one ZIM from a direct URL (another
+#                               outpost, sync), detached; adds it to the selection
+#   knowledge fetch URL FILE SIZE the same in the foreground (fetch-bg runs it)
 #   knowledge prune [--dry-run] delete outdated versions and unselected ZIMs
 #   knowledge library           rebuild /data/library.xml from /data/zim
 #   knowledge list              show installed ZIMs and which are served
 #
-# Core's library domain runs apply/sync-bg through podman exec.
+# Core's library domain runs apply/sync-bg through podman exec, its sync
+# domain fetch-bg (exit 2: invalid arguments, 3: another fetch is running).
 #
 # Layout under /data (= CONTENT_DIR on the host):
 #   selection.txt the selected keys, one per line (written by `apply` only)
 #   zim/          complete, verified ZIM files
 #   .partial/     in-progress downloads (aria2c, resumable)
 #   .cache/       Kiwix catalog cache, lock file, sync.json (sync status),
-#                 sync.pid (the running sync, so `apply` can stop it)
+#                 sync.pid (the running sync, so `apply` can stop it),
+#                 fetch.json / fetch.pid / fetch.lock (the one running fetch)
 #   library.xml   what kiwix-serve serves; watched with --monitorLibrary
 set -euo pipefail
 
@@ -34,6 +40,9 @@ LIBRARY="$DATA/library.xml"
 # which reads it through its read-only host mount
 STATUS_FILE="$CACHE_DIR/sync.json"
 PID_FILE="$CACHE_DIR/sync.pid"
+# fetch-bg: one direct download at a time, its status read by core too
+FETCH_STATUS="$CACHE_DIR/fetch.json"
+FETCH_PID="$CACHE_DIR/fetch.pid"
 CATALOG_URL="${CATALOG_URL:-https://library.kiwix.org/catalog/v2/entries?count=100000}"
 CATALOG_TTL="${CATALOG_TTL:-86400}"
 PORT="${PORT:-8080}"
@@ -318,6 +327,10 @@ cmd_sync() {
     if [[ -n "$have" && "$update" != true ]]; then
       continue
     fi
+    if [[ -z "$have" && "$(fetching_key)" == "$key" ]]; then
+      log_info "'$key' is being fetched from another outpost; skipping."
+      continue
+    fi
     row="$(awk -F'\t' -v k="$key" '$1 == k { print; exit }' <<< "$catalog")"
     if [[ -z "$row" ]]; then
       log_warn "'$key' is not in the Kiwix catalog; check the name."
@@ -436,6 +449,189 @@ cmd_apply() {
   start_sync_bg
 }
 
+# --------------------------------------------------------------- fetch --
+# fetch-bg URL FILE SIZE: core's sync domain hands over one ZIM another
+# outpost serves (or core stages on loopback). Core can't write to the
+# content dir, so the container downloads it itself, from a direct URL with
+# range support (no metalink, no catalog).
+
+FETCH_FILE=""
+FETCH_SIZE=0
+FETCH_STARTED=0
+FETCH_ACTIVE=false
+
+# write_fetch_status STATE [ERROR] - running | done | failed; atomic (tmp + mv)
+write_fetch_status() {
+  local state="$1" error="${2:-}" err="null" finished="null"
+  [[ -n "$error" ]] && err="$(json_str "$error")"
+  [[ "$state" == running ]] || finished="$(date +%s)"
+  mkdir -p "$CACHE_DIR"
+  printf '{"file":%s,"state":%s,"error":%s,"bytes":%s,"startedAt":%s,"finishedAt":%s}\n' \
+    "$(json_str "$FETCH_FILE")" "$(json_str "$state")" "$err" "${FETCH_SIZE:-0}" \
+    "${FETCH_STARTED:-0}" "$finished" > "$FETCH_STATUS.tmp"
+  chmod 0644 "$FETCH_STATUS.tmp" 2>/dev/null || true
+  mv -f "$FETCH_STATUS.tmp" "$FETCH_STATUS"
+}
+
+# fetch_running - true while a fetch process is alive
+fetch_running() {
+  local pid
+  pid="$(cat "$FETCH_PID" 2>/dev/null || true)"
+  [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null
+}
+
+# fetching_key - the key of the running fetch (empty if none), so the sync
+# doesn't download the same book from Kiwix into the same partial file
+fetching_key() {
+  fetch_running || return 0
+  local f
+  f="$(sed -n 's/.*"file":"\([^"]*\)".*/\1/p' "$FETCH_STATUS" 2>/dev/null || true)"
+  [[ -n "$f" ]] && zim_key "$f"
+  return 0
+}
+
+# select_key KEY - add KEY to the selection if missing (atomic), so prune
+# and apply keep the book; the format stays that of write_selection
+select_key() {
+  local key="$1" tmp="$SELECTION.fetch.tmp"
+  grep -qxF "$key" <(wanted_keys) && return 0
+  {
+    if [[ -f "$SELECTION" ]]; then
+      cat "$SELECTION"
+    else
+      echo "# Selected in the Library screen of the web app; one Kiwix name per line."
+    fi
+    printf '%s\n' "$key"
+  } > "$tmp"
+  mv -f "$tmp" "$SELECTION"
+  log_info "Selected '$key'."
+}
+
+# fetch_args URL FILE SIZE - exit 2 unless valid
+fetch_args() {
+  if [[ ! "${1:-}" =~ ^https?:// ]]; then
+    log_error "Not an http(s) URL."
+    exit 2
+  fi
+  if [[ ! "${2:-}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*\.zim$ ]]; then
+    log_error "Not a ZIM file name: '${2:-}'"
+    exit 2
+  fi
+  if [[ ! "${3:-}" =~ ^[0-9]+$ ]] || (( 10#$3 <= 0 )); then
+    log_error "Not a size in bytes: '${3:-}'"
+    exit 2
+  fi
+}
+
+fetch_exit() {
+  if [[ "$FETCH_ACTIVE" == true ]]; then
+    write_fetch_status failed "The fetch stopped before it finished; the next try resumes it."
+  fi
+  rm -f "$FETCH_PID"
+}
+
+fetch_fail() {
+  log_error "Fetch of $FETCH_FILE failed: $1"
+  FETCH_ACTIVE=false
+  write_fetch_status failed "$1"
+  exit 1
+}
+
+# cmd_fetch URL FILE SIZE - the download itself (fetch-bg runs it detached).
+# Lands in .partial/ (kept on failure, so a retry resumes) and moves into
+# zim/ only once it has exactly SIZE bytes.
+cmd_fetch() {
+  fetch_args "$@"
+  local url="$1" size=$(( 10#$3 ))
+  FETCH_FILE="$2"
+  FETCH_SIZE="$size"
+  local part="$PARTIAL_DIR/$FETCH_FILE" have need free
+  mkdir -p "$ZIM_DIR" "$PARTIAL_DIR" "$CACHE_DIR"
+  FETCH_STARTED=""
+  if [[ "${FETCH_CHILD:-}" == 1 ]]; then
+    # started by fetch-bg, which wrote the status with the start time
+    FETCH_STARTED="$(sed -n 's/.*"startedAt":\([0-9]*\).*/\1/p' "$FETCH_STATUS" 2>/dev/null || true)"
+  elif fetch_running; then
+    log_error "busy: another fetch is running."
+    exit 3
+  fi
+  [[ "$FETCH_STARTED" =~ ^[0-9]+$ ]] && (( FETCH_STARTED > 0 )) || FETCH_STARTED="$(date +%s)"
+  echo "$BASHPID" > "$FETCH_PID"
+  FETCH_ACTIVE=true
+  trap fetch_exit EXIT
+  trap 'exit 143' TERM INT
+  write_fetch_status running
+  select_key "$(zim_key "$FETCH_FILE")"
+
+  if [[ -f "$ZIM_DIR/$FETCH_FILE" ]] && (( $(stat -c %s "$ZIM_DIR/$FETCH_FILE") == size )); then
+    log_ok "Already installed: $FETCH_FILE"
+  else
+    # a partial bigger than the book is not a start of it
+    if [[ -f "$part" ]] && (( $(stat -c %s "$part") > size )); then
+      rm -f "$part" "$part.aria2"
+    fi
+    have=0
+    [[ -f "$part" ]] && have="$(stat -c %s "$part")"
+    need=$(( size - have + size / 20 ))
+    free="$(free_bytes "$DATA")"
+    if (( free < need )); then
+      fetch_fail "Not enough space: need ~$(human_size "$need"), $(human_size "$free") free."
+    fi
+    log_info "Fetching $FETCH_FILE ($(human_size "$size"))..."
+    local rc=0
+    aria2c --dir="$PARTIAL_DIR" --out="$FETCH_FILE" --continue=true \
+        --auto-file-renaming=false --allow-overwrite=false --follow-metalink=false \
+        --max-tries=5 --retry-wait=10 --connect-timeout=20 --timeout=60 \
+        --max-connection-per-server=1 --split=1 --file-allocation=none \
+        --summary-interval=60 --console-log-level=warn --show-console-readout=false \
+        "$url" || rc=$?
+    if (( rc != 0 )); then
+      case $rc in
+        3)  fetch_fail "The source does not have this file (404)." ;;
+        9)  fetch_fail "Not enough disk space." ;;
+        24) fetch_fail "The source refused the download (link expired?)." ;;
+        *)  fetch_fail "The download failed or was cut off; the next try resumes it." ;;
+      esac
+    fi
+    have="$(stat -c %s "$part" 2>/dev/null || echo 0)"
+    if (( have != size )) || [[ -e "$part.aria2" ]]; then
+      fetch_fail "Got $have bytes, expected $size."
+    fi
+    mv -f "$part" "$ZIM_DIR/$FETCH_FILE"
+  fi
+  build_library
+  FETCH_ACTIVE=false
+  write_fetch_status done
+  log_ok "Installed $FETCH_FILE"
+}
+
+# start_fetch_bg URL FILE SIZE - check, mark running, run `fetch` detached
+start_fetch_bg() {
+  fetch_args "$@"
+  mkdir -p "$CACHE_DIR"
+  # fd 8: two calls at once can't both pass the busy check
+  exec 8>"$CACHE_DIR/fetch.lock"
+  flock -n 8 || { log_error "busy: another fetch is starting."; exit 3; }
+  if fetch_running; then
+    log_error "busy: another fetch is running."
+    exit 3
+  fi
+  FETCH_FILE="$2"
+  FETCH_SIZE=$(( 10#$3 ))
+  FETCH_STARTED="$(date +%s)"
+  write_fetch_status running
+  local out
+  out="$(container_log)"
+  if command -v setsid >/dev/null; then
+    FETCH_CHILD=1 setsid "$0" fetch "$@" </dev/null >>"$out" 2>&1 8>&- &
+  else
+    FETCH_CHILD=1 "$0" fetch "$@" </dev/null >>"$out" 2>&1 8>&- &
+  fi
+  # the child writes its own pid too (setsid may fork)
+  echo "$!" > "$FETCH_PID"
+  exec 8>&-
+}
+
 # seed_selection - installs from before the selection (zims.txt baked into
 # the image) keep their books: the first start selects what is on disk.
 seed_selection() {
@@ -455,6 +651,14 @@ cmd_serve() {
   if [[ -f "$STATUS_FILE" ]] && grep -q '"state":"running"' "$STATUS_FILE"; then
     write_status idle "" "" 0 0 0 0 interrupted "The last sync stopped before it finished."
   fi
+  # the same for a fetch (the container stopped under it)
+  rm -f "$FETCH_PID"
+  if [[ -f "$FETCH_STATUS" ]] && grep -q '"state":"running"' "$FETCH_STATUS"; then
+    FETCH_FILE="$(sed -n 's/.*"file":"\([^"]*\)".*/\1/p' "$FETCH_STATUS")"
+    FETCH_SIZE="$(sed -n 's/.*"bytes":\([0-9]*\).*/\1/p' "$FETCH_STATUS")"
+    FETCH_STARTED="$(sed -n 's/.*"startedAt":\([0-9]*\).*/\1/p' "$FETCH_STATUS")"
+    write_fetch_status failed "The fetch stopped before it finished (restart); the next try resumes it."
+  fi
   if [[ "${AUTO_SYNC:-true}" == true ]] && [[ -n "$(wanted_keys)" ]]; then
     # Background: resumes downloads of selected books (a restart, a power
     # cut); each shows up in kiwix-serve as soon as it is complete.
@@ -473,8 +677,10 @@ case "${1:-}" in
   sync)    shift; cmd_sync "$@" ;;
   sync-bg) shift; start_sync_bg "$@"; log_ok "Sync started; see the container log." ;;
   apply)   shift; cmd_apply "$@" ;;
+  fetch)   shift; cmd_fetch "$@" ;;
+  fetch-bg) shift; start_fetch_bg "$@"; log_ok "Fetch started; see the container log." ;;
   prune)   shift; cmd_prune "$@" ;;
   library) build_library; log_ok "Library rebuilt." ;;
   list)    cmd_list ;;
-  *) echo "Usage: knowledge serve|apply KEY...|sync [--update]|sync-bg [--update]|prune [--dry-run]|library|list" >&2; exit 1 ;;
+  *) echo "Usage: knowledge serve|apply KEY...|sync [--update]|sync-bg [--update]|fetch-bg URL FILE SIZE|prune [--dry-run]|library|list" >&2; exit 1 ;;
 esac

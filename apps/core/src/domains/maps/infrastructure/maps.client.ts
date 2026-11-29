@@ -57,6 +57,14 @@ export class MapsClient {
   createDownload(body: CreateDownloadRequest) {
     return this.c.post<Job>('/api/downloads', body, { timeoutMs: 60_000 });
   }
+  /**
+   * Starts an import job: the container fetches a finished region archive
+   * from `body.url` (another outpost, or this core on loopback) and adds it
+   * with the given registry record.
+   */
+  importRegion(body: Shared.ImportRegionRequest) {
+    return this.c.post<Job>('/api/imports', body, { timeoutMs: 60_000 });
+  }
   confirmDownload(id: string) {
     return this.c.post<Job>(`/api/downloads/${encodeURIComponent(id)}/confirm`);
   }

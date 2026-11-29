@@ -50,6 +50,7 @@ apps/files/              # the shared folder, served by core (domain files)
 apps/supplies/           # the supplies list, served by core (domain supplies)
 apps/board/              # the notice board, served by core (domain board)
 apps/users/              # the accounts screen, served by core (domain users, admins only)
+apps/sync/               # sync with other outposts, served by core (domain sync, admins only)
 apps/web/                # the web app: every screen of every module
 apps/landing/            # the project's landing page (static, not on the Pi)
 apps/maps/backend/       # a module's container code (API, data, jobs)
@@ -213,7 +214,13 @@ guide: `docs/03-modules/14-users.md`.
     the `await` (`UsersStore.create`: the first-run setup and duplicate
     names), and a rate limit counts an attempt when it starts;
   - every answer gets `X-Frame-Options: SAMEORIGIN`, `nosniff` and
-    `Referrer-Policy: same-origin`; the auth API `no-store`.
+    `Referrer-Policy: same-origin`; the auth API `no-store`;
+  - `/api/sync/peer/*` (other outposts, domain sync) has no session:
+    `authMiddleware` lets it through (`isPeerPath`, plain spelling only) and
+    every route there must check the caller itself (`PeerGuard`: signed
+    request, signed link, or loopback plus token). A peer is never a
+    `SessionUser` and only gets what this device's profile for it marks
+    "send" (`SenderService`). `/api/sync/pair` is public and braked.
 - **New endpoints are protected by default.** Only add to the public list
   in `auth.middleware.ts` what the login screen needs. A module marked
   `"admin": true` is admin only as a whole (see the manifest).
@@ -251,6 +258,15 @@ guide: `docs/03-modules/14-users.md`.
 3. In `apps/web`: use the generated hook (`useXxx()` from
    `@outpost/api-client`) in `src/features/<name>/`, and a route in
    `src/routes/` if it is a new screen.
+
+**Syncable data.** Data people create on one outpost and may share with
+another (board posts so far) carries sync fields: a `uid`, its `origin`
+instance, the HLC of its last change (`InstanceService.now()`,
+`platform/instance/hlc.ts`) and a local `seq`; deleting leaves a
+tombstone (`platform/sync/record-merge.ts`). The store offers
+`changes(since)` and `applyRemote()`, and domain sync's `SenderService`
+and `RunService` get a case for it. Tests: `npm test` in `apps/core`
+(`node:test`, `*.spec.ts`, excluded from the build).
 
 A feature may combine domains: import the other domain's Nest module and
 inject its exported client or service. A screen may also use another
@@ -451,7 +467,7 @@ then sources `lib/common.sh` (and what else it needs).
 - Only `install.sh` writes `.env` (`set_env`); `start.sh`/`manage.sh` read
   it. Core writes to `CORE_DATA_DIR` (`modules.json`, `history.json`,
   `board.json`, `supplies.json`, `users.json`, `sessions.json`,
-  `cli.token`, `update.json`) and the Files folder (`FILES_DATA_DIR`).
+  `cli.token`, `update.json`, `instance.json`, `sync/`) and the Files folder (`FILES_DATA_DIR`).
 - Every compose call goes through `compose` in `lib/common.sh`, which adds
   `-p outpost -f compose.yml --env-file .env` and prefers `podman compose`
   over `podman-compose`. On macOS it always uses `podman-compose` (`podman

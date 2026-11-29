@@ -6,12 +6,14 @@ import { assertControl, assertCsrf } from '../../../platform/http/control-guard'
 import {
   AdjustItemRequest,
   CreateItemRequest,
+  PeerStock,
   SuppliesSettings,
   SuppliesStatus,
   SupplyItem,
   UpdateItemRequest,
   UpdateSettingsRequest,
 } from '../domain/supplies.dto';
+import { PeerStockStore } from '../infrastructure/peer-stock.store';
 import { SuppliesStore } from '../infrastructure/supplies.store';
 
 /**
@@ -23,7 +25,16 @@ import { SuppliesStore } from '../infrastructure/supplies.store';
 @ApiTags('supplies')
 @Controller('api/supplies')
 export class SuppliesController {
-  constructor(private readonly supplies: SuppliesStore) {}
+  constructor(
+    private readonly supplies: SuppliesStore,
+    private readonly peerStock: PeerStockStore,
+  ) {}
+
+  /** The stock of paired instances, as of their last sync (domain sync, read only). */
+  @Get('peers')
+  peers(): Promise<PeerStock[]> {
+    return this.peerStock.list();
+  }
 
   /** Counts, warnings (expired, expiring, low) and how many days the water lasts. */
   @Get('status')
