@@ -19,6 +19,7 @@ import { isRunning, useModule } from "../modules/useModules";
 import { STATUS_INFO, STATUSES, titleOf } from "./lib";
 import { MissionEditor } from "./MissionEditor";
 import { MissionList } from "./MissionList";
+import "./markers.css";
 import "./missions.css";
 
 /** Missions: plans for a trip, supply run, search or evacuation. */

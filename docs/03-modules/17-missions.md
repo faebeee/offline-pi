@@ -11,7 +11,7 @@ account.
 |---|---|
 | Overview | Title, status (planning, ready, active, done, cancelled), objective, start and end, area. |
 | Briefing | Free text with formatting, like a note, and links to notes in [Notes](16-notes.md) (instructions, contact lists). |
-| Map | Waypoints on the offline map: meeting point, objective, camp, water, danger, other. Tap the map to add one. Turn on **Route** to join them in list order. Needs [Maps](02-maps.md) with a region covering the area; without it you still list waypoints with coordinates. |
+| Map | Waypoints on the offline map (open missions also show them on the [Maps](02-maps.md) screen, a layer you can hide): meeting point, objective, camp, water, danger, other. Tap the map to add one. Turn on **Route** to join them in list order. Needs [Maps](02-maps.md) with a region covering the area; without it you still list waypoints with coordinates. |
 | Timetable | What happens when, where (a waypoint) and who (a team member). The next open step is highlighted, overdue ones marked. |
 | Team | Who goes: name, role, radio callsign, contact. |
 | Checklist | Gear and tasks with quantities; tick them off. |

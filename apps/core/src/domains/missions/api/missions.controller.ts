@@ -3,7 +3,7 @@ import { ApiHeader, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
 import type { SessionUser } from '../../../platform/auth/auth.service';
 import { assertCsrf } from '../../../platform/http/control-guard';
-import { CreateMissionRequest, Mission, MissionSummary, UpdateMissionRequest } from '../domain/missions.dto';
+import { CreateMissionRequest, Mission, MissionSummary, MissionWaypoint, UpdateMissionRequest } from '../domain/missions.dto';
 import { MissionsStore } from '../infrastructure/missions.store';
 
 /**
@@ -21,6 +21,12 @@ export class MissionsController {
   @Get()
   list(): MissionSummary[] {
     return this.missions.list();
+  }
+
+  /** The waypoints of every open mission (planning, ready, active), for the Maps screen. */
+  @Get('waypoints')
+  waypoints(): MissionWaypoint[] {
+    return this.missions.waypoints();
   }
 
   /** One mission with everything. */

@@ -122,6 +122,23 @@ export class Mission extends MissionSummary {
   canDelete!: boolean;
 }
 
+/** A waypoint of an open mission, for the Maps screen's mission layer. */
+export class MissionWaypoint {
+  missionId!: string;
+  missionTitle!: string;
+  status!: 'planning' | 'ready' | 'active' | 'done' | 'cancelled';
+  /** its place in the mission's list (0-based); the stop number when route is on */
+  index!: number;
+  /** the mission draws its waypoints as a route */
+  route!: boolean;
+  id!: string;
+  name!: string;
+  kind!: 'meeting' | 'objective' | 'camp' | 'water' | 'danger' | 'other';
+  lat!: number;
+  lon!: number;
+  note!: string;
+}
+
 /** Socket.IO /missions "changed". */
 export class MissionsChanged {
   changed!: string[];

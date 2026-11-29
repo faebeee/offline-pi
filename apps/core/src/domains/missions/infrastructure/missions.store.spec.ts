@@ -81,3 +81,13 @@ test('only shared missions travel; the later change wins; deletion travels', asy
   await b.applyRemote(c.missions, c.tombstones);
   assert.equal(b.list().length, 0);
 });
+
+test('the map layer lists the waypoints of open missions only', async () => {
+  const a = store(A, 'A');
+  const open = await a.create({ title: 'Open' }, admin);
+  const done = await a.create({ title: 'Done' }, admin);
+  const wp = (id: string, name: string) => ({ id, name, kind: 'camp' as const, lat: 46.7, lon: 7.6, note: '' });
+  await a.update(open.id, { route: true, waypointList: [wp('a1', 'Camp'), wp('a2', 'Hut')] }, admin);
+  await a.update(done.id, { status: 'done', waypointList: [wp('b1', 'Old')] }, admin);
+  assert.deepEqual(a.waypoints().map((w) => [w.missionTitle, w.name, w.index, w.route]), [['Open', 'Camp', 0, true], ['Open', 'Hut', 1, true]]);
+});

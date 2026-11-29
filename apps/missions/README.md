@@ -5,7 +5,10 @@ map, timetable, team, checklist, comms and risks, for every account. A
 screen of core, no container: domain `missions`
 (`apps/core/src/domains/missions/`), screen `apps/web/src/routes/missions.tsx`
 + `apps/web/src/features/missions/` (briefing with the Notes editor, map
-with the Maps screen's MapLibre setup). The printed briefing gets map
+with the Maps screen's MapLibre setup). The Maps screen draws the waypoints of open missions as a layer
+(`features/maps/missionLayer.ts`, DOM markers with the shared
+`features/missions/markers.css`), toggled with a map control and
+remembered per browser (`outpost-maps-missions`). The printed briefing gets map
 images from an offscreen MapLibre map (`features/missions/mapShots.ts`:
 the offline style in the light theme, waypoints as numbered dots, the
 route as a line, `preserveDrawingBuffer` and `toDataURL`), made when Print
@@ -29,6 +32,7 @@ and sync fields, and the tombstones of deleted shared missions.
 | Route | What |
 |---|---|
 | `GET /api/missions` | Summaries: active, ready, planning, done, cancelled |
+| `GET /api/missions/waypoints` | The waypoints of open missions (Maps screen layer) |
 | `GET /api/missions/:id` | One mission with everything |
 | `POST /api/missions` | New mission (`title`, `sync`) |
 | `POST /api/missions/:id/duplicate` | Copy with times, status and done marks reset |

@@ -6,7 +6,7 @@ import { hlcFromSeconds, parseHlc } from '../../../platform/instance/hlc';
 import { InstanceService } from '../../../platform/instance/instance.service';
 import { JsonFile } from '../../../platform/storage/json-file';
 import { remoteWins, tombstoneMaxAgeSeconds, type SyncMeta, type Tombstone } from '../../../platform/sync/record-merge';
-import type { CreateMissionRequest, Mission, MissionsChanged, MissionSummary, UpdateMissionRequest } from '../domain/missions.dto';
+import type { CreateMissionRequest, Mission, MissionsChanged, MissionSummary, MissionWaypoint, UpdateMissionRequest } from '../domain/missions.dto';
 import { cleanContent, emptyContent, type MissionContent } from './missions.model';
 
 export const MAX_MISSIONS = 500;
@@ -96,6 +96,15 @@ export class MissionsStore implements OnModuleInit {
     return [...this.data.missions]
       .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || (a.start ?? '9').localeCompare(b.start ?? '9') || a.title.localeCompare(b.title))
       .map((m) => this.summary(m));
+  }
+
+  /** The waypoints of every open mission (planning, ready, active): the Maps screen's mission layer. */
+  waypoints(): MissionWaypoint[] {
+    return this.data.missions
+      .filter((m) => m.status === 'planning' || m.status === 'ready' || m.status === 'active')
+      .flatMap((m) =>
+        m.waypointList.map((w, index) => ({ missionId: m.id, missionTitle: m.title, status: m.status, index, route: m.route, ...w })),
+      );
   }
 
   get(id: string, user: SessionUser | undefined): Mission {

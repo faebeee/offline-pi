@@ -14,6 +14,9 @@ import {
 } from "@outpost/api-client";
 import { bytes, coords, toast } from "@outpost/ui/outpost.js";
 import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { getMissionsWaypointsQueryKey, useMissionsWaypoints } from "@outpost/api-client";
+import { useSocketEvent } from "../../app/realtime";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LngLatBounds, type Map as MapLibreMap } from "../../app/maplibre";
 import { Screen } from "../../app/Screen";
@@ -40,6 +43,15 @@ type PanelView = "regions" | "places" | "add";
  * Offline maps: the downloaded regions on one map, saved places and the
  * add-region flow (search, detail level, estimate, confirm, progress).
  */
+const SHOW_MISSIONS_KEY = "outpost-maps-missions";
+function readShowMissions(): boolean {
+  try {
+    return localStorage.getItem(SHOW_MISSIONS_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+
 export function MapsScreen() {
   const qc = useQueryClient();
   const theme = useThemeMode();
@@ -62,6 +74,21 @@ export function MapsScreen() {
   // Every region renders at once, so the panel only frames one; it does not
   // select one. The timestamp lets the same row be clicked twice.
   const [regionFocus, setRegionFocus] = useState<RegionFocus | null>(null);
+
+  // --- the waypoints of open missions (a layer, on by default, remembered per browser) ---
+  const navigate = useNavigate();
+  const [showMissions, setShowMissions] = useState(readShowMissions);
+  const missionWaypoints = useMissionsWaypoints({ query: { enabled: running && showMissions, staleTime: 60_000 } });
+  useSocketEvent("/missions", "changed", () => void qc.invalidateQueries({ queryKey: getMissionsWaypointsQueryKey() }));
+  const toggleMissions = () => {
+    const next = !showMissions;
+    setShowMissions(next);
+    try {
+      localStorage.setItem(SHOW_MISSIONS_KEY, next ? "1" : "0");
+    } catch {
+      /* storage unavailable: the choice lasts until the page is left */
+    }
+  };
 
   // --- points of interest ---
   const pois = usePois(running);
@@ -398,6 +425,10 @@ export function MapsScreen() {
           panelOpen={showPanel}
           onTogglePanel={() => setPanelOpen(!showPanel)}
           onFix={setFix}
+          missionWaypoints={missionWaypoints.data ?? []}
+          showMissions={showMissions}
+          onToggleMissions={toggleMissions}
+          onOpenMission={(id) => void navigate({ to: "/missions", search: { id } })}
         />
       </div>
     );

@@ -2584,6 +2584,31 @@
         ]
       }
     },
+    "/api/missions/waypoints": {
+      "get": {
+        "operationId": "missionsWaypoints",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MissionWaypoint"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "The waypoints of every open mission (planning, ready, active), for the Maps screen.",
+        "tags": [
+          "missions"
+        ]
+      }
+    },
     "/api/missions/{id}": {
       "get": {
         "operationId": "missionsGet",
@@ -7526,6 +7551,74 @@
           "steps",
           "checked",
           "checks"
+        ]
+      },
+      "MissionWaypoint": {
+        "type": "object",
+        "properties": {
+          "missionId": {
+            "type": "string"
+          },
+          "missionTitle": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "ready",
+              "cancelled",
+              "planning",
+              "active"
+            ]
+          },
+          "index": {
+            "type": "number",
+            "description": "its place in the mission's list (0-based); the stop number when route is on"
+          },
+          "route": {
+            "type": "boolean",
+            "description": "the mission draws its waypoints as a route"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "other",
+              "water",
+              "meeting",
+              "objective",
+              "camp",
+              "danger"
+            ]
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lon": {
+            "type": "number"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "missionId",
+          "missionTitle",
+          "status",
+          "index",
+          "route",
+          "id",
+          "name",
+          "kind",
+          "lat",
+          "lon",
+          "note"
         ]
       },
       "Waypoint": {

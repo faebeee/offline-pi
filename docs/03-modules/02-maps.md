@@ -131,6 +131,19 @@ The PLACES tab lists only the places in the current map view and says how
 many more are saved elsewhere. Places do not belong to a region: deleting
 a region keeps them.
 
+## Mission waypoints
+
+The map also shows the waypoints of every open mission (planning, ready
+or active) from [Missions](17-missions.md), in the same shapes and colours
+as on the mission's own map: a letter for the kind (M meeting point,
+O objective, C camp, W water, ! danger), the mission's name and, when the
+mission has a route, the stop number. Tap one for its details and **Open
+mission**. Done and cancelled missions are not shown.
+
+The pin button in the map controls (under the list button) shows and hides
+this layer; the choice is remembered in each browser. Mission waypoints are
+moved and edited on the Missions screen, not here.
+
 ## Search
 
 Maps has no offline search for streets or addresses. The place search in

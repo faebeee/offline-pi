@@ -20,7 +20,8 @@ under **Unreleased**.
   risks. Duplicate a mission as a template, print the briefing for the
   field (with map images of every waypoint, made from the offline map) or
   save it to Files as one page to share, and share single missions with
-  paired outposts. See
+  paired outposts. The waypoints of open missions also show on the Maps
+  screen, as a layer you can switch off. See
   [Missions](03-modules/17-missions.md).
 
 - Notes (`/notes`): notes in a tree with simple formatting (headings,

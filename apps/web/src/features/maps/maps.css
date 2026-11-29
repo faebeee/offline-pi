@@ -60,3 +60,52 @@
 .poi-mk:active {
   cursor: grabbing;
 }
+
+/* the mission layer's popup (missionLayer.ts) */
+.mission-popup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--fg);
+}
+
+.mission-popup .btn {
+  align-self: flex-start;
+  margin-top: var(--space-1);
+}
+
+/* MapLibre popups in the theme's colours (its own CSS is white) */
+.map-view .maplibregl-popup-content {
+  padding: var(--space-3);
+  padding-right: var(--space-5);
+  border: 1px solid var(--line2);
+  border-radius: var(--radius);
+  background: var(--s2);
+  box-shadow: none;
+  color: var(--fg);
+}
+
+.map-view .maplibregl-popup-close-button {
+  color: var(--fg2);
+  font-size: 18px;
+}
+
+.map-view .maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.map-view .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.map-view .maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: var(--line2);
+}
+
+.map-view .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.map-view .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.map-view .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: var(--line2);
+}
+
+.map-view .maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--line2);
+}
+
+.map-view .maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--line2);
+}

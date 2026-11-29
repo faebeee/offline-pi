@@ -1,0 +1,51 @@
+/* Waypoint markers of missions: the mission's list and map, and the mission
+   layer of the Maps screen (features/maps/missionLayer.ts). */
+
+/* kind marker: a shape with a letter (never colour alone), the same in the
+   list and on the map */
+.mission-wp-mk,
+.mission-mk-shape {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  place-items: center;
+  border: 2px solid var(--fg3);
+  background: var(--map);
+  color: var(--fg);
+  font: 700 11px/1 var(--font-mono);
+}
+
+.mission-mk .mission-mk-shape {
+  width: 22px;
+  height: 22px;
+}
+
+.is-meeting > .mission-mk-shape,
+.mission-wp-mk.is-meeting {
+  border-color: var(--info);
+}
+
+.is-objective > .mission-mk-shape,
+.mission-wp-mk.is-objective {
+  border-color: var(--acc);
+  color: var(--acc-ink);
+}
+
+.is-camp > .mission-mk-shape,
+.mission-wp-mk.is-camp {
+  border-color: var(--ok);
+}
+
+.is-water > .mission-mk-shape,
+.mission-wp-mk.is-water {
+  border-color: var(--info);
+  border-radius: 50%;
+}
+
+.is-danger > .mission-mk-shape,
+.mission-wp-mk.is-danger {
+  border-color: var(--crit);
+  background: var(--crit-soft);
+  color: var(--crit);
+}

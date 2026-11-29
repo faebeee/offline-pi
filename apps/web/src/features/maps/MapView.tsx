@@ -9,6 +9,8 @@ import {
   type GeoJSONSource,
   type MapMouseEvent,
 } from "../../app/maplibre";
+import type { MissionWaypoint } from "@outpost/api-client";
+import { MissionLayer } from "./missionLayer";
 import { Icon } from "../../ui/outpost";
 import { allStyleUrl, polygonBounds, regionsKey as toRegionsKey, toBbox, unionBbox, type Bbox } from "./lib";
 
@@ -53,6 +55,11 @@ type Props = {
   panelOpen: boolean;
   onTogglePanel: () => void;
   onFix: (fix: Fix | null) => void;
+  /** waypoints of open missions, drawn when showMissions is on */
+  missionWaypoints: MissionWaypoint[];
+  showMissions: boolean;
+  onToggleMissions: () => void;
+  onOpenMission: (missionId: string) => void;
 };
 
 /** A token's current value (the map paints with real colours, not var()). */
@@ -76,6 +83,10 @@ export function MapView({
   panelOpen,
   onTogglePanel,
   onFix,
+  missionWaypoints,
+  showMissions,
+  onToggleMissions,
+  onOpenMission,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
@@ -91,6 +102,9 @@ export function MapView({
   // instead of closing over the first render's values.
   const handlers = useRef({ onPoiCreate, onPoiMove, onPoiSelect, onBounds, onCursor, onFix });
   handlers.current = { onPoiCreate, onPoiMove, onPoiSelect, onBounds, onCursor, onFix };
+  const openMission = useRef(onOpenMission);
+  openMission.current = onOpenMission;
+  const missionLayer = useRef<MissionLayer | null>(null);
 
   // Identity of the region set: changes when one is added, removed or rebuilt.
   const regionsKey = toRegionsKey(regions);
@@ -203,11 +217,21 @@ export function MapView({
       own.current = null;
       if (watch.current !== null) navigator.geolocation.clearWatch(watch.current);
       watch.current = null;
+      missionLayer.current?.remove();
+      missionLayer.current = null;
       instance.remove();
       map.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The mission layer: waypoints of open missions, switched on and off
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !ready) return;
+    missionLayer.current ??= new MissionLayer(instance, (id) => openMission.current(id));
+    missionLayer.current.set(showMissions ? missionWaypoints : []);
+  }, [missionWaypoints, showMissions, ready]);
 
   // Reload the combined style when the theme changes or a region is added,
   // removed or rebuilt. The viewport is deliberately left alone: `hash: true`
@@ -455,6 +479,16 @@ export function MapView({
           onClick={onTogglePanel}
         >
           <Icon name="list" />
+        </button>
+        <button
+          type="button"
+          className="btn btn-icon"
+          aria-label={showMissions ? "Hide mission waypoints" : "Show mission waypoints"}
+          title={showMissions ? `Mission waypoints shown (${missionWaypoints.length})` : "Mission waypoints hidden"}
+          aria-pressed={showMissions}
+          onClick={onToggleMissions}
+        >
+          <Icon name="waypoint" />
         </button>
         <div className="group" role="group" aria-label="Zoom">
           <button

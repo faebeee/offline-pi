@@ -28,6 +28,7 @@ import type {
   CreateMissionRequest,
   Mission,
   MissionSummary,
+  MissionWaypoint,
   UpdateMissionRequest
 } from '../model';
 
@@ -239,7 +240,107 @@ export const useMissionsCreate = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getMissionsCreateMutationOptions(options), queryClient);
     }
-    export const getMissionsGetUrl = (id: string,) => {
+    export const getMissionsWaypointsUrl = () => {
+
+
+
+
+  return `/api/missions/waypoints`
+}
+
+/**
+ * @summary The waypoints of every open mission (planning, ready, active), for the Maps screen.
+ */
+export const missionsWaypoints = async ( options?: Parameters<typeof apiFetch>[1]): Promise<MissionWaypoint[]> => {
+
+  return apiFetch<MissionWaypoint[]>(getMissionsWaypointsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getMissionsWaypointsQueryKey = () => {
+    return [
+    `/api/missions/waypoints`
+    ] as const;
+    }
+
+
+export const getMissionsWaypointsQueryOptions = <TData = Awaited<ReturnType<typeof missionsWaypoints>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof missionsWaypoints>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getMissionsWaypointsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof missionsWaypoints>>> = ({ signal }) => missionsWaypoints({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof missionsWaypoints>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type MissionsWaypointsQueryResult = NonNullable<Awaited<ReturnType<typeof missionsWaypoints>>>
+export type MissionsWaypointsQueryError = ErrorType<unknown>
+
+
+/** @summary The waypoints of every open mission (planning, ready, active), for the Maps screen. */
+export function useMissionsWaypoints<TData = Awaited<ReturnType<typeof missionsWaypoints>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof missionsWaypoints>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof missionsWaypoints>>,
+          TError,
+          Awaited<ReturnType<typeof missionsWaypoints>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The waypoints of every open mission (planning, ready, active), for the Maps screen. */
+export function useMissionsWaypoints<TData = Awaited<ReturnType<typeof missionsWaypoints>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof missionsWaypoints>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof missionsWaypoints>>,
+          TError,
+          Awaited<ReturnType<typeof missionsWaypoints>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The waypoints of every open mission (planning, ready, active), for the Maps screen. */
+export function useMissionsWaypoints<TData = Awaited<ReturnType<typeof missionsWaypoints>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof missionsWaypoints>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The waypoints of every open mission (planning, ready, active), for the Maps screen. */
+export function useMissionsWaypoints<TData = Awaited<ReturnType<typeof missionsWaypoints>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof missionsWaypoints>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getMissionsWaypointsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getMissionsGetUrl = (id: string,) => {
 
 
 
