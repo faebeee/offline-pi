@@ -50,6 +50,12 @@ Bundles are written to the Files folder: `Sync/outpost-sync-<name>-<time>/`.
   peer's cursor, merged per post (later HLC wins), `pinned` local.
 - **Files**: SHA-256 per file; a local file still equal to what was last
   received from that peer is updated, anything else becomes a conflict copy.
+- **Places on the map** (POIs, in the maps container's database) travel
+  with the maps dataset: core stamps every POI change it makes (origin,
+  HLC), the container keeps a `seq` and tombstones
+  (`GET /api/pois/changes`, `POST /api/pois/apply`, `POST /api/pois/stamp`
+  for POIs from before sync). With chosen regions only POIs inside their
+  bounding boxes are sent; tombstones always go.
 - **Maps / library**: the receiving container downloads the file
   (`POST /api/imports` on maps, `knowledge fetch-bg` on knowledge), core
   follows the job. Core only reads their folders (`/hostfs`).

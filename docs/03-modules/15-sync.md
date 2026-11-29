@@ -14,7 +14,7 @@ The Sync screen (`/sync`) is for admins only.
 | Board | Posts in both directions. A post changed on both devices keeps the later change. Deleting a post deletes it on the other device at the next sync. Pinning stays on each device. Posts from another device show `from <name>`. |
 | Supplies | A read-only copy of the other device's stock, shown under Supplies as "Other devices". Your own list is never changed by a sync. |
 | Files | New and changed files of the folders you choose. A file changed on both devices is kept twice: yours, and theirs as `name (from <device>).ext`. Deleted files are not deleted on the other device. |
-| Maps | Whole regions. A region the other device has in a newer version replaces yours. |
+| Maps | Whole regions: a region the other device has in a newer version replaces yours. And the places people added on the map (the markers with an emoji), in both directions: a place changed on both devices keeps the later change, a deleted place is deleted on the other device too. With **All** regions every place travels; with chosen regions only the places inside them. |
 | Library | Whole books. A newer edition of a book you have is added. |
 
 Map regions and books are big (hundreds of MB to many GB). The Maps and
@@ -104,9 +104,9 @@ refused.
 - **Unencrypted on the network:** the data itself travels as is on your
   hotspot or LAN; only the pairing secret is protected. Every request is
   signed, so nobody else can fetch or change anything.
-- **Deleted posts** are remembered for 180 days (`SYNC_TOMBSTONE_DAYS`),
-  so a sync doesn't bring them back. A device that hasn't synced for longer
-  may bring old posts back.
+- **Deleted posts and places** are remembered for 180 days
+  (`SYNC_TOMBSTONE_DAYS`), so a sync doesn't bring them back. A device that
+  hasn't synced for longer may bring old ones back.
 - **Free space:** a sync skips data that doesn't fit, and says so.
 
 ## See also

@@ -7,7 +7,7 @@ import { PeerGuard } from '../application/peer-guard.service';
 import { RunService } from '../application/run.service';
 import { SenderService } from '../application/sender.service';
 import type { BoardChanges } from '../../board/infrastructure/board.store';
-import type { BookWire, FileEntryWire, Offered, RegionWire, SuppliesSnapshot } from '../domain/wire';
+import type { BookWire, FileEntryWire, Offered, PoiChangesWire, RegionWire, SuppliesSnapshot } from '../domain/wire';
 import { Staging } from '../infrastructure/staging';
 
 /**
@@ -73,6 +73,11 @@ export class PeerController {
   @Get('peer/regions')
   regions(@Req() req: Request): Promise<RegionWire[]> {
     return this.sender.regions(this.offeredTo(req));
+  }
+
+  @Get('peer/pois')
+  pois(@Req() req: Request, @Query('since') since?: string): Promise<PoiChangesWire> {
+    return this.sender.poiChanges(this.offeredTo(req), Number(since) || 0);
   }
 
   @Get('peer/books')

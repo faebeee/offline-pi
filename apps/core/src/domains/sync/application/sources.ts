@@ -5,7 +5,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import type { BoardChanges } from '../../board/infrastructure/board.store';
-import type { BookWire, BundleManifest, FileEntryWire, Offered, RegionWire, SuppliesSnapshot } from '../domain/wire';
+import type { BookWire, BundleManifest, FileEntryWire, Offered, PoiChangesWire, RegionWire, SuppliesSnapshot } from '../domain/wire';
 import { WIRE_VERSION } from '../domain/wire';
 import { blobSignature, safeEqualHex, sign } from '../infrastructure/peer-auth';
 import type { PeerClient } from '../infrastructure/peer.client';
@@ -28,6 +28,8 @@ export interface Source {
   files(): Promise<FileEntryWire[]>;
   openFile(path: string): Promise<Readable>;
   regions(): Promise<RegionWire[]>;
+  /** places added on the map, changed after SINCE (a bundle: all of them) */
+  poiChanges(since: number): Promise<PoiChangesWire>;
   books(): Promise<BookWire[]>;
   /** A URL this instance's maps or knowledge container downloads the file from. */
   blobUrl(kind: 'maps' | 'library', name: string): string;
@@ -73,6 +75,9 @@ export class PeerSource implements Source {
   }
   regions() {
     return this.client.json<RegionWire[]>(this.peer, '/api/sync/peer/regions');
+  }
+  poiChanges(since: number) {
+    return this.client.json<PoiChangesWire>(this.peer, `/api/sync/peer/pois?since=${Math.max(0, Math.floor(since))}`);
   }
   books() {
     return this.client.json<BookWire[]>(this.peer, '/api/sync/peer/books');
@@ -160,7 +165,7 @@ export class BundleSource implements Source {
     return new BundleSource(dir, m, verified, warnings, staging);
   }
 
-  private async records<T>(name: 'board' | 'supplies'): Promise<T> {
+  private async records<T>(name: 'board' | 'supplies' | 'pois'): Promise<T> {
     const raw = await readFile(inside(this.dir, 'records', `${name}.json`));
     const want = this.manifest.records[name];
     if (!want || sha256(raw) !== want) throw new BadRequestException(`The bundle's ${name} records are damaged.`);
@@ -182,6 +187,12 @@ export class BundleSource implements Source {
   }
   async regions() {
     return this.manifest.regions;
+  }
+  async poiChanges(): Promise<PoiChangesWire> {
+    // bundles from before places were synced have none
+    if (!this.manifest.records.pois) return { pois: [], tombstones: [], next: 0, more: false };
+    const r = await this.records<{ pois?: unknown[]; tombstones?: unknown[] }>('pois');
+    return { pois: (r.pois ?? []) as PoiChangesWire['pois'], tombstones: (r.tombstones ?? []) as PoiChangesWire['tombstones'], next: 0, more: false };
   }
   async books() {
     return this.manifest.books;

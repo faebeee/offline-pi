@@ -13,6 +13,7 @@ import {
   RegionsResponse,
   UpdatePoiRequest,
 } from '../domain/maps.dto';
+import { InstanceService } from '../../../platform/instance/instance.service';
 import { MapsClient } from '../infrastructure/maps.client';
 
 /**
@@ -23,7 +24,15 @@ import { MapsClient } from '../infrastructure/maps.client';
 @ApiTags('maps')
 @Controller('api/maps')
 export class MapsController {
-  constructor(private readonly maps: MapsClient) {}
+  constructor(
+    private readonly maps: MapsClient,
+    private readonly instance: InstanceService,
+  ) {}
+
+  /** The sync fields of a POI change made here (domain sync merges by them). */
+  private stamp() {
+    return { origin: this.instance.id, originName: this.instance.name, hlc: this.instance.now() };
+  }
 
   /** What the first-run setup still has to do. */
   @Get('status')
@@ -122,18 +131,18 @@ export class MapsController {
 
   @Post('pois')
   createPoi(@Body() body: CreatePoiRequest): Promise<Poi> {
-    return this.maps.createPoi(body);
+    return this.maps.createPoi(body, this.stamp());
   }
 
   @Patch('pois/:id')
   updatePoi(@Param('id') id: string, @Body() body: UpdatePoiRequest): Promise<Poi> {
-    return this.maps.updatePoi(id, body);
+    return this.maps.updatePoi(id, body, this.stamp());
   }
 
   @Delete('pois/:id')
   @HttpCode(204)
   async deletePoi(@Param('id') id: string): Promise<void> {
-    await this.maps.deletePoi(id);
+    await this.maps.deletePoi(id, this.instance.now());
   }
 
   /**

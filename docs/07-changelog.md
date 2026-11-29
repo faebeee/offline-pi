@@ -20,7 +20,8 @@ under **Unreleased**.
   Without a common network, export a bundle into Files, carry it on a USB
   drive and import it on the other device. Board posts from another device
   show where they come from; Supplies shows the other devices' stock read
-  only. See [Sync](03-modules/15-sync.md).
+  only. Sharing maps also shares the places added on the map, both ways.
+  See [Sync](03-modules/15-sync.md).
 
 ## 0.2.0 (2026-11-28)
 

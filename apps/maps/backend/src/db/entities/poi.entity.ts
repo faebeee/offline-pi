@@ -7,6 +7,10 @@ import { Column, CreateDateColumn, Entity, Index, PrimaryColumn, UpdateDateColum
  * `uuid` to a native uuid on Postgres and to `varchar` on sqlite, and the date
  * columns to `timestamp` / `datetime` respectively. `double precision` is
  * accepted verbatim by both.
+ *
+ * The sync columns (origin, origin_name, hlc, seq) belong to core's domain
+ * sync: core stamps every change it makes; `seq` counts the changes in this
+ * database, so another instance can ask for what changed since its last sync.
  */
 @Entity({ name: "pois" })
 @Index("pois_lat_lon", ["lat", "lon"])
@@ -38,4 +42,19 @@ export class PoiEntity {
 
   @UpdateDateColumn({ name: "updated_at" })
   updatedAt!: Date;
+
+  /** the instance that created it (null: from before sync, this one) */
+  @Column({ type: "varchar", length: 64, nullable: true })
+  origin!: string | null;
+
+  @Column({ name: "origin_name", type: "varchar", length: 40, nullable: true })
+  originName!: string | null;
+
+  /** hybrid logical clock of the last change (null: from before sync) */
+  @Column({ type: "varchar", length: 96, nullable: true })
+  hlc!: string | null;
+
+  @Index("pois_seq")
+  @Column({ type: "integer", default: 0 })
+  seq!: number;
 }

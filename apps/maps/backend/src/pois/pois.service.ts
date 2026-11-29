@@ -4,21 +4,59 @@ import { InjectRepository } from "@nestjs/typeorm";
 import {
   POI_EMOJI_MAX,
   POI_NAME_MAX,
+  type ApplyPoisResult,
   type Bbox,
   type CreatePoiRequest,
   type Poi,
+  type PoiChanges,
+  type PoiStamp,
+  type PoiTombstone,
+  type SyncPoi,
   type UpdatePoiRequest,
 } from "@outpost/maps-shared";
-import { Between, Repository } from "typeorm";
+import { Between, IsNull, LessThan, MoreThan, Repository } from "typeorm";
+import { PoiTombstoneEntity } from "../db/entities/poi-tombstone.entity.ts";
 import { PoiEntity } from "../db/entities/poi.entity.ts";
 
-/** CRUD over the `pois` table. POIs are global — they are not tied to a region. */
+/** "<13-digit ms>-<4-digit counter>-<instance id>", the format of core's HLC (string order = time order) */
+const HLC = /^\d{13}-\d{4}-[0-9a-f-]{8,64}$/;
+const ID = /^[0-9a-f-]{36}$/;
+/** tombstones older than this are dropped (core's SYNC_TOMBSTONE_DAYS default) */
+const TOMBSTONE_DAYS = Number(process.env.SYNC_TOMBSTONE_DAYS) || 180;
+
+const hlcFromMs = (ms: number, node: string) => `${String(Math.max(0, Math.floor(ms))).padStart(13, "0")}-0000-${node}`;
+
+/** A stamp from core, checked; undefined when absent or malformed. */
+function cleanStamp(s: unknown): PoiStamp | undefined {
+  const r = s as Partial<PoiStamp> | null | undefined;
+  if (!r || typeof r !== "object") return undefined;
+  if (typeof r.origin !== "string" || !ID.test(r.origin) || typeof r.hlc !== "string" || !HLC.test(r.hlc)) return undefined;
+  return { origin: r.origin, originName: typeof r.originName === "string" ? r.originName.slice(0, 40) : "", hlc: r.hlc };
+}
+
+/**
+ * CRUD over the `pois` table. POIs are global — they are not tied to a region.
+ *
+ * Syncable (core's domain sync): every change carries core's stamp (origin
+ * and HLC) and gets the next `seq`; a deletion leaves a tombstone. Another
+ * instance reads `changes(since)` and this one merges with `apply()`: per
+ * POI the later HLC wins.
+ */
 @Injectable()
 export class PoisService {
   constructor(
     @InjectRepository(PoiEntity)
     private readonly repo: Repository<PoiEntity>,
+    @InjectRepository(PoiTombstoneEntity)
+    private readonly tombs: Repository<PoiTombstoneEntity>,
   ) {}
+
+  /** The next change number: after every POI and tombstone. */
+  private async nextSeq(): Promise<number> {
+    const a = await this.repo.maximum("seq");
+    const b = await this.tombs.maximum("seq");
+    return Math.max(a ?? 0, b ?? 0) + 1;
+  }
 
   async list(bbox?: Bbox): Promise<Poi[]> {
     const rows = await this.repo.find({
@@ -37,12 +75,17 @@ export class PoisService {
   }
 
   async create(body: CreatePoiRequest): Promise<Poi> {
+    const stamp = cleanStamp(body?.stamp);
     const entity = this.repo.create({
       id: randomUUID(),
       name: parseName(body?.name),
       emoji: parseEmoji(body?.emoji),
       lat: parseCoord(body?.lat, "lat", 90),
       lon: parseCoord(body?.lon, "lon", 180),
+      origin: stamp?.origin ?? null,
+      originName: stamp?.originName ?? null,
+      hlc: stamp?.hlc ?? null,
+      seq: await this.nextSeq(),
     });
     return toPoi(await this.repo.save(entity));
   }
@@ -56,13 +99,107 @@ export class PoisService {
     if (patch.emoji !== undefined) entity.emoji = parseEmoji(patch.emoji);
     if (patch.lat !== undefined) entity.lat = parseCoord(patch.lat, "lat", 90);
     if (patch.lon !== undefined) entity.lon = parseCoord(patch.lon, "lon", 180);
+    const stamp = cleanStamp(patch.stamp);
+    if (stamp) entity.hlc = stamp.hlc;
+    entity.seq = await this.nextSeq();
 
     return toPoi(await this.repo.save(entity));
   }
 
-  async remove(id: string): Promise<void> {
-    const result = await this.repo.delete({ id });
-    if (!result.affected) throw new NotFoundException(`no poi with id "${id}"`);
+  /** Deletes a POI; with core's HLC (`hlc`) it leaves a tombstone for sync. */
+  async remove(id: string, hlc?: string): Promise<void> {
+    const entity = await this.repo.findOneBy({ id });
+    if (!entity) throw new NotFoundException(`no poi with id "${id}"`);
+    await this.repo.delete({ id });
+    if (hlc && HLC.test(hlc)) {
+      await this.tombs.save(this.tombs.create({ id, origin: entity.origin, hlc, seq: await this.nextSeq(), deletedAt: new Date().toISOString() }));
+    }
+  }
+
+  // ------------------------------------------------------------ sync ----
+
+  /** POIs from before sync get core's origin and a clock from their last change. */
+  async stamp(origin: unknown, originName: unknown): Promise<number> {
+    if (typeof origin !== "string" || !ID.test(origin)) throw new BadRequestException("origin must be an instance id");
+    const name = typeof originName === "string" ? originName.slice(0, 40) : "";
+    const rows = await this.repo.find({ where: { hlc: IsNull() } });
+    for (const p of rows) {
+      p.origin ??= origin;
+      p.originName ??= name;
+      p.hlc = hlcFromMs(p.updatedAt.getTime(), p.origin);
+      await this.repo.save(p);
+    }
+    return rows.length;
+  }
+
+  /**
+   * POIs and tombstones changed after SINCE, oldest change first, at most
+   * LIMIT. BOXES limits the POIs to those inside one of them (null: all);
+   * tombstones always go along (they carry no content).
+   */
+  async changes(since: number, boxes: Bbox[] | null, limit = 500): Promise<PoiChanges> {
+    const inside = (p: PoiEntity) => !boxes || boxes.some((b) => p.lon >= b[0] && p.lon <= b[2] && p.lat >= b[1] && p.lat <= b[3]);
+    const pois = (await this.repo.find({ where: { seq: MoreThan(since) }, order: { seq: "ASC" } })).filter((p) => p.hlc);
+    const tombs = await this.tombs.find({ where: { seq: MoreThan(since) }, order: { seq: "ASC" } });
+    const items = [
+      ...pois.map((p) => ({ seq: p.seq, poi: p })),
+      ...tombs.map((t) => ({ seq: t.seq, tomb: t })),
+    ].sort((a, b) => a.seq - b.seq);
+    const page = items.slice(0, limit);
+    const more = items.length > page.length;
+    const max = Math.max(since, (await this.repo.maximum("seq")) ?? 0, (await this.tombs.maximum("seq")) ?? 0);
+    return {
+      pois: page.flatMap((i) => ("poi" in i && i.poi && inside(i.poi) ? [toSyncPoi(i.poi)] : [])),
+      tombstones: page.flatMap((i) => ("tomb" in i && i.tomb ? [{ id: i.tomb.id, origin: i.tomb.origin, hlc: i.tomb.hlc, deletedAt: i.tomb.deletedAt }] : [])),
+      next: more ? page[page.length - 1]!.seq : max,
+      more,
+    };
+  }
+
+  /** Merges POIs and tombstones from another instance: per POI the later HLC wins. */
+  async apply(rawPois: unknown, rawTombs: unknown): Promise<ApplyPoisResult> {
+    const result: ApplyPoisResult = { added: 0, updated: 0, deleted: 0, skipped: 0 };
+    const later = (local: { hlc: string | null } | null, remote: string) => !local || !local.hlc || remote > local.hlc;
+    for (const raw of Array.isArray(rawPois) ? rawPois : []) {
+      const r = cleanSyncPoi(raw);
+      if (!r) {
+        result.skipped += 1;
+        continue;
+      }
+      const poi = await this.repo.findOneBy({ id: r.id });
+      const tomb = poi ? null : await this.tombs.findOneBy({ id: r.id });
+      if (!later(poi ?? tomb, r.hlc)) continue;
+      const fields = { name: r.name, emoji: r.emoji, lat: r.lat, lon: r.lon, origin: r.origin, originName: r.originName, hlc: r.hlc, seq: await this.nextSeq() };
+      if (poi) {
+        Object.assign(poi, fields);
+        await this.repo.save(poi);
+        result.updated += 1;
+      } else {
+        if (tomb) await this.tombs.delete({ id: r.id });
+        const created = new Date(r.createdAt);
+        await this.repo.save(this.repo.create({ id: r.id, ...fields, ...(Number.isNaN(created.getTime()) ? {} : { createdAt: created }) }));
+        result.added += 1;
+      }
+    }
+    for (const raw of Array.isArray(rawTombs) ? rawTombs : []) {
+      const t = raw as Partial<PoiTombstone> | null;
+      if (!t || typeof t.id !== "string" || !ID.test(t.id) || typeof t.hlc !== "string" || !HLC.test(t.hlc)) {
+        result.skipped += 1;
+        continue;
+      }
+      const poi = await this.repo.findOneBy({ id: t.id });
+      const tomb = poi ? null : await this.tombs.findOneBy({ id: t.id });
+      if (!later(poi ?? tomb, t.hlc)) continue;
+      if (poi) {
+        await this.repo.delete({ id: t.id });
+        result.deleted += 1;
+      }
+      const deletedAt = typeof t.deletedAt === "string" && !Number.isNaN(Date.parse(t.deletedAt)) ? t.deletedAt.slice(0, 32) : new Date().toISOString();
+      const origin = typeof t.origin === "string" && ID.test(t.origin) ? t.origin : null;
+      await this.tombs.save(this.tombs.create({ id: t.id, origin, hlc: t.hlc, seq: await this.nextSeq(), deletedAt }));
+    }
+    await this.tombs.delete({ deletedAt: LessThan(new Date(Date.now() - TOMBSTONE_DAYS * 86_400_000).toISOString()) });
+    return result;
   }
 
   private async find(id: string): Promise<PoiEntity> {
@@ -70,6 +207,32 @@ export class PoisService {
     if (!entity) throw new NotFoundException(`no poi with id "${id}"`);
     return entity;
   }
+}
+
+/** A POI from another instance: untrusted, every field checked like a request. */
+function cleanSyncPoi(raw: unknown): SyncPoi | null {
+  const r = raw as Partial<SyncPoi> | null;
+  if (!r || typeof r !== "object" || typeof r.id !== "string" || !ID.test(r.id)) return null;
+  const stamp = cleanStamp(r);
+  if (!stamp) return null;
+  try {
+    return {
+      id: r.id,
+      name: parseName(r.name),
+      emoji: parseEmoji(r.emoji),
+      lat: parseCoord(r.lat, "lat", 90),
+      lon: parseCoord(r.lon, "lon", 180),
+      createdAt: typeof r.createdAt === "string" ? r.createdAt : new Date().toISOString(),
+      updatedAt: typeof r.updatedAt === "string" ? r.updatedAt : new Date().toISOString(),
+      ...stamp,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function toSyncPoi(entity: PoiEntity): SyncPoi {
+  return { ...toPoi(entity), origin: entity.origin ?? "", originName: entity.originName ?? "", hlc: entity.hlc ?? "" };
 }
 
 /** Entity -> wire shape. Dates cross the wire as ISO strings. */
@@ -82,6 +245,8 @@ function toPoi(entity: PoiEntity): Poi {
     lon: entity.lon,
     createdAt: entity.createdAt.toISOString(),
     updatedAt: entity.updatedAt.toISOString(),
+    origin: entity.origin,
+    originName: entity.originName,
   };
 }
 

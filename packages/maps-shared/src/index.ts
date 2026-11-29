@@ -194,13 +194,39 @@ export type Poi = {
   lon: number;
   createdAt: string;
   updatedAt: string;
+  /** the instance that created it (sync); null: this one, from before sync */
+  origin?: string | null;
+  originName?: string | null;
 };
 
 /** `GET /api/pois` (optionally `?bbox=minLon,minLat,maxLon,maxLat`) */
 export type PoisResponse = { pois: Poi[] };
 
-/** `POST /api/pois` */
-export type CreatePoiRequest = { name: string; emoji: string; lat: number; lon: number };
+/**
+ * Sync fields of a POI (core's domain sync): the instance that created it,
+ * its name, and the hybrid logical clock of the last change. Core sends them
+ * with every change it makes; the container only stores and compares them.
+ */
+export type PoiStamp = { origin: string; originName: string; hlc: string };
+
+/** `POST /api/pois`; `stamp` comes from core (sync) */
+export type CreatePoiRequest = { name: string; emoji: string; lat: number; lon: number; stamp?: PoiStamp };
+
+/** A POI as another instance gets it. */
+export type SyncPoi = Poi & PoiStamp;
+
+/** A deleted POI, remembered so a sync doesn't bring it back. */
+export type PoiTombstone = { id: string; origin: string | null; hlc: string; deletedAt: string };
+
+/** `GET /api/pois/changes?since=<seq>[&boxes=minLon,minLat,maxLon,maxLat;...]` */
+export type PoiChanges = { pois: SyncPoi[]; tombstones: PoiTombstone[]; next: number; more: boolean };
+
+/** `POST /api/pois/apply`: POIs and tombstones from another instance (untrusted, checked). */
+export type ApplyPoisRequest = { pois: unknown[]; tombstones: unknown[] };
+export type ApplyPoisResult = { added: number; updated: number; deleted: number; skipped: number };
+
+/** `POST /api/pois/stamp`: gives POIs from before sync their sync fields. */
+export type StampPoisRequest = { origin: string; originName: string };
 
 /** `PATCH /api/pois/:id` — every field is optional, omitted ones are untouched. */
 export type UpdatePoiRequest = Partial<CreatePoiRequest>;

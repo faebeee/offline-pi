@@ -21,6 +21,8 @@ export type StoredPeer = {
 export type PeerState = {
   /** the peer's board seq up to which this instance has its changes */
   boardCursor: number;
+  /** the peer's POI seq (maps container) up to which this instance has its changes */
+  poiCursor: number;
   /** Files received from the peer: path -> sha256 as received (to tell an update from a local change) */
   files: Record<string, string>;
 };
@@ -112,7 +114,7 @@ export class PeersStore implements OnModuleInit {
 
   async state(id: string): Promise<PeerState> {
     const raw = await this.stateFile(id).load();
-    return { boardCursor: Number(raw.boardCursor) || 0, files: raw.files && typeof raw.files === 'object' ? raw.files : {} };
+    return { boardCursor: Number(raw.boardCursor) || 0, poiCursor: Number(raw.poiCursor) || 0, files: raw.files && typeof raw.files === 'object' ? raw.files : {} };
   }
 
   async saveState(id: string, state: PeerState): Promise<void> {

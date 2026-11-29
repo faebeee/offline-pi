@@ -267,6 +267,18 @@ export class RunService {
         } catch (err) {
           throw new Error(`Maps on this device: ${(err as Error).message}`);
         }
+        // the places people added on the map travel with the maps
+        let since = state?.poiCursor ?? 0;
+        let places = 0;
+        let gone = 0;
+        for (;;) {
+          const c = await source.poiChanges(since);
+          places += c.pois.length;
+          gone += c.tombstones.length;
+          if (!c.more || source.kind === 'bundle') break;
+          since = c.next;
+        }
+        if (places + gone) ds.items.push(item('places', `${plural(places, 'place')} on the map new or changed${gone ? `, ${gone} deleted` : ''}`, 'merge', null));
         for (const region of remote) {
           if (typeof region?.name !== 'string' || !(region.bytes > 0)) continue;
           const here = local.find((r) => r.name === region.name);
@@ -282,7 +294,11 @@ export class RunService {
         }
         ds.freeBytes = await freeAt(mapsRegionsDir());
         ds.enough = ds.freeBytes === null || ds.freeBytes - ds.bytes >= GB / 2;
-        ds.summary = plan.regions.length ? `${plural(plan.regions.length, 'region')}, ${fmtBytes(ds.bytes)}` : 'Nothing new';
+        const parts = [
+          plan.regions.length && `${plural(plan.regions.length, 'region')}, ${fmtBytes(ds.bytes)}`,
+          places + gone && `${plural(places + gone, 'place')} on the map`,
+        ].filter(Boolean);
+        ds.summary = parts.length ? parts.join('; ') : 'Nothing new';
         return;
       }
       case 'library': {
@@ -507,6 +523,8 @@ export class RunService {
         return plan.files.length ? `${done} of ${plural(plan.files.length, 'file')}` : 'Nothing new';
       }
       case 'maps': {
+        let places = '';
+        if (!skip.has('maps:places')) places = await this.receivePlaces(source, state);
         let done = 0;
         for (const r of plan.regions) {
           if (skip.has(`maps:${r.region.name}`)) continue;
@@ -521,7 +539,8 @@ export class RunService {
             this.note(`Map ${r.region.label} failed: ${(err as Error).message}`);
           }
         }
-        return plan.regions.length ? `${done} of ${plural(plan.regions.length, 'region')}` : 'Nothing new';
+        const regions = plan.regions.length ? `${done} of ${plural(plan.regions.length, 'region')}` : '';
+        return [regions, places].filter(Boolean).join('; ') || 'Nothing new';
       }
       case 'library': {
         let done = 0;
@@ -573,6 +592,33 @@ export class RunService {
       await unlink(tmp).catch(() => undefined);
       throw err;
     }
+  }
+
+  /**
+   * Merges the places added on the map (POIs, in the maps container): per
+   * place the later change wins, deletions travel too. Returns a summary.
+   */
+  private async receivePlaces(source: Source, state: PeerState | null): Promise<string> {
+    this.step('Places on the map', 'maps');
+    // places from before sync get this device's origin first, so they compare right
+    await this.maps.stampPois({ origin: this.instance.id, originName: this.instance.name });
+    let since = source.kind === 'peer' ? (state?.poiCursor ?? 0) : 0;
+    const t = { added: 0, updated: 0, deleted: 0, skipped: 0 };
+    for (;;) {
+      const c = await source.poiChanges(since);
+      if (c.pois.length || c.tombstones.length) {
+        for (const p of c.pois) if (typeof p?.hlc === 'string') this.instance.receive(p.hlc);
+        const r = await this.maps.applyPois({ pois: c.pois, tombstones: c.tombstones });
+        for (const k of Object.keys(t) as (keyof typeof t)[]) t[k] += r[k] ?? 0;
+      }
+      if (source.kind === 'bundle' || !c.more) {
+        if (state && source.kind === 'peer') state.poiCursor = c.next;
+        break;
+      }
+      since = c.next;
+    }
+    const parts = [t.added && `${t.added} new`, t.updated && `${t.updated} changed`, t.deleted && `${t.deleted} deleted`].filter(Boolean);
+    return parts.length ? `places: ${parts.join(', ')}` : '';
   }
 
   /** The maps container downloads the region; this waits for its job. */
@@ -650,7 +696,7 @@ export class RunService {
           format: 'outpost-sync', version: WIRE_VERSION, instance: offered.instance, created: Date.now(),
           forPeer: peer?.id ?? null, offered, files, regions, books, records: {},
         };
-        const writeRecord = async (key: 'board' | 'supplies', value: unknown) => {
+        const writeRecord = async (key: 'board' | 'supplies' | 'pois', value: unknown) => {
           const text = JSON.stringify(value);
           await mkdir(join(tmp!, 'records'), { recursive: true });
           await writeFile(join(tmp!, 'records', `${key}.json`), text);
@@ -660,6 +706,24 @@ export class RunService {
           this.step('Board posts', 'board');
           const c = this.sender.boardChanges(offered, 0, Number.MAX_SAFE_INTEGER);
           await writeRecord('board', { posts: c.posts, tombstones: c.tombstones });
+        }
+        if (offered.datasets.maps) {
+          this.step('Places on the map', 'maps');
+          try {
+            const pois: unknown[] = [];
+            const tombstones: unknown[] = [];
+            let since = 0;
+            for (;;) {
+              const c = await this.sender.poiChanges(offered, since);
+              pois.push(...c.pois);
+              tombstones.push(...c.tombstones);
+              if (!c.more) break;
+              since = c.next;
+            }
+            await writeRecord('pois', { pois, tombstones });
+          } catch (err) {
+            warn('Places on the map', err);
+          }
         }
         if (offered.datasets.supplies) {
           this.step('Supplies', 'supplies');

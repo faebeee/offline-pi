@@ -177,6 +177,15 @@ The API still stores an `emoji` per POI. The UI follows the Outpost design
 system, which uses no emoji, so it neither shows nor edits it: new places get
 the default and edits keep the existing value.
 
+POIs are synced with other outposts by core's domain sync (with the maps
+dataset): each row carries `origin`, `origin_name`, `hlc` (core stamps
+every change it sends: `stamp` in the create/update body, `?hlc=` on
+DELETE) and a change counter `seq`; deletions leave a row in
+`poi_tombstones`. `GET /api/pois/changes?since=&boxes=` lists what changed,
+`POST /api/pois/apply` merges another instance's changes (later `hlc`
+wins), `POST /api/pois/stamp` gives POIs from before sync their origin and
+clock. Migration `1764400000000-poi-sync` adds the columns and the table.
+
 POIs are global, not owned by a region. They are stored in `$MAPS_DATA_DIR/offline-maps.db`
 so deleting or re-downloading the region they sit in leaves them alone, and a
 POI near a border shows up on every region that covers it.

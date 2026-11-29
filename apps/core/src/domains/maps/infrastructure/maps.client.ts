@@ -92,14 +92,28 @@ export class MapsClient {
   pois(bbox?: string) {
     return this.c.get<PoisResponse>('/api/pois', { query: { bbox } });
   }
-  createPoi(body: CreatePoiRequest) {
-    return this.c.post<Poi>('/api/pois', body);
+  /** STAMP: the sync fields (origin, HLC) of this change. */
+  createPoi(body: CreatePoiRequest, stamp?: Shared.PoiStamp) {
+    return this.c.post<Poi>('/api/pois', { ...body, stamp });
   }
-  updatePoi(id: string, body: UpdatePoiRequest) {
-    return this.c.patch<Poi>(`/api/pois/${encodeURIComponent(id)}`, body);
+  updatePoi(id: string, body: UpdatePoiRequest, stamp?: Shared.PoiStamp) {
+    return this.c.patch<Poi>(`/api/pois/${encodeURIComponent(id)}`, { ...body, stamp });
   }
-  deletePoi(id: string) {
-    return this.c.delete<void>(`/api/pois/${encodeURIComponent(id)}`);
+  /** HLC: the clock of the deletion, so it leaves a tombstone for sync. */
+  deletePoi(id: string, hlc?: string) {
+    return this.c.delete<void>(`/api/pois/${encodeURIComponent(id)}`, { query: { hlc } });
+  }
+
+  // sync (domain sync): POIs changed since a seq, merging, stamping old ones
+  poiChanges(since: number, boxes: number[][] | null) {
+    const b = boxes ? boxes.map((x) => x.join(',')).join(';') : undefined;
+    return this.c.get<Shared.PoiChanges>('/api/pois/changes', { query: { since: String(since), boxes: b } });
+  }
+  applyPois(body: Shared.ApplyPoisRequest) {
+    return this.c.post<Shared.ApplyPoisResult>('/api/pois/apply', body, { timeoutMs: 60_000 });
+  }
+  stampPois(body: Shared.StampPoisRequest) {
+    return this.c.post<{ stamped: number }>('/api/pois/stamp', body);
   }
 
   /**

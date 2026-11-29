@@ -1,11 +1,13 @@
 import type { DataSourceOptions } from "typeorm";
+import { PoiTombstoneEntity } from "../db/entities/poi-tombstone.entity.ts";
 import { PoiEntity } from "../db/entities/poi.entity.ts";
 import { InitPois1761740000000 } from "../db/migrations/1761740000000-init-pois.ts";
+import { PoiSync1764400000000 } from "../db/migrations/1764400000000-poi-sync.ts";
 import { PATHS } from "./paths.ts";
 
 /** Entities and migrations are listed explicitly: glob loading does not work under ESM. */
-const ENTITIES = [PoiEntity];
-const MIGRATIONS = [InitPois1761740000000];
+const ENTITIES = [PoiEntity, PoiTombstoneEntity];
+const MIGRATIONS = [InitPois1761740000000, PoiSync1764400000000];
 
 /**
  * The one place the database engine is chosen.

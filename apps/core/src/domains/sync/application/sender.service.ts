@@ -11,7 +11,7 @@ import { ContentDir, ZIM_FILE_PATTERN } from '../../library/infrastructure/conte
 import { MapsClient } from '../../maps/infrastructure/maps.client';
 import { SuppliesStore } from '../../supplies/infrastructure/supplies.store';
 import { DATASETS, type Dataset, type SyncProfile } from '../domain/sync.dto';
-import { WIRE_VERSION, type BookWire, type FileEntryWire, type Offered, type RegionWire, type SuppliesSnapshot } from '../domain/wire';
+import { WIRE_VERSION, type BookWire, type FileEntryWire, type Offered, type PoiChangesWire, type RegionWire, type SuppliesSnapshot } from '../domain/wire';
 import { FilesIndex, inFolders } from '../infrastructure/files-index';
 import { mapsRegionsDir } from '../infrastructure/host-dirs';
 
@@ -91,6 +91,19 @@ export class SenderService {
       out.push(r);
     }
     return out;
+  }
+
+  /**
+   * The places added on the map (POIs) changed after SINCE: all of them when
+   * every region is shared, else those inside a shared region. Older POIs
+   * get their sync fields first (they predate sync).
+   */
+  async poiChanges(o: Offered, since: number): Promise<PoiChangesWire> {
+    const { items } = this.need(o, 'maps');
+    await this.maps.stampPois({ origin: this.instance.id, originName: this.instance.name });
+    const boxes = items ? (await this.regions(o)).map((r) => r.bbox) : null;
+    if (boxes && !boxes.length) return { pois: [], tombstones: [], next: since, more: false };
+    return this.maps.poiChanges(Math.max(0, since), boxes);
   }
 
   /** A region's .pmtiles file (read through the host mount). */
