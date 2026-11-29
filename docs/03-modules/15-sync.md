@@ -16,6 +16,7 @@ The Sync screen (`/sync`) is for admins only.
 | Files | New and changed files of the folders you choose. A file changed on both devices is kept twice: yours, and theirs as `name (from <device>).ext`. Deleted files are not deleted on the other device. |
 | Maps | Whole regions: a region the other device has in a newer version replaces yours. And the places people added on the map (the markers with an emoji), in both directions: a place changed on both devices keeps the later change, a deleted place is deleted on the other device too. With **All** regions every place travels; with chosen regions only the places inside them. |
 | Library | Whole books. A newer edition of a book you have is added. |
+| Missions | The missions with **Share with paired outposts** on (per mission in [Missions](17-missions.md)), in both directions. A mission changed on both devices keeps the later change. |
 | Notes | The notes with **Share with paired outposts** on (switched per note in [Notes](16-notes.md)), in both directions, with their nesting. A note changed on both devices keeps the later change. Deleting a shared note deletes it on the other device too. |
 
 Map regions and books are big (hundreds of MB to many GB). The Maps and
@@ -132,5 +133,5 @@ refused.
 ## See also
 
 - [Board](12-board.md), [Supplies](13-supplies.md), [Files](11-files.md)
-- [Maps](02-maps.md), [Library](03-library.md), [Notes](16-notes.md)
+- [Maps](02-maps.md), [Library](03-library.md), [Notes](16-notes.md), [Missions](17-missions.md)
 - [Network and hotspot](../02-installation/03-network-and-hotspot.md)

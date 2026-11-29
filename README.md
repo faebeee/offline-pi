@@ -28,6 +28,7 @@ and off on the dashboard.
 | [Diagnostics](apps/diagnostics/README.md) (core) | `/diagnostics` | `/api/diagnostics` | | Troubleshooting: checks every part of outpost (modules running and answering, data folders mounted, writable and not full, the USB drive, power, temperature, memory, clock) and says what to do about each problem. |
 | [Users](apps/users/README.md) (core) | `/users` | `/api/users`, `/api/auth` | | The accounts that can log in, with their role (admin or user); admins only. Login and first-run setup for the whole app. |
 | [Notes](apps/notes/README.md) (core) | `/notes` | `/api/notes` | | Nested notes with simple formatting (Tiptap editor), for every account; single notes can be shared with paired outposts. |
+| [Missions](apps/missions/README.md) (core) | `/missions` | `/api/missions` | | Mission planning: briefing, waypoints on the offline map, timetable, team, checklist, comms and risks; printable; single missions can be shared with paired outposts. |
 | [Sync](apps/sync/README.md) (core) | `/sync` | `/api/sync` | | Share board posts, supplies, files, map regions and books with another outpost: paired devices over the network, or bundles on a USB drive. Admins only. |
 | [Maps](apps/maps/README.md) | `/maps` | `/api/maps` | `8081` | Self-hosted vector maps: download a region once, then pan, zoom and search with no internet connection. |
 | [Network](apps/network/README.md) | `/network` | `/api/network` | `8085` | Who is on the Pi's Wi-Fi hotspot: MAC address, vendor (offline IEEE registry), IP, hostname, signal, traffic; block and unblock devices, switch the hotspot on and off (through the host helper [`host/network-guard`](host/network-guard)). |
@@ -163,7 +164,7 @@ documents every variable. The main ones:
 | `CORE_LOG_LEVEL` | `log` | Least severe level core logs and the Logs screen shows for core (`debug` for more detail). |
 | `CORE_INTERNET_CHECK_URLS` | Protomaps, Kiwix | Servers asked about once a minute for the `NET` item in the status strip. Empty: no check. |
 | `CORE_UPDATE_CHECK` | `true` | Ask GitHub once a day (while online) whether a newer release exists, and show admins a banner. `false`: no request. |
-| `CORE_DATA_DIR` | `./data/core` | Dashboard history, power events, module on/off state, Board posts, Supplies list, Notes (`notes.json`), the accounts (`users.json`: back it up), logins, and the paired devices of Sync (`sync/`). |
+| `CORE_DATA_DIR` | `./data/core` | Dashboard history, power events, module on/off state, Board posts, Supplies list, Notes (`notes.json`), Missions (`missions.json`), the accounts (`users.json`: back it up), logins, and the paired devices of Sync (`sync/`). |
 | `MAPS_DATA_DIR` | `./data/maps` | Map regions (GBs) and POIs. Point at the SSD. |
 | `MAPS_ASSETS_DIR` | `./data/maps-assets` | Map fonts and sprites (~100 MB). |
 | `KNOWLEDGE_CONTENT_DIR` | `./data/knowledge` | ZIM files chosen on the Library screen (MB to hundreds of GB). Point at the SSD. |

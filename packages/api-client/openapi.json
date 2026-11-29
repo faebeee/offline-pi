@@ -2519,6 +2519,220 @@
         ]
       }
     },
+    "/api/missions": {
+      "get": {
+        "operationId": "missionsList",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MissionSummary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every mission without its details: active first, then ready, planning, done, cancelled.",
+        "tags": [
+          "missions"
+        ]
+      },
+      "post": {
+        "operationId": "missionsCreate",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMissionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mission"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start a new mission.",
+        "tags": [
+          "missions"
+        ]
+      }
+    },
+    "/api/missions/{id}": {
+      "get": {
+        "operationId": "missionsGet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mission"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One mission with everything.",
+        "tags": [
+          "missions"
+        ]
+      },
+      "patch": {
+        "operationId": "missionsUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMissionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mission"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change fields; a list given replaces the whole list.",
+        "tags": [
+          "missions"
+        ]
+      },
+      "delete": {
+        "operationId": "missionsRemove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "missions"
+        ]
+      }
+    },
+    "/api/missions/{id}/duplicate": {
+      "post": {
+        "operationId": "missionsDuplicate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mission"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A copy as the start of a similar mission (times, status and done marks reset).",
+        "tags": [
+          "missions"
+        ]
+      }
+    },
     "/api/sync/status": {
       "get": {
         "operationId": "syncStatus",
@@ -7220,6 +7434,555 @@
           }
         }
       },
+      "MissionOrigin": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "MissionSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "ready",
+              "cancelled",
+              "planning",
+              "active"
+            ]
+          },
+          "objective": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "nullable": true,
+            "description": "local time or null"
+          },
+          "end": {
+            "type": "string",
+            "nullable": true
+          },
+          "sync": {
+            "type": "boolean",
+            "description": "shared with paired outposts (domain sync)"
+          },
+          "updatedAt": {
+            "type": "number",
+            "description": "unix seconds"
+          },
+          "origin": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissionOrigin"
+              }
+            ]
+          },
+          "waypoints": {
+            "type": "number"
+          },
+          "steps": {
+            "type": "number",
+            "description": "timetable entries"
+          },
+          "checked": {
+            "type": "number",
+            "description": "checklist items done / all"
+          },
+          "checks": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "objective",
+          "start",
+          "end",
+          "sync",
+          "updatedAt",
+          "origin",
+          "waypoints",
+          "steps",
+          "checked",
+          "checks"
+        ]
+      },
+      "Waypoint": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "other",
+              "water",
+              "meeting",
+              "objective",
+              "camp",
+              "danger"
+            ]
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lon": {
+            "type": "number"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "lat",
+          "lon",
+          "note"
+        ]
+      },
+      "TimetableEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "description": "local time, \"2026-12-01T08:00\""
+          },
+          "title": {
+            "type": "string"
+          },
+          "waypointId": {
+            "type": "string",
+            "nullable": true,
+            "description": "a waypoint of this mission, or null"
+          },
+          "assigneeId": {
+            "type": "string",
+            "nullable": true,
+            "description": "a team member of this mission, or null"
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "title",
+          "waypointId",
+          "assigneeId",
+          "done",
+          "note"
+        ]
+      },
+      "TeamMember": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "callsign": {
+            "type": "string",
+            "description": "radio callsign"
+          },
+          "contact": {
+            "type": "string",
+            "description": "phone, radio or where to find them"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "callsign",
+          "contact"
+        ]
+      },
+      "ChecklistItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "other",
+              "gear",
+              "task"
+            ]
+          },
+          "quantity": {
+            "type": "string",
+            "description": "free text, e.g. \"2\" or \"10 L\""
+          },
+          "done": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "group",
+          "quantity",
+          "done"
+        ]
+      },
+      "CommsChannel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "description": "e.g. \"Base\", \"PMR 3\", \"Satellite phone\""
+          },
+          "value": {
+            "type": "string",
+            "description": "frequency, channel or number"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "value",
+          "note"
+        ]
+      },
+      "Risk": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "mitigation": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "level",
+          "mitigation"
+        ]
+      },
+      "Mission": {
+        "type": "object",
+        "properties": {
+          "briefing": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "rich text: a Tiptap (ProseMirror) JSON document, like a note's body"
+          },
+          "area": {
+            "type": "string",
+            "description": "where, in words (or a map region name)"
+          },
+          "noteIds": {
+            "description": "notes (domain notes) this mission refers to",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "route": {
+            "type": "boolean",
+            "description": "draw the waypoints, in order, as a route"
+          },
+          "waypointList": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Waypoint"
+            }
+          },
+          "timetable": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimetableEntry"
+            }
+          },
+          "team": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamMember"
+            }
+          },
+          "checklist": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItem"
+            }
+          },
+          "comms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommsChannel"
+            }
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Risk"
+            }
+          },
+          "createdAt": {
+            "type": "number",
+            "description": "unix seconds"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "canDelete": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "done",
+              "ready",
+              "cancelled",
+              "planning",
+              "active"
+            ],
+            "type": "string"
+          },
+          "objective": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "nullable": true,
+            "description": "local time or null"
+          },
+          "end": {
+            "type": "string",
+            "nullable": true
+          },
+          "sync": {
+            "type": "boolean",
+            "description": "shared with paired outposts (domain sync)"
+          },
+          "updatedAt": {
+            "type": "number",
+            "description": "unix seconds"
+          },
+          "origin": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MissionOrigin"
+              }
+            ]
+          },
+          "waypoints": {
+            "type": "number"
+          },
+          "steps": {
+            "type": "number",
+            "description": "timetable entries"
+          },
+          "checked": {
+            "type": "number",
+            "description": "checklist items done / all"
+          },
+          "checks": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "briefing",
+          "area",
+          "noteIds",
+          "route",
+          "waypointList",
+          "timetable",
+          "team",
+          "checklist",
+          "comms",
+          "risks",
+          "createdAt",
+          "createdBy",
+          "canDelete",
+          "id",
+          "title",
+          "status",
+          "objective",
+          "start",
+          "end",
+          "sync",
+          "updatedAt",
+          "origin",
+          "waypoints",
+          "steps",
+          "checked",
+          "checks"
+        ]
+      },
+      "CreateMissionRequest": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "sync": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "UpdateMissionRequest": {
+        "type": "object",
+        "properties": {
+          "briefing": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "planning",
+              "ready",
+              "active",
+              "done",
+              "cancelled"
+            ]
+          },
+          "objective": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "start": {
+            "type": "string",
+            "nullable": true
+          },
+          "end": {
+            "type": "string",
+            "nullable": true
+          },
+          "area": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "noteIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "route": {
+            "type": "boolean"
+          },
+          "waypointList": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Waypoint"
+            }
+          },
+          "timetable": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimetableEntry"
+            }
+          },
+          "team": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamMember"
+            }
+          },
+          "checklist": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItem"
+            }
+          },
+          "comms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommsChannel"
+            }
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Risk"
+            }
+          },
+          "sync": {
+            "type": "boolean"
+          }
+        }
+      },
       "SyncInstance": {
         "type": "object",
         "properties": {
@@ -7288,6 +8051,14 @@
                 "$ref": "#/components/schemas/DatasetProfile"
               }
             ]
+          },
+          "missions": {
+            "description": "the missions marked \"share\" (per mission); items unused",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DatasetProfile"
+              }
+            ]
           }
         },
         "required": [
@@ -7296,7 +8067,8 @@
           "files",
           "maps",
           "library",
-          "notes"
+          "notes",
+          "missions"
         ]
       },
       "LastSync": {
@@ -7850,7 +8622,8 @@
                 "files",
                 "maps",
                 "library",
-                "notes"
+                "notes",
+                "missions"
               ]
             }
           }
@@ -7931,6 +8704,27 @@
         "required": [
           "source",
           "message"
+        ]
+      },
+      "MissionsChanged": {
+        "type": "object",
+        "properties": {
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "deleted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "changed",
+          "deleted"
         ]
       },
       "NotesChanged": {

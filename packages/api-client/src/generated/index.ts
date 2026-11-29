@@ -6,6 +6,7 @@ export * from './info/info';
 export * from './library/library';
 export * from './logs/logs';
 export * from './maps/maps';
+export * from './missions/missions';
 export * from './modules/modules';
 export * from './network/network';
 export * from './notes/notes';

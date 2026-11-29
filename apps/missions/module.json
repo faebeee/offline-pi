@@ -1,0 +1,12 @@
+{
+  "id": "missions",
+  "num": 15,
+  "label": "Missions",
+  "icon": "waypoint",
+  "description": "Plan a trip or an operation: briefing, waypoints on the map, timetable, team, checklist, comms and risks.",
+  "service": "core",
+  "path": "/missions/",
+  "dirs": [],
+  "optional": false,
+  "nav": "apps"
+}

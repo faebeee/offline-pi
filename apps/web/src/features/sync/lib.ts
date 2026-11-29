@@ -2,7 +2,7 @@ import type { DatasetProfile, LocalItem, LocalItems, PreviewItem, RunState, Sync
 import type { StatusState } from "@outpost/ui/outpost.js";
 import { bytes } from "@outpost/ui/outpost.js";
 
-export const DATASETS = ["board", "supplies", "notes", "files", "maps", "library"] as const;
+export const DATASETS = ["board", "supplies", "notes", "missions", "files", "maps", "library"] as const;
 export type Dataset = (typeof DATASETS)[number];
 
 /** Label, one line on what is shared, and where its items come from (useSyncLocal). */
@@ -10,6 +10,7 @@ export const DATASET_INFO: Record<Dataset, { label: string; hint: string; items:
   board: { label: "Board", hint: "Posts on the notice board.", items: "kinds", itemsLabel: "Kinds" },
   supplies: { label: "Supplies", hint: "The stock list, shown read only on the other device.", items: null, itemsLabel: "" },
   notes: { label: "Notes", hint: "Notes marked \"Share with paired outposts\".", items: null, itemsLabel: "" },
+  missions: { label: "Missions", hint: "Missions marked \"Share with paired outposts\".", items: null, itemsLabel: "" },
   files: { label: "Files", hint: "The shared folder. Deleted files are not synced.", items: "folders", itemsLabel: "Folders" },
   maps: { label: "Maps", hint: "Offline map regions, downloaded in the background.", items: "regions", itemsLabel: "Regions" },
   library: { label: "Library", hint: "Books, downloaded in the background.", items: "books", itemsLabel: "Books" },
@@ -85,6 +86,7 @@ export function fullProfile(p: SyncProfile): SyncProfile {
     board: p.board ?? off,
     supplies: p.supplies ?? off,
     notes: p.notes ?? off,
+    missions: p.missions ?? off,
     files: p.files ?? off,
     maps: p.maps ?? off,
     library: p.library ?? off,

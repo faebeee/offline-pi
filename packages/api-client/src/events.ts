@@ -7,7 +7,7 @@
  * the payload classes, run `npm run api:gen`, then add them here.
  */
 import { io, type Socket } from "socket.io-client";
-import type { Job, LogBatch, LogFollowError, NotesChanged, RunState, Snapshot, SystemInit, UpdateStatus } from "./generated/model";
+import type { Job, LogBatch, LogFollowError, MissionsChanged, NotesChanged, RunState, Snapshot, SystemInit, UpdateStatus } from "./generated/model";
 
 export interface ServerEvents {
   "/system": {
@@ -34,6 +34,10 @@ export interface ServerEvents {
     /** notes changed or were deleted (by someone else, or a sync) */
     changed: (data: NotesChanged) => void;
   };
+  "/missions": {
+    /** missions changed or were deleted (by someone else, or a sync) */
+    changed: (data: MissionsChanged) => void;
+  };
 }
 
 /** Events the browser sends, per namespace. */
@@ -50,6 +54,7 @@ export interface ClientEvents {
   };
   "/sync": Record<string, never>;
   "/notes": Record<string, never>;
+  "/missions": Record<string, never>;
 }
 
 export type Namespace = keyof ServerEvents;

@@ -15,4 +15,6 @@ export interface SyncProfile {
   library: DatasetProfile;
   /** the notes marked "share" (per note); items unused */
   notes: DatasetProfile;
+  /** the missions marked "share" (per mission); items unused */
+  missions: DatasetProfile;
 }

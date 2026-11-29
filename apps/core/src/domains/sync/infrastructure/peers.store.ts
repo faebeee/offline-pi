@@ -27,6 +27,8 @@ export type PeerState = {
   poiCursor: number;
   /** the peer's notes seq up to which this instance has its changes */
   notesCursor: number;
+  /** the peer's missions seq up to which this instance has its changes */
+  missionsCursor: number;
   /** Files received from the peer: path -> sha256 as received (to tell an update from a local change) */
   files: Record<string, string>;
 };
@@ -34,7 +36,7 @@ export type PeerState = {
 export const SYNC_DIR = join(CORE_DATA_DIR, 'sync');
 
 const off = (): DatasetProfile => ({ send: false, receive: false, items: null });
-export const emptyProfile = (): SyncProfile => ({ board: off(), supplies: off(), files: off(), maps: off(), library: off(), notes: off() });
+export const emptyProfile = (): SyncProfile => ({ board: off(), supplies: off(), files: off(), maps: off(), library: off(), notes: off(), missions: off() });
 
 const ITEM = /^[^\0\n]{1,1024}$/;
 
@@ -46,7 +48,7 @@ export function cleanProfile(raw: unknown): SyncProfile {
     const p = r[d];
     if (!p || typeof p !== 'object') continue;
     const items = Array.isArray(p.items) ? [...new Set(p.items.filter((i): i is string => typeof i === 'string' && ITEM.test(i)))].slice(0, 1000) : null;
-    out[d] = { send: p.send === true, receive: p.receive === true, items: d === 'supplies' || d === 'notes' ? null : items };
+    out[d] = { send: p.send === true, receive: p.receive === true, items: d === 'supplies' || d === 'notes' || d === 'missions' ? null : items };
   }
   return out;
 }
@@ -118,7 +120,7 @@ export class PeersStore implements OnModuleInit {
 
   async state(id: string): Promise<PeerState> {
     const raw = await this.stateFile(id).load();
-    return { boardCursor: Number(raw.boardCursor) || 0, poiCursor: Number(raw.poiCursor) || 0, notesCursor: Number(raw.notesCursor) || 0, files: raw.files && typeof raw.files === 'object' ? raw.files : {} };
+    return { boardCursor: Number(raw.boardCursor) || 0, poiCursor: Number(raw.poiCursor) || 0, notesCursor: Number(raw.notesCursor) || 0, missionsCursor: Number(raw.missionsCursor) || 0, files: raw.files && typeof raw.files === 'object' ? raw.files : {} };
   }
 
   async saveState(id: string, state: PeerState): Promise<void> {

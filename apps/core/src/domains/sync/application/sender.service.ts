@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { InstanceService } from '../../../platform/instance/instance.service';
 import { BoardStore, type BoardChanges } from '../../board/infrastructure/board.store';
+import { MissionsStore, type MissionChanges } from '../../missions/infrastructure/missions.store';
 import { NotesStore, type NoteChanges } from '../../notes/infrastructure/notes.store';
 import { POST_KINDS, type PostKind } from '../../board/domain/board.dto';
 import { SharedFolder } from '../../files/infrastructure/shared-folder';
@@ -35,6 +36,7 @@ export class SenderService {
     private readonly maps: MapsClient,
     private readonly content: ContentDir,
     private readonly notes: NotesStore,
+    private readonly missions: MissionsStore,
   ) {}
 
   /** From a peer's profile (send side), or every dataset in DATASETS (a bundle without peer). */
@@ -66,6 +68,12 @@ export class SenderService {
   notesChanges(o: Offered, since: number, limit = 100): NoteChanges {
     this.need(o, 'notes');
     return this.notes.changes(Math.max(0, since), limit);
+  }
+
+  /** The missions marked "share" (and deletions of shared ones) changed after SINCE. */
+  missionsChanges(o: Offered, since: number, limit = 50): MissionChanges {
+    this.need(o, 'missions');
+    return this.missions.changes(Math.max(0, since), limit);
   }
 
   supplySnapshot(o: Offered): SuppliesSnapshot {

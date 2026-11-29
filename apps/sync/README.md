@@ -55,6 +55,7 @@ Bundles are written to the Files folder: `Sync/outpost-sync-<name>-<time>/`.
 - **Board**: posts carry a uid, origin, HLC (`platform/instance/hlc.ts`)
   and a local `seq`; deletions leave tombstones. Pages of changes since the
   peer's cursor, merged per post (later HLC wins), `pinned` local.
+- **Missions**: like notes, per mission (`MissionsStore`).
 - **Notes**: only notes with their own `sync` flag on (`NotesStore`), same
   merge as the board; a note with the flag off is left alone both ways.
 - **Files**: SHA-256 per file; a local file still equal to what was last

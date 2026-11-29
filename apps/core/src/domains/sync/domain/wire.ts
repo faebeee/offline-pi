@@ -37,5 +37,5 @@ export type BundleManifest = {
   regions: RegionWire[];
   books: BookWire[];
   /** sha256 of records/board.json, records/supplies.json and records/pois.json */
-  records: Partial<Record<'board' | 'supplies' | 'pois' | 'notes', string>>;
+  records: Partial<Record<'board' | 'supplies' | 'pois' | 'notes' | 'missions', string>>;
 };

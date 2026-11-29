@@ -9,8 +9,9 @@ import { DATASET_INFO, DATASETS, fullProfile, localItemsFor, size, type Dataset 
 /**
  * Sharing with one paired device: per dataset Send (this device gives it)
  * and Receive (this device takes it), and for Send all of it or chosen
- * items (board kinds, Files folders, map regions, books). Supplies and
- * notes have no chooser (notes: each note's own share switch decides).
+ * items (board kinds, Files folders, map regions, books). Supplies, notes
+ * and missions have no chooser (notes and missions: each one's own share
+ * switch decides).
  */
 export function ProfileDialog({ peer, onClose, onSaved }: { peer: PeerView; onClose: () => void; onSaved: () => void }) {
   const local = useSyncLocal({ query: { staleTime: 30_000 } });

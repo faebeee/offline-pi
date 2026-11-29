@@ -55,6 +55,7 @@ on the home page.
 | Diagnostics | `/diagnostics` | What works and what does not: modules, folder permissions, free space, the USB drive, power. With a fix for each problem. |
 | Users | `/users` | The accounts that can log in, and who is an admin. Admins only. |
 | Notes | `/notes` | Notes in a tree, with simple formatting. Single notes can be shared with other outposts. |
+| Missions | `/missions` | Plan a trip or an operation: briefing, waypoints on the map, timetable, team, checklist, comms, risks. Printable. |
 | Sync | `/sync` | Share board posts, supplies, files, maps and books with another outpost, over the network or on a USB drive. Admins only. |
 
 The pages of [chapter 3](../03-modules/README.md) explain each screen.

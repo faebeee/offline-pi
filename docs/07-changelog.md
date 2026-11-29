@@ -13,6 +13,16 @@ under **Unreleased**.
 
 ### Added
 
+- Missions (`/missions`): plan a trip or an operation in one place:
+  objective and status, a briefing with formatting and linked notes,
+  waypoints on the offline map (optionally as a route), a timetable, the
+  team with callsigns, a gear and task checklist, comms channels and
+  risks. Duplicate a mission as a template, print the briefing for the
+  field (with map images of every waypoint, made from the offline map) or
+  save it to Files as one page to share, and share single missions with
+  paired outposts. See
+  [Missions](03-modules/17-missions.md).
+
 - Notes (`/notes`): notes in a tree with simple formatting (headings,
   lists, quotes, code, links), saved as you type, for every account. Each
   note can be shared with paired outposts (**Share with paired outposts**):
