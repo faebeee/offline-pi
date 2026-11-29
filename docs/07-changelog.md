@@ -11,6 +11,16 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.3.0 (2026-11-29)
+
+Outposts working together, and planning: sync between paired outposts (by
+hand, automatically when they meet, or on a USB drive), Notes, and
+Missions with briefings, waypoints, timetables and printable map images.
+Nothing to do when updating; to sync, update both outposts to this
+version and pair them on the new Sync screen.
+
 ### Added
 
 - Missions (`/missions`): plan a trip or an operation in one place:
