@@ -3,6 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
 import type { SessionUser } from '../../../platform/auth/auth.service';
 import { assertControl } from '../../../platform/http/control-guard';
+import { AutoSyncService } from '../application/auto-sync.service';
 import { PairingService } from '../application/pairing.service';
 import { RunService } from '../application/run.service';
 import { SyncService } from '../application/sync.service';
@@ -16,6 +17,7 @@ import {
   RenameInstanceRequest,
   RunRequest,
   RunState,
+  SetAutoRequest,
   SyncInstance,
   SyncPreview,
   SyncStatus,
@@ -36,6 +38,7 @@ export class SyncController {
     private readonly sync: SyncService,
     private readonly pairing: PairingService,
     private readonly runs: RunService,
+    private readonly autoSync: AutoSyncService,
   ) {}
 
   /** This device, the paired ones, the running (or last) sync and an open pairing code. */
@@ -89,6 +92,19 @@ export class SyncController {
   ): Promise<PeerView> {
     assertControl(pm, user);
     return this.sync.updateProfile(id, body.profile);
+  }
+
+  /** Automatic sync with a paired device: whenever the two see each other (off: only by hand). */
+  @Put('peers/:id/auto')
+  async setAuto(
+    @Param('id') id: string,
+    @Body() body: SetAutoRequest,
+    @Headers('x-pi-monitor') pm: string | undefined,
+    @CurrentUser() user: SessionUser | undefined,
+  ): Promise<PeerView> {
+    assertControl(pm, user);
+    const peer = await this.autoSync.setAuto(id, body.auto);
+    return this.sync.view(peer);
   }
 
   /** Unpair (this side only; the other device keeps its entry until it unpairs too). */

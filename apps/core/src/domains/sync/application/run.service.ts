@@ -124,7 +124,7 @@ export class RunService {
     return this.current;
   }
 
-  private busy(): boolean {
+  busy(): boolean {
     return this.current?.state === 'running';
   }
 
@@ -328,11 +328,11 @@ export class RunService {
 
   // ----------------------------------------------------------- runs ----
 
-  private begin(kind: RunState['kind'], peer: { id: string; name: string } | null, stage: string): RunState {
+  private begin(kind: RunState['kind'], peer: { id: string; name: string } | null, stage: string, auto = false): RunState {
     if (this.busy()) throw new ConflictException('A sync is running already: wait for it or cancel it.');
     this.cancelled = false;
     this.current = {
-      id: randomUUID(), kind, state: 'running', peer, stage, dataset: null, item: null, bytes: null, total: null,
+      id: randomUUID(), kind, auto, state: 'running', peer, stage, dataset: null, item: null, bytes: null, total: null,
       startedAt: Date.now(), finishedAt: null, results: [], error: null, log: [], path: null,
     };
     this.emit(true);
@@ -378,10 +378,14 @@ export class RunService {
     return run;
   }
 
-  /** Starts a sync with a paired peer (pull, then ask it to pull back). */
-  startPeer(peerId: string, skip: string[] = [], askBack = true): RunState {
+  /**
+   * Starts a sync with a paired peer: pull, then ask it to pull back (it
+   * only does when it has automatic sync on for this device). AUTO: started
+   * by AutoSyncService, not by an admin.
+   */
+  startPeer(peerId: string, skip: string[] = [], askBack = true, auto = false): RunState {
     const peer = this.peers.get(peerId);
-    const run = this.begin('peer', { id: peer.id, name: peer.name }, `Asking ${peer.name}`);
+    const run = this.begin('peer', { id: peer.id, name: peer.name }, `Asking ${peer.name}`, auto);
     void this.runPeer(peer, new Set(skip), askBack);
     return run;
   }
@@ -411,21 +415,7 @@ export class RunService {
 
   private async recordLastSync(peerId: string, run: RunState): Promise<void> {
     const summary = run.results.map((r) => `${r.dataset}: ${r.summary}`).join('; ') || (run.error ? '' : 'Nothing new');
-    if (this.peers.find(peerId)) await this.peers.update(peerId, { lastSync: { at: run.finishedAt ?? Date.now(), ok: run.state === 'done', summary, error: run.error } });
-  }
-
-  /** A peer asks this instance to fetch from it (the second half of its "Sync now"). */
-  async pullRequest(peer: StoredPeer, remoteAddress: string | undefined, port: number): Promise<{ started: boolean; message: string }> {
-    const host = (remoteAddress ?? '').replace(/^::ffff:/, '');
-    if (host && Number.isInteger(port) && port > 0 && port < 65536) {
-      const url = host.includes(':') ? `http://[${host}]:${port}` : `http://${host}:${port}`;
-      if (url !== peer.url) await this.peers.update(peer.id, { url });
-    }
-    const name = this.instance.name;
-    if (!DATASETS.some((d) => peer.profile[d].receive)) return { started: false, message: `${name} takes nothing from this device (its sharing settings).` };
-    if (this.busy()) return { started: false, message: `${name} is busy with another sync; sync again later.` };
-    this.startPeer(peer.id, [], false);
-    return { started: true, message: `${name} is fetching from this device now.` };
+    if (this.peers.find(peerId)) await this.peers.update(peerId, { lastSync: { at: run.finishedAt ?? Date.now(), ok: run.state === 'done', summary, error: run.error, auto: run.auto } });
   }
 
   startImport(path: string, skip: string[] = []): RunState {

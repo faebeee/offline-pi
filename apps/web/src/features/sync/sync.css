@@ -261,3 +261,10 @@
 .sync-found .row-main {
   min-width: 0;
 }
+
+/* automatic sync switch on a device card */
+.sync-auto .row-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}

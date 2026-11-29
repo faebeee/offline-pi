@@ -2528,6 +2528,47 @@
         ]
       }
     },
+    "/api/sync/peers/{id}/auto": {
+      "put": {
+        "operationId": "syncSetAuto",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAutoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeerView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Automatic sync with a paired device: whenever the two see each other (off: only by hand).",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
     "/api/sync/peers/{id}": {
       "delete": {
         "operationId": "syncRemovePeer",
@@ -6914,13 +6955,18 @@
           "error": {
             "type": "string",
             "nullable": true
+          },
+          "auto": {
+            "type": "boolean",
+            "description": "started by itself (automatic sync), not by someone pressing Sync now"
           }
         },
         "required": [
           "at",
           "ok",
           "summary",
-          "error"
+          "error",
+          "auto"
         ]
       },
       "PeerView": {
@@ -6943,6 +6989,15 @@
           "profile": {
             "$ref": "#/components/schemas/SyncProfile"
           },
+          "auto": {
+            "type": "boolean",
+            "description": "sync automatically whenever this device sees it (off: only by hand)"
+          },
+          "lastSeen": {
+            "type": "number",
+            "nullable": true,
+            "description": "when it was last reachable or got in touch (ms since epoch, since core started), null: not seen"
+          },
           "lastSync": {
             "nullable": true,
             "description": "the last sync this instance ran with it, or that it ran with this one",
@@ -6960,6 +7015,8 @@
           "url",
           "pairedAt",
           "profile",
+          "auto",
+          "lastSeen",
           "lastSync"
         ]
       },
@@ -6993,6 +7050,10 @@
               "export"
             ],
             "type": "string"
+          },
+          "auto": {
+            "type": "boolean",
+            "description": "started by itself (automatic sync with a peer), not by an admin"
           },
           "state": {
             "enum": [
@@ -7068,6 +7129,7 @@
         "required": [
           "id",
           "kind",
+          "auto",
           "state",
           "peer",
           "stage",
@@ -7242,6 +7304,18 @@
         },
         "required": [
           "profile"
+        ]
+      },
+      "SetAutoRequest": {
+        "type": "object",
+        "properties": {
+          "auto": {
+            "type": "boolean",
+            "description": "true: sync whenever the devices see each other; false: only by hand"
+          }
+        },
+        "required": [
+          "auto"
         ]
       },
       "PreviewItem": {

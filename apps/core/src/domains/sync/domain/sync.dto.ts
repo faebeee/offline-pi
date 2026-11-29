@@ -2,7 +2,7 @@
 // is shared with it, previewing and running a sync, and bundles (export to
 // a folder, import from one). See docs/03-modules/15-sync.md.
 import { Transform } from 'class-transformer';
-import { IsArray, IsIn, IsObject, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsArray, IsBoolean, IsIn, IsObject, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
 export const DATASETS = ['board', 'supplies', 'files', 'maps', 'library'] as const;
 export type Dataset = (typeof DATASETS)[number];
@@ -44,6 +44,8 @@ export class LastSync {
   /** e.g. "3 posts, 1 region" */
   summary!: string;
   error!: string | null;
+  /** started by itself (automatic sync), not by someone pressing Sync now */
+  auto!: boolean;
 }
 
 export class PeerView {
@@ -54,6 +56,10 @@ export class PeerView {
   /** ms since epoch */
   pairedAt!: number;
   profile!: SyncProfile;
+  /** sync automatically whenever this device sees it (off: only by hand) */
+  auto!: boolean;
+  /** when it was last reachable or got in touch (ms since epoch, since core started), null: not seen */
+  lastSeen!: number | null;
   /** the last sync this instance ran with it, or that it ran with this one */
   lastSync!: LastSync | null;
 }
@@ -75,6 +81,8 @@ export class RunState {
   id!: string;
   /** peer: a sync with a paired instance; import / export: a bundle */
   kind!: 'peer' | 'import' | 'export';
+  /** started by itself (automatic sync with a peer), not by an admin */
+  auto!: boolean;
   state!: 'running' | 'done' | 'failed' | 'cancelled';
   /** the other side (peer, or the bundle's instance) */
   peer!: SyncInstance | null;
@@ -184,6 +192,12 @@ export class UpdateProfileRequest {
   /** per dataset: send, receive, items (checked by the service) */
   @IsObject()
   profile!: SyncProfile;
+}
+
+export class SetAutoRequest {
+  /** true: sync whenever the devices see each other; false: only by hand */
+  @IsBoolean()
+  auto!: boolean;
 }
 
 export class RunRequest {

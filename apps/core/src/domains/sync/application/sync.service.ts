@@ -8,7 +8,8 @@ import { MapsClient } from '../../maps/infrastructure/maps.client';
 import { PeerStockStore } from '../../supplies/infrastructure/peer-stock.store';
 import type { LocalItems, PeerView, SyncInstance, SyncStatus } from '../domain/sync.dto';
 import { BUNDLE_DIR } from '../infrastructure/files-index';
-import { cleanProfile, PeersStore } from '../infrastructure/peers.store';
+import { cleanProfile, PeersStore, type StoredPeer } from '../infrastructure/peers.store';
+import { AutoSyncService } from './auto-sync.service';
 import { PairingService } from './pairing.service';
 import { RunService } from './run.service';
 
@@ -26,7 +27,12 @@ export class SyncService {
     private readonly maps: MapsClient,
     private readonly content: ContentDir,
     private readonly peerStock: PeerStockStore,
+    private readonly autoSync: AutoSyncService,
   ) {}
+
+  view(p: StoredPeer): PeerView {
+    return this.peers.view(p, this.autoSync.lastSeen(p.id));
+  }
 
   self(): SyncInstance {
     return { id: this.instance.id, name: this.instance.name };
@@ -35,7 +41,7 @@ export class SyncService {
   status(): SyncStatus {
     return {
       instance: this.self(),
-      peers: this.peers.list().sort((a, b) => a.name.localeCompare(b.name)).map((p) => this.peers.view(p)),
+      peers: this.peers.list().sort((a, b) => a.name.localeCompare(b.name)).map((p) => this.view(p)),
       run: this.runs.status(),
       pairCode: this.pairing.code(),
     };
@@ -48,7 +54,7 @@ export class SyncService {
 
   async updateProfile(id: string, profile: unknown): Promise<PeerView> {
     this.peers.get(id);
-    return this.peers.view(await this.peers.update(id, { profile: cleanProfile(profile) }));
+    return this.view(await this.peers.update(id, { profile: cleanProfile(profile) }));
   }
 
   async removePeer(id: string): Promise<void> {

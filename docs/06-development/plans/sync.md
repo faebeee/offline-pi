@@ -17,6 +17,9 @@
 >   supplies have no sync fields yet (view mode only, S3).
 > - **Bundles** are signed only when exported for a paired device; the
 >   passphrase option was dropped.
+> - **Manual by default:** a pull-back request is only honored with
+>   "Sync automatically" on for that device (`AutoSyncService`), which also
+>   syncs when devices meet (part of S4 done this way, without mDNS).
 > - **Not built yet:** `SYNC_MAX_MBPS` (bandwidth limit), `./manage.sh sync`,
 >   preview items held between preview and run (the run plans again).
 

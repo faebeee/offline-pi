@@ -14,6 +14,8 @@ export interface RunState {
   id: string;
   /** peer: a sync with a paired instance; import / export: a bundle */
   kind: RunStateKind;
+  /** started by itself (automatic sync with a peer), not by an admin */
+  auto: boolean;
   state: RunStateState;
   /**
      * the other side (peer, or the bundle's instance)

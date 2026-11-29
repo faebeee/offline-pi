@@ -163,6 +163,7 @@ export * from './searchHit';
 export * from './searchResponse';
 export * from './selectionRequest';
 export * from './sensor';
+export * from './setAutoRequest';
 export * from './settingPath';
 export * from './settingPathSize';
 export * from './settingSection';

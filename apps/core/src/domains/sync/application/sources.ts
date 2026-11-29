@@ -53,7 +53,8 @@ export class PeerSource implements Source {
   }
 
   static async open(peer: StoredPeer, selfId: string, client: PeerClient, peers: PeersStore): Promise<PeerSource> {
-    const offered = await client.json<Offered>(peer, '/api/sync/peer/hello');
+    // the port tells the peer where to reach this device (its address changes on a hotspot)
+    const offered = await client.json<Offered>(peer, `/api/sync/peer/hello?port=${Number(process.env.PORT) || 8080}`);
     if (offered.version !== WIRE_VERSION) throw new BadRequestException(`${peer.name} runs another version of sync: update both devices.`);
     if (offered.instance?.name && offered.instance.name !== peer.name) {
       await peers.update(peer.id, { name: String(offered.instance.name).slice(0, 40) });

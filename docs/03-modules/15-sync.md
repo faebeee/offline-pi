@@ -61,13 +61,32 @@ Press **Sync now** on a paired device. First a preview shows what would
 come in: per kind of data what is new or changed, how much space it needs
 and how much is free. Untick what you don't want this time, then start.
 
-A sync goes both ways: this device fetches from the other one, then asks it
-to fetch from this one. That second half follows the other device's own
-settings. If it can't reach this device, run Sync now on the other device
-too.
+Sync now brings data **to this device** only. The other device gets this
+device's data when someone presses Sync now there too, or by itself when it
+has automatic sync on for this device (see below). Nothing ever changes on a
+device unless someone pressed Sync now on it or turned on automatic sync
+there.
 
 While a sync runs, the screen shows what it is doing; **Cancel** stops it
 after the current step. One sync runs at a time.
+
+## Automatic sync
+
+By default nothing syncs on its own. To sync with a device whenever the
+two meet, turn on **Sync automatically** on its card. Then this device:
+
+- syncs as soon as the other device is in reach: it looks for it every
+  minute, and a device that gets in touch counts as seen too;
+- syncs again every 15 minutes while they stay in reach
+  (`SYNC_AUTO_MINUTES`);
+- after its own sync, asks the other device to fetch back. The other device
+  only does when it has automatic sync on as well.
+
+The setting is per device and per side: turn it on on both devices for
+data to flow both ways by itself. The card shows when the device was last
+seen; runs started this way are marked "automatic". It follows the same
+sharing settings as Sync now, including big map regions and books, so
+choose them with that in mind.
 
 ## Bundles: sync with a USB drive
 

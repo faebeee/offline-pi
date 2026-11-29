@@ -6,6 +6,7 @@ import {
   syncNewCode,
   syncRemovePeer,
   syncRun,
+  syncSetAuto,
   useSyncPreview,
   type PairCode,
   type PeerView,
@@ -55,8 +56,14 @@ function PeerCard({ peer: p, busy, primary, onSharing }: { peer: PeerView; busy:
       toast(`Writing a bundle for ${p.name} into Files.`);
     },
   });
+  const auto = useMutation({
+    mutationFn: (on: boolean) => syncSetAuto(p.id, { auto: on }),
+    onSuccess: (peer) => toast(peer.auto ? `Syncs with ${p.name} automatically when they see each other.` : `Syncs with ${p.name} only when you press Sync now.`),
+    onSettled: () => void qc.invalidateQueries({ queryKey: getSyncStatusQueryKey() }),
+  });
+  const autoOn = auto.isPending ? !!auto.variables : p.auto;
   const last = p.lastSync;
-  const error = remove.error ?? exp.error;
+  const error = remove.error ?? exp.error ?? auto.error;
 
   return (
     <li className="card sync-peer">
@@ -75,7 +82,8 @@ function PeerCard({ peer: p, busy, primary, onSharing }: { peer: PeerView; busy:
           <>
             <span className="status">
               <span className={`led ${last.ok ? "led-ok" : "led-crit"}`} aria-hidden="true" />
-              {last.ok ? "Synced" : "Failed"} · <span title={utcDateTime(last.at)}>{ago(last.at / 1000)}</span>
+              {last.ok ? "Synced" : "Failed"}
+              {last.auto ? " automatically" : ""} · <span title={utcDateTime(last.at)}>{ago(last.at / 1000)}</span>
             </span>
             <span className="body-sm fg2">{last.ok ? last.summary || "Nothing new." : last.error}</span>
           </>
@@ -87,6 +95,28 @@ function PeerCard({ peer: p, busy, primary, onSharing }: { peer: PeerView; busy:
         )}
       </div>
       <p className="body-sm fg2 sync-profile-line">{profileSummary(p.profile)}</p>
+
+      <div className="switch-row sync-auto">
+        <button
+          type="button"
+          className="switch"
+          role="switch"
+          aria-checked={autoOn}
+          aria-labelledby={`auto-${p.id}`}
+          disabled={auto.isPending}
+          onClick={() => auto.mutate(!autoOn)}
+        />
+        <div className="row-main">
+          <span className="row-title" id={`auto-${p.id}`}>
+            Sync automatically
+          </span>
+          <span className="row-meta body-sm fg2">
+            {autoOn
+              ? `As soon as ${p.name} is in reach, and every 15 minutes while it stays.${p.lastSeen ? ` Last seen ${ago(p.lastSeen / 1000)}.` : " Not seen yet."}`
+              : "Off: data is only exchanged when someone presses Sync now."}
+          </span>
+        </div>
+      </div>
 
       {error && (
         <Banner tone="crit" title="Did not work">

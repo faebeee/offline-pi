@@ -2,9 +2,9 @@ import { Body, Controller, ForbiddenException, Get, HttpCode, NotFoundException,
 import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { isLocalPeer } from '../../../platform/auth/auth.service';
+import { AutoSyncService } from '../application/auto-sync.service';
 import { PairingService, type PairAnswer, type PairHello } from '../application/pairing.service';
 import { PeerGuard } from '../application/peer-guard.service';
-import { RunService } from '../application/run.service';
 import { SenderService } from '../application/sender.service';
 import type { BoardChanges } from '../../board/infrastructure/board.store';
 import type { BookWire, FileEntryWire, Offered, PoiChangesWire, RegionWire, SuppliesSnapshot } from '../domain/wire';
@@ -25,7 +25,7 @@ export class PeerController {
     private readonly guard: PeerGuard,
     private readonly sender: SenderService,
     private readonly pairing: PairingService,
-    private readonly runs: RunService,
+    private readonly autoSync: AutoSyncService,
     private readonly staging: Staging,
   ) {}
 
@@ -41,9 +41,12 @@ export class PeerController {
     return this.pairing.answer(body as PairHello, req.socket.remoteAddress);
   }
 
+  /** What this device shares with the caller; also tells it the caller is in reach (automatic sync). */
   @Get('peer/hello')
-  hello(@Req() req: Request): Offered {
-    return this.offeredTo(req);
+  async hello(@Req() req: Request, @Query('port') port?: string): Promise<Offered> {
+    const peer = this.guard.verify(req);
+    await this.autoSync.heard(peer, req.socket.remoteAddress, Number(port));
+    return this.sender.offered(peer.profile);
   }
 
   @Get('peer/board')
@@ -104,11 +107,11 @@ export class PeerController {
     res.sendFile(path, { dotfiles: 'allow', acceptRanges: true, cacheControl: false });
   }
 
-  /** The other device ran "Sync now": fetch from it in turn. */
+  /** The other device finished a sync with this one: fetch from it in turn, if automatic sync is on here. */
   @Post('peer/pull-request')
   @HttpCode(200)
   pullRequest(@Req() req: Request, @Query('port') port?: string): Promise<{ started: boolean; message: string }> {
     const peer = this.guard.verify(req);
-    return this.runs.pullRequest(peer, req.socket.remoteAddress, Number(port));
+    return this.autoSync.pullRequest(peer, req.socket.remoteAddress, Number(port));
   }
 }

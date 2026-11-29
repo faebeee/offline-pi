@@ -14,6 +14,8 @@ export type StoredPeer = {
   /** its clock minus ours (ms), learned at pairing and kept up to date */
   offsetMs: number;
   profile: SyncProfile;
+  /** automatic sync with it (default off: only by hand) */
+  auto: boolean;
   lastSync: LastSync | null;
 };
 
@@ -61,7 +63,7 @@ export class PeersStore implements OnModuleInit {
     const raw = await this.file.load();
     this.peers = (Array.isArray(raw.peers) ? raw.peers : [])
       .filter((p) => typeof p?.id === 'string' && typeof p.secret === 'string')
-      .map((p) => ({ ...p, profile: cleanProfile(p.profile), offsetMs: Number(p.offsetMs) || 0, lastSync: p.lastSync ?? null }));
+      .map((p) => ({ ...p, profile: cleanProfile(p.profile), auto: p.auto === true, offsetMs: Number(p.offsetMs) || 0, lastSync: p.lastSync ? { ...p.lastSync, auto: p.lastSync.auto === true } : null }));
   }
 
   list(): StoredPeer[] {
@@ -82,14 +84,14 @@ export class PeersStore implements OnModuleInit {
     return Buffer.from(peer.secret, 'base64');
   }
 
-  view(p: StoredPeer): PeerView {
-    return { id: p.id, name: p.name, url: p.url, pairedAt: p.pairedAt, profile: p.profile, lastSync: p.lastSync };
+  view(p: StoredPeer, lastSeen: number | null = null): PeerView {
+    return { id: p.id, name: p.name, url: p.url, pairedAt: p.pairedAt, profile: p.profile, auto: p.auto, lastSeen, lastSync: p.lastSync };
   }
 
-  /** Adds or replaces (pairing again) a peer; a new pairing keeps the old profile. */
-  async upsert(peer: Omit<StoredPeer, 'profile' | 'lastSync'>): Promise<StoredPeer> {
+  /** Adds or replaces (pairing again) a peer; a new pairing keeps the old profile and auto setting. */
+  async upsert(peer: Omit<StoredPeer, 'profile' | 'lastSync' | 'auto'>): Promise<StoredPeer> {
     const old = this.find(peer.id);
-    const next: StoredPeer = { ...peer, profile: old?.profile ?? emptyProfile(), lastSync: old?.lastSync ?? null };
+    const next: StoredPeer = { ...peer, profile: old?.profile ?? emptyProfile(), auto: old?.auto ?? false, lastSync: old?.lastSync ?? null };
     this.peers = [...this.peers.filter((p) => p.id !== peer.id), next];
     await this.save();
     return next;

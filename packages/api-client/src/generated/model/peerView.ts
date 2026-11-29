@@ -16,6 +16,13 @@ export interface PeerView {
   /** ms since epoch */
   pairedAt: number;
   profile: SyncProfile;
+  /** sync automatically whenever this device sees it (off: only by hand) */
+  auto: boolean;
+  /**
+     * when it was last reachable or got in touch (ms since epoch, since core started), null: not seen
+     * @nullable
+     */
+  lastSeen: number | null;
   /**
      * the last sync this instance ran with it, or that it ran with this one
      * @nullable

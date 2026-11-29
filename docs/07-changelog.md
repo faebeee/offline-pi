@@ -16,7 +16,9 @@ under **Unreleased**.
 - Sync (`/sync`, admins): share board posts, supplies, files, map regions
   and library books with another outpost. Pair two devices once with a
   code, choose per device what it sends and receives, and press Sync now:
-  a preview shows what comes in, then both devices fetch from each other.
+  a preview shows what comes in, then this device fetches it. Nothing syncs
+  by itself unless you turn on "Sync automatically" for a device: then the
+  two sync as soon as they see each other.
   Without a common network, export a bundle into Files, carry it on a USB
   drive and import it on the other device. Board posts from another device
   show where they come from; Supplies shows the other devices' stock read

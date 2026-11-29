@@ -23,7 +23,10 @@ export function RunPanel({ run }: { run: RunState }) {
     <article className={`card sync-run${running ? " brackets" : ""}`} aria-live="polite">
       <div className="card-head">
         <div className="row-main">
-          <span className="label">{running ? "Running" : "Last run"}</span>
+          <span className="label">
+            {running ? "Running" : "Last run"}
+            {run.auto ? " · automatic" : ""}
+          </span>
           <h2 className="h2">{runTitle(run)}</h2>
         </div>
         <Badge key={st.label} state={st.state} className={`badge-sm${running ? " is-busy" : ""}`}>

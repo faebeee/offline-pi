@@ -14,4 +14,6 @@ export interface LastSync {
   summary: string;
   /** @nullable */
   error: string | null;
+  /** started by itself (automatic sync), not by someone pressing Sync now */
+  auto: boolean;
 }

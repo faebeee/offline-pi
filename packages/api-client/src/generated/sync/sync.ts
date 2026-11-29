@@ -34,6 +34,7 @@ import type {
   RenameInstanceRequest,
   RunRequest,
   RunState,
+  SetAutoRequest,
   SyncImportPreviewParams,
   SyncInstance,
   SyncPreview,
@@ -661,6 +662,92 @@ export const useSyncUpdateProfile = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getSyncUpdateProfileMutationOptions(options), queryClient);
+    }
+    export const getSyncSetAutoUrl = (id: string,) => {
+
+
+
+
+  return `/api/sync/peers/${id}/auto`
+}
+
+/**
+ * @summary Automatic sync with a paired device: whenever the two see each other (off: only by hand).
+ */
+export const syncSetAuto = async (id: string,
+    setAutoRequest: SetAutoRequest, options?: Parameters<typeof apiFetch>[1]): Promise<PeerView> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<PeerView>(getSyncSetAutoUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setAutoRequest)
+  }
+);}
+
+
+
+
+
+export const getSyncSetAutoMutationKey = () => ['syncSetAuto'] as const;
+
+export const getSyncSetAutoMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncSetAuto>>, TError,SyncSetAutoMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof syncSetAuto>>, TError,SyncSetAutoMutationVariables, TContext> => {
+
+const mutationKey = getSyncSetAutoMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof syncSetAuto>>, SyncSetAutoMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  syncSetAuto(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SyncSetAutoMutationResult = NonNullable<Awaited<ReturnType<typeof syncSetAuto>>>
+    export type SyncSetAutoMutationBody = SetAutoRequest
+    export type SyncSetAutoMutationError = ErrorType<unknown>
+    export type SyncSetAutoMutationVariables = {id: string;data: SetAutoRequest}
+
+    /** @summary Automatic sync with a paired device: whenever the two see each other (off: only by hand). */
+export const useSyncSetAuto = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncSetAuto>>, TError,SyncSetAutoMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof syncSetAuto>>,
+        TError,
+        SyncSetAutoMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSyncSetAutoMutationOptions(options), queryClient);
     }
     export const getSyncRemovePeerUrl = (id: string,) => {
 

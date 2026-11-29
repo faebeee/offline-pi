@@ -25,7 +25,8 @@ Bundles are written to the Files folder: `Sync/outpost-sync-<name>-<time>/`.
 
 | Variable | Default | Description |
 |---|---|---|
-| `SYNC_TOMBSTONE_DAYS` | `180` | How long a deleted board post is remembered, so a sync doesn't bring it back. |
+| `SYNC_TOMBSTONE_DAYS` | `180` | How long a deleted board post or place is remembered, so a sync doesn't bring it back. |
+| `SYNC_AUTO_MINUTES` | `15` | Automatic sync: how often devices that stay in reach sync again. |
 
 ## How it works
 
@@ -33,8 +34,14 @@ Bundles are written to the Files folder: `Sync/outpost-sync-<name>-<time>/`.
   each side enforces its own settings: the sender serves only what its
   profile marks "send" (`SenderService`), the receiver takes only what it
   marks "receive". "Sync now" pulls, then asks the other side to pull
-  (`POST /api/sync/peer/pull-request`), which updates its idea of this
-  device's address from the request.
+  (`POST /api/sync/peer/pull-request`); the other side only does when it
+  has automatic sync on for this device.
+- **Never by itself, unless asked.** Per paired device `auto` (off by
+  default, `PUT /api/sync/peers/:id/auto`). `AutoSyncService` looks for
+  auto devices every minute (signed `hello`); a signed `hello` from a
+  device counts as seeing it and tells its current address (`?port=`).
+  Seen after more than 5 minutes (or for the first time since start): sync;
+  while in reach, again every `SYNC_AUTO_MINUTES`.
 - **Pairing** (`PairingService`): X25519 key exchange, both sides prove
   knowledge of the 8-character code with an HMAC; the secret is derived
   with HKDF (salt: the code). The code never travels.
