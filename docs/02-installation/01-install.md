@@ -40,8 +40,8 @@ cd ~/outpost
 On a first install there are only a few questions:
 
 1. **Which modules?** A checkbox list: Maps, Library, Network.
-   Files, Board and Supplies are always included, like System, Logs, Info,
-   Settings and Diagnostics.
+   Files, Board, Supplies, Notes and Missions are always included, like
+   System, Logs, Info, Settings, Diagnostics, Users and Sync.
 2. **Where should outpost keep its data?** One folder for everything,
    `~/outpost/data` by default. Maps and books can take hundreds of GB: if
    you have an SSD, answer with a folder on it, for example

@@ -28,12 +28,19 @@ what the login screen needs (see [API](03-api.md#login-and-control-headers)).
 | Home | `/` | | core |
 | Maps | `/maps` | `maps` | maps container |
 | Library | `/library`, `/library/catalog`, `/library/read` | `knowledge` | knowledge container |
+| Network | `/network` | `network` | network container |
+| Files | `/files` | `files` | core (`FILES_DATA_DIR`) |
+| Board | `/board` | `board` | core (`CORE_DATA_DIR/board.json`) |
+| Supplies | `/supplies` | `supplies` | core (`CORE_DATA_DIR/supplies.json`) |
+| Notes | `/notes` | `notes` | core (`CORE_DATA_DIR/notes.json`) |
+| Missions | `/missions` | `missions` | core (`CORE_DATA_DIR/missions.json`); map from the maps container |
 | System | `/system` | `system` | core |
 | Logs | `/logs` | `logs` | core |
 | Info | `/info`, `/info/<chapter>/<page>` | `info` | core |
 | Settings | `/settings` | `settings` | core (reads `.env` through the read-only host mount) |
 | Diagnostics | `/diagnostics` | `diagnostics` | core (reads the host through the read-only host mount) |
 | Users | `/users` | `users` | core (`CORE_DATA_DIR/users.json`); admins only |
+| Sync | `/sync` | `sync` | core (`CORE_DATA_DIR/sync/`); admins only |
 
 The screens are routes of the one web app. The last column says where the
 data behind the screen comes from. The user guide for each screen is in
@@ -78,7 +85,7 @@ network.
 | `knowledge` | `outpost-knowledge` | `outpost-knowledge` | `KNOWLEDGE_PORT` | `8082` | `127.0.0.1` |
 | `network` | `outpost-network` | `outpost-network` | `NETWORK_PORT` | `8085` | `127.0.0.1` |
 
-Files, Board and Supplies have no container: core serves them.
+Files, Board, Supplies, Notes, Missions and Sync have no container: core serves them.
 
 Images are `<OUTPOST_REGISTRY>/<image>:sha-<commit>`, for example
 `ghcr.io/faebeee/outpost-core:sha-a1b2c3d`: the version of the checkout,

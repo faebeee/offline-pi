@@ -83,8 +83,8 @@ as the map zoom and coordinates on Maps.
 The nav lists Home and every installed module. On a phone it is a bar at
 the bottom of the screen. On a wide screen (900 px and up) it becomes a
 rail on the left. The current screen is highlighted. The screens of
-outpost itself (System, Logs, Info, Settings, Diagnostics, Users) are at the
-bottom; System, Logs, Settings, Diagnostics and Users are listed for admins
+outpost itself (System, Logs, Info, Settings, Diagnostics, Users, Sync) are
+at the bottom; System, Logs, Settings, Diagnostics, Users and Sync are listed for admins
 only (see [Users and login](14-users.md#admins-and-users)).
 
 A module that is installed but stopped stays in the nav, dimmed. You can

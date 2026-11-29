@@ -78,19 +78,26 @@
         <p class="lp-text">
           A storm, a long power cut, a cabin or a boat without coverage: the phone network and the internet are gone,
           but the people around you still need to find their way, look up first aid, share photos of the damage and
-          know who needs what. outpost keeps all of that on a Raspberry Pi. Phones and laptops join the Pi's own
-          Wi-Fi hotspot (or your home network) and open one web page. Nothing to install on them.
+          know who needs what, and someone has to plan the trip for supplies. outpost keeps all of that on a Raspberry
+          Pi. Phones and laptops join the Pi's own Wi-Fi hotspot (or your home network) and open one web page.
+          Nothing to install on them.
         </p>
         <div class="lp-cards">
           <article class="card">
             <div class="lp-card-head"><i data-icon="offline"></i><h3 class="h3">Works offline</h3></div>
-            <p>Maps, books and everything people share live on the Pi. Fonts, icons and the app itself too: no request
-              ever leaves it.</p>
+            <p>Maps, books and everything people share live on the Pi. Fonts, icons and the app itself too: it needs
+              nothing from the internet to work.</p>
           </article>
           <article class="card">
             <div class="lp-card-head"><i data-icon="signal"></i><h3 class="h3">Its own Wi-Fi</h3></div>
             <p>With the hotspot fallback, the Pi opens its own Wi-Fi when its usual one is out of range, so anyone
-              nearby can join. One port, one web app for every module.</p>
+              nearby can join and open <span class="mono">http://basecamp.local:8080</span>. One port, one web app for
+              every module.</p>
+          </article>
+          <article class="card">
+            <div class="lp-card-head"><i data-icon="refresh"></i><h3 class="h3">Outposts together</h3></div>
+            <p>Pair two outposts and share board posts, notes, missions, files, maps and books between them, over the
+              network or on a USB drive. You choose what goes where; nothing syncs unless you say so.</p>
           </article>
           <article class="card">
             <div class="lp-card-head"><i data-icon="users"></i><h3 class="h3">Yours</h3></div>
@@ -106,8 +113,8 @@
           <h2 class="h2" id="modules-title">What is on the box</h2>
         </div>
         <p class="lp-text">
-          Pick the modules you want when you install; Files, Board and Supplies are always there. Everything is one
-          web app: the modules are screens in the same menu.
+          Pick the modules you want when you install; Files, Board, Supplies, Notes and Missions are always there.
+          Everything is one web app: the modules are screens in the same menu.
         </p>
 
         <h3 class="label lp-group">For everyone</h3>
@@ -159,6 +166,25 @@
           </li>
           <li class="tile">
             <div class="tile-art" data-il="generic"></div>
+            <div class="tile-head"><i data-icon="edit"></i><span class="badge badge-sm badge-ok">Built in</span></div>
+            <div>
+              <div class="tile-name">Notes</div>
+              <p class="lp-tile-text">Notes in a tree with simple formatting: plans, contact lists, instructions, what
+                happened. Saved as you type; share single notes with other outposts.</p>
+            </div>
+          </li>
+          <li class="tile">
+            <div class="tile-art" data-il="generic"></div>
+            <div class="tile-head"><i data-icon="waypoint"></i><span class="badge badge-sm badge-ok">Built in</span></div>
+            <div>
+              <div class="tile-name">Missions</div>
+              <p class="lp-tile-text">Plan a supply run, a search or an evacuation: briefing, waypoints on the offline
+                map, timetable, team and callsigns, checklist, comms and risks. Print the briefing with map images, or
+                save it to Files to share.</p>
+            </div>
+          </li>
+          <li class="tile">
+            <div class="tile-art" data-il="generic"></div>
             <div class="tile-head"><i data-icon="signal"></i><span class="badge badge-sm">Module</span></div>
             <div>
               <div class="tile-name">Network</div>
@@ -195,6 +221,11 @@
             <div><div class="tile-name">Users</div><p class="lp-tile-text">The accounts, and who is an admin.</p></div>
           </li>
           <li class="tile">
+            <div class="tile-head"><i data-icon="refresh"></i></div>
+            <div><div class="tile-name">Sync</div><p class="lp-tile-text">Pair with other outposts and choose what each
+              one sends and receives: by hand, automatically when they meet, or as a bundle on a USB drive.</p></div>
+          </li>
+          <li class="tile">
             <div class="tile-head"><i data-icon="manual"></i></div>
             <div><div class="tile-name">Info</div><p class="lp-tile-text">The whole documentation, readable offline
               (for everyone).</p></div>
@@ -220,6 +251,10 @@
             minutes instead of a long build on the Pi.</li>
           <li><b>Your data in one folder.</b> Put it on an SSD for maps and books; re-run the installer to move it.</li>
           <li><b>Starts at boot</b> and stops cleanly at shutdown, so a power cut doesn't leave it off.</li>
+          <li><b>Releases, not surprises.</b> When the Pi is online it checks once a day for a new release and tells
+            admins in the app; <span class="mono">./update.sh</span> installs it when you decide.</li>
+          <li><b>Outpost to outpost.</b> Two paired outposts fetch from each other what they share: by hand, or
+            automatically whenever they are on the same network. Each side decides what it gives and takes.</li>
         </ul>
       </section>
 
@@ -288,14 +323,20 @@
               accounts; users do everything else.</p>
           </article>
           <article class="card">
+            <div class="lp-card-head"><i data-icon="refresh"></i><h3 class="h3">Paired, not open</h3></div>
+            <p>Two outposts pair with a one-time code that never travels over the network; after that every request
+              between them is signed, so no one else can fetch or change anything.</p>
+          </article>
+          <article class="card">
             <div class="lp-card-head"><i data-icon="caution"></i><h3 class="h3">Mind the network</h3></div>
             <p>outpost speaks plain HTTP on your local network. Put a password on the hotspot, and use it where you trust
               who is around.</p>
           </article>
           <article class="card">
             <div class="lp-card-head"><i data-icon="storage"></i><h3 class="h3">Your data stays</h3></div>
-            <p>Nothing is sent anywhere. Uninstalling keeps your data unless you confirm deleting it, folder by
-              folder.</p>
+            <p>Your data goes nowhere you didn't choose: only to outposts you paired, and only what you share with
+              them. When online, the Pi asks GitHub once a day for the newest version (it can be switched off).
+              Uninstalling keeps your data unless you confirm deleting it, folder by folder.</p>
           </article>
         </div>
       </section>

@@ -46,8 +46,8 @@ Three states that are easy to mix up:
 1. **Installed**: chosen in `./install.sh`, listed in `MODULES`. Only
    installed modules have a container.
 2. **Switched on**: chosen on the home page. Core keeps it running and
-   starts it again after a reboot. Files, Board, Supplies and the system
-   screens are part of core and always on.
+   starts it again after a reboot. Files, Board, Supplies, Notes, Missions
+   and the system screens are part of core and always on.
 3. **Running**: the container is up right now. A switched-on module may be
    briefly not running while it starts, after a crash, or when it is not
    configured (`requires`).

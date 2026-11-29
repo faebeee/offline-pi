@@ -14,7 +14,9 @@ The full, typed contract is the OpenAPI document:
 
 Every route needs a login (the session cookie), except the few the login
 screen needs: `auth/state`, `auth/setup`, `auth/login`, `auth/logout` and
-`system/status`. See [Login and control headers](#login-and-control-headers).
+`system/status`, plus `sync/pair` and `sync/peer/*`, which other outposts
+call and which check the caller themselves (see [sync](#sync)). See
+[Login and control headers](#login-and-control-headers).
 
 The tables below are an overview. Paths are relative to `/api/`.
 
@@ -62,8 +64,8 @@ The `POST` routes need the header `X-Pi-Monitor: 1` and an admin (see
 ## system
 
 Admins only (`403` otherwise), except `system/status` and `system/vitals`.
-The same goes for `logs`, `settings`, `diagnostics` and `users`, and for the
-Socket.IO namespaces `/system` and `/logs`: every module whose manifest says
+The same goes for `logs`, `settings`, `diagnostics`, `users` and `sync`, and for the
+Socket.IO namespaces `/system`, `/logs` and `/sync`: every module whose manifest says
 `"admin": true`.
 
 | Method | Path | What it does |
@@ -72,6 +74,8 @@ Socket.IO namespaces `/system` and `/logs`: every module whose manifest says
 | `GET` | `system/vitals` | What the status strip shows (internet, CPU temperature, voltage, CPU, memory, root disk), for every account; `null` right after start |
 | `GET` | `system/snapshot` | The latest snapshot of the Pi (`null` right after start), including `internet` (outgoing internet: `online`, `offline`, `checking`, `disabled`) |
 | `GET` | `system/history` | One point per minute for 24 h, and the power events |
+| `GET` | `system/update` | Whether a newer release of outpost exists (the daily update check's last answer) |
+| `POST` | `system/update/check` | Ask GitHub now (at most once a minute) |
 
 ## logs
 
@@ -152,6 +156,59 @@ requests), `PUT files/raw/<path>` uploads the request body as
 | `DELETE` | `supplies/items/:id` | Delete an item (admins only) |
 | `GET` | `supplies/settings` | People, water per day, target days, expiry warning |
 | `PUT` | `supplies/settings` | Change them |
+
+## notes
+
+Nested notes; the body is a Tiptap (ProseMirror) JSON document. Live
+updates: Socket.IO `/notes` (`changed`).
+
+| Method | Path | What it does |
+|---|---|---|
+| `GET` | `notes` | Every note without its body (`parentId` builds the tree) |
+| `GET` | `notes/:id` | One note with its body |
+| `POST` | `notes` | Add a note (`title`, `parentId`, `content`, `sync`) |
+| `PATCH` | `notes/:id` | Change title, body, sharing (`sync`), or move it (`parentId`) |
+| `DELETE` | `notes/:id` | Delete it with every note inside (admins and its creator) |
+
+## missions
+
+Mission plans. Live updates: Socket.IO `/missions` (`changed`).
+
+| Method | Path | What it does |
+|---|---|---|
+| `GET` | `missions` | Every mission without its details, active first |
+| `GET` | `missions/waypoints` | The waypoints of open missions (the Maps screen's layer) |
+| `GET` | `missions/:id` | One mission with everything |
+| `POST` | `missions` | Start a mission (`title`, `sync`) |
+| `POST` | `missions/:id/duplicate` | Copy it, with times, status and done marks reset |
+| `PATCH` | `missions/:id` | Change fields; a list given replaces the whole list |
+| `DELETE` | `missions/:id` | Delete it (admins and its creator) |
+
+## sync
+
+Sharing with other outposts; admins only. Live updates: Socket.IO `/sync`
+(`run`). User guide: [Sync](../03-modules/15-sync.md).
+
+| Method | Path | What it does |
+|---|---|---|
+| `GET` | `sync/status` | This device, the paired ones, the running or last sync, an open pairing code |
+| `GET` | `sync/local` | What this device could share (board kinds, folders, regions, books) |
+| `PUT` | `sync/instance` | The name other devices see |
+| `POST`, `DELETE` | `sync/pair/code` | Show a pairing code (10 minutes, one use), or close it |
+| `POST` | `sync/peers` | Pair with another device (`{url, code}`) |
+| `PUT` | `sync/peers/:id/profile` | What is sent to and received from it |
+| `PUT` | `sync/peers/:id/auto` | Automatic sync with it on or off |
+| `DELETE` | `sync/peers/:id` | Unpair |
+| `GET` | `sync/peers/:id/preview` | What a sync would bring now |
+| `POST` | `sync/peers/:id/run` | Sync now (`{skip}`: preview items to leave out) |
+| `GET` | `sync/import/preview?path=` | What importing a bundle would bring |
+| `POST` | `sync/import` | Import a bundle (`{path, skip}`) |
+| `POST` | `sync/export` | Write a bundle into Files (`{peerId}` or `{datasets}`) |
+| `POST` | `sync/run/cancel` | Stop the running sync after its current step |
+
+`sync/pair` (pairing, braked) and `sync/peer/*` (signed requests from paired
+devices, signed links for their containers) are for other outposts, not in
+the OpenAPI document.
 
 ## info
 

@@ -76,7 +76,8 @@ machine running (`podman machine stop` stops it too).
 | `./manage.sh help` | Prints the usage with every module command. |
 
 Module names are the ones in `MODULES`: `maps`, `knowledge`,
-`network`. Files, Board and Supplies are part of core and always on.
+`network`. Files, Board, Supplies, Notes, Missions and Sync are part of
+core and always on.
 Note that the Library module is called `knowledge` here.
 
 `start` and `stop` go through core's API, so the home page shows the same

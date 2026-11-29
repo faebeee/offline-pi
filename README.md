@@ -66,8 +66,8 @@ Users screen. See [Users and login](docs/03-modules/14-users.md).
 That installs git if needed, clones outpost to `~/outpost` and runs
 `install.sh`, which asks only:
 
-1. which modules (Maps, Library, Network; Files, Board and Supplies
-   are always there),
+1. which modules (Maps, Library, Network; Files, Board, Supplies, Notes,
+   Missions and Sync are always there),
 2. where to keep the data (one folder, e.g. on an SSD),
 3. a module's own questions, if it has any (Network: whether to install its
    host helper).

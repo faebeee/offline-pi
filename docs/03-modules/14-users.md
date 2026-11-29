@@ -53,13 +53,14 @@ theme button. It opens a dialog with:
 ## Admins and users
 
 Users can do everything you need day to day: open and use the apps (Maps,
-Library, Network, Files, Board, Supplies, Info), download map regions and
-books, save places, upload and rename files, post on the Board, edit posts
-and mark them done, add and change supplies.
+Library, Network, Files, Board, Supplies, Notes, Missions, Info), download
+map regions and books, save places, upload and rename files, post on the
+Board, edit posts and mark them done, add and change supplies, write notes
+and plan missions (deleting a note or mission: their own).
 
 Only admins can open the screens of outpost itself:
 [System](05-system.md), [Logs](06-logs.md), [Settings](08-settings.md),
-[Diagnostics](09-diagnostics.md) and Users. They are not in a user's nav
+[Diagnostics](09-diagnostics.md), Users and [Sync](15-sync.md). They are not in a user's nav
 or on the home page, and opening one by its address shows
 `Admins only`. The status strip at the top (temperature, voltage, CPU,
 memory, disk, internet) stays visible to everyone.
