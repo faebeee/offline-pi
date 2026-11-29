@@ -5,6 +5,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import type { BoardChanges } from '../../board/infrastructure/board.store';
+import type { NoteChanges } from '../../notes/infrastructure/notes.store';
 import type { BookWire, BundleManifest, FileEntryWire, Offered, PoiChangesWire, RegionWire, SuppliesSnapshot } from '../domain/wire';
 import { WIRE_VERSION } from '../domain/wire';
 import { blobSignature, safeEqualHex, sign } from '../infrastructure/peer-auth';
@@ -24,6 +25,8 @@ export interface Source {
   readonly origin: { id: string; name: string };
   readonly offered: Offered;
   boardChanges(since: number): Promise<BoardChanges>;
+  /** shared notes changed after SINCE (a bundle: all of them) */
+  notesChanges(since: number): Promise<NoteChanges>;
   supplies(): Promise<SuppliesSnapshot>;
   files(): Promise<FileEntryWire[]>;
   openFile(path: string): Promise<Readable>;
@@ -67,6 +70,9 @@ export class PeerSource implements Source {
   }
   supplies() {
     return this.client.json<SuppliesSnapshot>(this.peer, '/api/sync/peer/supplies');
+  }
+  notesChanges(since: number) {
+    return this.client.json<NoteChanges>(this.peer, `/api/sync/peer/notes?since=${Math.max(0, Math.floor(since))}`);
   }
   files() {
     return this.client.json<FileEntryWire[]>(this.peer, '/api/sync/peer/files', 'GET', 300_000);
@@ -166,7 +172,7 @@ export class BundleSource implements Source {
     return new BundleSource(dir, m, verified, warnings, staging);
   }
 
-  private async records<T>(name: 'board' | 'supplies' | 'pois'): Promise<T> {
+  private async records<T>(name: 'board' | 'supplies' | 'pois' | 'notes'): Promise<T> {
     const raw = await readFile(inside(this.dir, 'records', `${name}.json`));
     const want = this.manifest.records[name];
     if (!want || sha256(raw) !== want) throw new BadRequestException(`The bundle's ${name} records are damaged.`);
@@ -179,6 +185,11 @@ export class BundleSource implements Source {
   }
   supplies() {
     return this.records<SuppliesSnapshot>('supplies');
+  }
+  async notesChanges(): Promise<NoteChanges> {
+    if (!this.manifest.records.notes) return { notes: [], tombstones: [], next: 0, more: false };
+    const r = await this.records<{ notes?: unknown[]; tombstones?: unknown[] }>('notes');
+    return { notes: (r.notes ?? []) as NoteChanges['notes'], tombstones: (r.tombstones ?? []) as NoteChanges['tombstones'], next: 0, more: false };
   }
   async files() {
     return this.manifest.files;

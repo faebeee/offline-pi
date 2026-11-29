@@ -2344,6 +2344,181 @@
         ]
       }
     },
+    "/api/notes": {
+      "get": {
+        "operationId": "notesList",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NoteSummary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every note without its body (the tree: parentId), by title.",
+        "tags": [
+          "notes"
+        ]
+      },
+      "post": {
+        "operationId": "notesCreate",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add a note (inside another one with parentId).",
+        "tags": [
+          "notes"
+        ]
+      }
+    },
+    "/api/notes/{id}": {
+      "get": {
+        "operationId": "notesGet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One note with its body.",
+        "tags": [
+          "notes"
+        ]
+      },
+      "patch": {
+        "operationId": "notesUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change the title or body, move it, or switch sharing (sync).",
+        "tags": [
+          "notes"
+        ]
+      },
+      "delete": {
+        "operationId": "notesRemove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Delete the note and every note inside it.",
+        "tags": [
+          "notes"
+        ]
+      }
+    },
     "/api/sync/status": {
       "get": {
         "operationId": "syncStatus",
@@ -6868,6 +7043,183 @@
           "checks"
         ]
       },
+      "NoteOrigin": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "NoteSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "parentId": {
+            "type": "string",
+            "nullable": true,
+            "description": "the note it is inside; null: at the top"
+          },
+          "title": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string",
+            "description": "the start of its text"
+          },
+          "sync": {
+            "type": "boolean",
+            "description": "shared with paired outposts (domain sync)"
+          },
+          "updatedAt": {
+            "type": "number",
+            "description": "unix seconds"
+          },
+          "origin": {
+            "nullable": true,
+            "description": "where it was written when it came from another outpost; null: here",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NoteOrigin"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "parentId",
+          "title",
+          "excerpt",
+          "sync",
+          "updatedAt",
+          "origin"
+        ]
+      },
+      "Note": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "the body: a Tiptap (ProseMirror) JSON document, { type: \"doc\", content: [...] }"
+          },
+          "createdAt": {
+            "type": "number",
+            "description": "unix seconds"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "the account that created it (null: unknown or from another outpost)"
+          },
+          "canDelete": {
+            "type": "boolean",
+            "description": "the person asking may delete it (admins, and whoever created it)"
+          },
+          "id": {
+            "type": "string"
+          },
+          "parentId": {
+            "type": "string",
+            "nullable": true,
+            "description": "the note it is inside; null: at the top"
+          },
+          "title": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string",
+            "description": "the start of its text"
+          },
+          "sync": {
+            "type": "boolean",
+            "description": "shared with paired outposts (domain sync)"
+          },
+          "updatedAt": {
+            "type": "number",
+            "description": "unix seconds"
+          },
+          "origin": {
+            "nullable": true,
+            "description": "where it was written when it came from another outpost; null: here",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NoteOrigin"
+              }
+            ]
+          }
+        },
+        "required": [
+          "content",
+          "createdAt",
+          "createdBy",
+          "canDelete",
+          "id",
+          "parentId",
+          "title",
+          "excerpt",
+          "sync",
+          "updatedAt",
+          "origin"
+        ]
+      },
+      "CreateNoteRequest": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "parentId": {
+            "type": "string",
+            "nullable": true,
+            "description": "the note to put it in; omitted or null: at the top"
+          },
+          "sync": {
+            "type": "boolean",
+            "description": "share it with paired outposts; default: like the note it is put in"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "UpdateNoteRequest": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "sync": {
+            "type": "boolean"
+          },
+          "parentId": {
+            "type": "string",
+            "nullable": true,
+            "description": "move it into another note; null: to the top"
+          }
+        }
+      },
       "SyncInstance": {
         "type": "object",
         "properties": {
@@ -6928,6 +7280,14 @@
           },
           "library": {
             "$ref": "#/components/schemas/DatasetProfile"
+          },
+          "notes": {
+            "description": "the notes marked \"share\" (per note); items unused",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DatasetProfile"
+              }
+            ]
           }
         },
         "required": [
@@ -6935,7 +7295,8 @@
           "supplies",
           "files",
           "maps",
-          "library"
+          "library",
+          "notes"
         ]
       },
       "LastSync": {
@@ -7488,7 +7849,8 @@
                 "supplies",
                 "files",
                 "maps",
-                "library"
+                "library",
+                "notes"
               ]
             }
           }
@@ -7569,6 +7931,27 @@
         "required": [
           "source",
           "message"
+        ]
+      },
+      "NotesChanged": {
+        "type": "object",
+        "properties": {
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "deleted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "changed",
+          "deleted"
         ]
       }
     }

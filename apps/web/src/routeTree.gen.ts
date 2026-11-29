@@ -16,6 +16,7 @@ import { Route as FilesRouteImport } from './routes/files'
 import { Route as LogsRouteImport } from './routes/logs'
 import { Route as MapsRouteImport } from './routes/maps'
 import { Route as NetworkRouteImport } from './routes/network'
+import { Route as NotesRouteImport } from './routes/notes'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SuppliesRouteImport } from './routes/supplies'
 import { Route as SyncRouteImport } from './routes/sync'
@@ -60,6 +61,11 @@ const MapsRoute = MapsRouteImport.update({
 const NetworkRoute = NetworkRouteImport.update({
   id: '/network',
   path: '/network',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotesRoute = NotesRouteImport.update({
+  id: '/notes',
+  path: '/notes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -121,6 +127,7 @@ export interface FileRoutesByFullPath {
   '/logs': typeof LogsRoute
   '/maps': typeof MapsRoute
   '/network': typeof NetworkRoute
+  '/notes': typeof NotesRoute
   '/settings': typeof SettingsRoute
   '/supplies': typeof SuppliesRoute
   '/sync': typeof SyncRoute
@@ -140,6 +147,7 @@ export interface FileRoutesByTo {
   '/logs': typeof LogsRoute
   '/maps': typeof MapsRoute
   '/network': typeof NetworkRoute
+  '/notes': typeof NotesRoute
   '/settings': typeof SettingsRoute
   '/supplies': typeof SuppliesRoute
   '/sync': typeof SyncRoute
@@ -160,6 +168,7 @@ export interface FileRoutesById {
   '/logs': typeof LogsRoute
   '/maps': typeof MapsRoute
   '/network': typeof NetworkRoute
+  '/notes': typeof NotesRoute
   '/settings': typeof SettingsRoute
   '/supplies': typeof SuppliesRoute
   '/sync': typeof SyncRoute
@@ -181,6 +190,7 @@ export interface FileRouteTypes {
     | '/logs'
     | '/maps'
     | '/network'
+    | '/notes'
     | '/settings'
     | '/supplies'
     | '/sync'
@@ -200,6 +210,7 @@ export interface FileRouteTypes {
     | '/logs'
     | '/maps'
     | '/network'
+    | '/notes'
     | '/settings'
     | '/supplies'
     | '/sync'
@@ -219,6 +230,7 @@ export interface FileRouteTypes {
     | '/logs'
     | '/maps'
     | '/network'
+    | '/notes'
     | '/settings'
     | '/supplies'
     | '/sync'
@@ -239,6 +251,7 @@ export interface RootRouteChildren {
   LogsRoute: typeof LogsRoute
   MapsRoute: typeof MapsRoute
   NetworkRoute: typeof NetworkRoute
+  NotesRoute: typeof NotesRoute
   SettingsRoute: typeof SettingsRoute
   SuppliesRoute: typeof SuppliesRoute
   SyncRoute: typeof SyncRoute
@@ -300,6 +313,13 @@ declare module '@tanstack/react-router' {
       path: '/network'
       fullPath: '/network'
       preLoaderRoute: typeof NetworkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notes': {
+      id: '/notes'
+      path: '/notes'
+      fullPath: '/notes'
+      preLoaderRoute: typeof NotesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -383,6 +403,7 @@ const rootRouteChildren: RootRouteChildren = {
   LogsRoute: LogsRoute,
   MapsRoute: MapsRoute,
   NetworkRoute: NetworkRoute,
+  NotesRoute: NotesRoute,
   SettingsRoute: SettingsRoute,
   SuppliesRoute: SuppliesRoute,
   SyncRoute: SyncRoute,

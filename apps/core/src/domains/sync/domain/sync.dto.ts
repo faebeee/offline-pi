@@ -4,7 +4,7 @@
 import { Transform } from 'class-transformer';
 import { IsArray, IsBoolean, IsIn, IsObject, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
-export const DATASETS = ['board', 'supplies', 'files', 'maps', 'library'] as const;
+export const DATASETS = ['board', 'supplies', 'files', 'maps', 'library', 'notes'] as const;
 export type Dataset = (typeof DATASETS)[number];
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
@@ -35,6 +35,8 @@ export class SyncProfile {
   files!: DatasetProfile;
   maps!: DatasetProfile;
   library!: DatasetProfile;
+  /** the notes marked "share" (per note); items unused */
+  notes!: DatasetProfile;
 }
 
 export class LastSync {
@@ -232,5 +234,5 @@ export class ExportRequest {
   @IsOptional()
   @IsArray()
   @IsIn(DATASETS, { each: true })
-  datasets?: ('board' | 'supplies' | 'files' | 'maps' | 'library')[];
+  datasets?: ('board' | 'supplies' | 'files' | 'maps' | 'library' | 'notes')[];
 }

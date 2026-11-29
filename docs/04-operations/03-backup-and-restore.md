@@ -14,6 +14,7 @@ you cannot get back and how to copy it by hand.
 | Accounts | `CORE_DATA_DIR` (`users.json`) | **No.** User names, roles and password hashes. Without it outpost asks for a new admin account, and everyone else needs a new account. |
 | Logins | `CORE_DATA_DIR` (`sessions.json`, `cli.token`) | Not needed: without them everyone logs in again; core writes a new `cli.token` at every start. |
 | Notice board | `CORE_DATA_DIR` (`board.json`) | **No.** The posts exist only on this Pi. |
+| Notes | `CORE_DATA_DIR` (`notes.json`) | **No.** Every note, with the deleted shared ones remembered for sync. |
 | Supplies list | `CORE_DATA_DIR` (`supplies.json`) | **No.** Your stock list and household settings. |
 | Sync | `CORE_DATA_DIR` (`instance.json`, `sync/`) | Recommended. This device's identity and its paired devices with their secrets (keep the backup private). Without it, pair the devices again; `sync/supplies/` and `sync/files-index.json` are rebuilt by the next sync. |
 | Dashboard data | `CORE_DATA_DIR` (`history.json`, `modules.json`) | Not needed: 24 h history, power events and which modules are switched off. Small. |

@@ -3,6 +3,7 @@ import { BoardModule } from '../board/board.module';
 import { FilesModule } from '../files/files.module';
 import { LibraryModule } from '../library/library.module';
 import { MapsModule } from '../maps/maps.module';
+import { NotesModule } from '../notes/notes.module';
 import { SuppliesModule } from '../supplies/supplies.module';
 import { PeerController } from './api/peer.controller';
 import { SyncController } from './api/sync.controller';
@@ -24,7 +25,7 @@ import { SyncEvents } from './sync.events';
  * domains it syncs; see docs/03-modules/15-sync.md.
  */
 @Module({
-  imports: [BoardModule, SuppliesModule, FilesModule, MapsModule, LibraryModule],
+  imports: [BoardModule, SuppliesModule, FilesModule, MapsModule, LibraryModule, NotesModule],
   controllers: [SyncController, PeerController],
   providers: [PeersStore, PeerClient, PeerGuard, PairingService, FilesIndex, Staging, SenderService, RunService, AutoSyncService, SyncService, SyncEvents],
 })

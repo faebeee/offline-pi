@@ -2,13 +2,14 @@ import type { DatasetProfile, LocalItem, LocalItems, PreviewItem, RunState, Sync
 import type { StatusState } from "@outpost/ui/outpost.js";
 import { bytes } from "@outpost/ui/outpost.js";
 
-export const DATASETS = ["board", "supplies", "files", "maps", "library"] as const;
+export const DATASETS = ["board", "supplies", "notes", "files", "maps", "library"] as const;
 export type Dataset = (typeof DATASETS)[number];
 
 /** Label, one line on what is shared, and where its items come from (useSyncLocal). */
 export const DATASET_INFO: Record<Dataset, { label: string; hint: string; items: keyof LocalItems | null; itemsLabel: string }> = {
   board: { label: "Board", hint: "Posts on the notice board.", items: "kinds", itemsLabel: "Kinds" },
   supplies: { label: "Supplies", hint: "The stock list, shown read only on the other device.", items: null, itemsLabel: "" },
+  notes: { label: "Notes", hint: "Notes marked \"Share with paired outposts\".", items: null, itemsLabel: "" },
   files: { label: "Files", hint: "The shared folder. Deleted files are not synced.", items: "folders", itemsLabel: "Folders" },
   maps: { label: "Maps", hint: "Offline map regions, downloaded in the background.", items: "regions", itemsLabel: "Regions" },
   library: { label: "Library", hint: "Books, downloaded in the background.", items: "books", itemsLabel: "Books" },
@@ -83,6 +84,7 @@ export function fullProfile(p: SyncProfile): SyncProfile {
   return {
     board: p.board ?? off,
     supplies: p.supplies ?? off,
+    notes: p.notes ?? off,
     files: p.files ?? off,
     maps: p.maps ?? off,
     library: p.library ?? off,
@@ -94,7 +96,7 @@ export function profileSummary(p: SyncProfile): string {
   const full = fullProfile(p);
   const send = DATASETS.filter((d) => full[d].send).map((d) => {
     const items = full[d].items;
-    return d !== "supplies" && items ? `${DATASET_INFO[d].label.toLowerCase()} (${items.length})` : DATASET_INFO[d].label.toLowerCase();
+    return DATASET_INFO[d].items !== null && items ? `${DATASET_INFO[d].label.toLowerCase()} (${items.length})` : DATASET_INFO[d].label.toLowerCase();
   });
   const receive = DATASETS.filter((d) => full[d].receive).map((d) => DATASET_INFO[d].label.toLowerCase());
   const parts = [send.length ? `Sends ${send.join(", ")}` : "Sends nothing", receive.length ? `receives ${receive.join(", ")}` : "receives nothing"];

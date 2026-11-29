@@ -1,0 +1,12 @@
+{
+  "id": "notes",
+  "num": 14,
+  "label": "Notes",
+  "icon": "edit",
+  "description": "Notes in a tree, with simple formatting. Share single notes with paired outposts.",
+  "service": "core",
+  "path": "/notes/",
+  "dirs": [],
+  "optional": false,
+  "nav": "apps"
+}

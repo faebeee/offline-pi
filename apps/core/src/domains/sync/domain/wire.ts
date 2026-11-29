@@ -20,6 +20,7 @@ export type BookWire = { key: string; file: string; bytes: number };
 export type RegionWire = Region;
 /** The places people added on the map (POIs) changed since a seq; they travel with the maps dataset. */
 export type PoiChangesWire = PoiChanges;
+export type { NoteChanges as NoteChangesWire } from '../../notes/infrastructure/notes.store';
 export type SuppliesSnapshot = { items: SupplyItem[]; settings: SuppliesSettings; status: SuppliesStatus };
 
 /** A bundle's manifest.json. */
@@ -36,5 +37,5 @@ export type BundleManifest = {
   regions: RegionWire[];
   books: BookWire[];
   /** sha256 of records/board.json, records/supplies.json and records/pois.json */
-  records: Partial<Record<'board' | 'supplies' | 'pois', string>>;
+  records: Partial<Record<'board' | 'supplies' | 'pois' | 'notes', string>>;
 };

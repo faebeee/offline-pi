@@ -9,6 +9,7 @@ import { pipeline } from 'node:stream/promises';
 import { Subject } from 'rxjs';
 import { InstanceService } from '../../../platform/instance/instance.service';
 import { BoardStore } from '../../board/infrastructure/board.store';
+import { NotesStore } from '../../notes/infrastructure/notes.store';
 import { SharedFolder } from '../../files/infrastructure/shared-folder';
 import { ContentDir } from '../../library/infrastructure/content-dir';
 import { KnowledgeCommands } from '../../library/infrastructure/knowledge.commands';
@@ -118,6 +119,7 @@ export class RunService {
     private readonly content: ContentDir,
     private readonly knowledge: KnowledgeCommands,
     private readonly sender: SenderService,
+    private readonly notes: NotesStore,
   ) {}
 
   status(): RunState | null {
@@ -216,6 +218,21 @@ export class RunService {
         }
         ds.summary = posts + deleted ? `${plural(posts, 'post')} new or changed${deleted ? `, ${deleted} deleted` : ''}` : 'Nothing new';
         if (posts + deleted) ds.items.push(item('*', 'Board posts', 'merge', null));
+        return;
+      }
+      case 'notes': {
+        let since = state?.notesCursor ?? 0;
+        let notes = 0;
+        let deleted = 0;
+        for (;;) {
+          const c = await source.notesChanges(since);
+          notes += c.notes.length;
+          deleted += c.tombstones.length;
+          if (!c.more || source.kind === 'bundle') break;
+          since = c.next;
+        }
+        ds.summary = notes + deleted ? `${plural(notes, 'note')} new or changed${deleted ? `, ${deleted} deleted` : ''}` : 'Nothing new';
+        if (notes + deleted) ds.items.push(item('*', 'Shared notes', 'merge', null));
         return;
       }
       case 'supplies': {
@@ -489,6 +506,23 @@ export class RunService {
         const parts = [total.added && `${total.added} new`, total.updated && `${total.updated} changed`, total.deleted && `${total.deleted} deleted`].filter(Boolean);
         return parts.length ? parts.join(', ') : 'Nothing new';
       }
+      case 'notes': {
+        this.step('Notes', d);
+        let since = source.kind === 'peer' ? (state?.notesCursor ?? 0) : 0;
+        const t = { added: 0, updated: 0, deleted: 0, skipped: 0 };
+        for (;;) {
+          const c = await source.notesChanges(since);
+          const r = await this.notes.applyRemote(c.notes, c.tombstones);
+          for (const k of Object.keys(t) as (keyof typeof t)[]) t[k] += r[k];
+          if (source.kind === 'bundle' || !c.more) {
+            if (state && source.kind === 'peer') state.notesCursor = c.next;
+            break;
+          }
+          since = c.next;
+        }
+        const parts = [t.added && `${t.added} new`, t.updated && `${t.updated} changed`, t.deleted && `${t.deleted} deleted`].filter(Boolean);
+        return parts.length ? parts.join(', ') : 'Nothing new';
+      }
       case 'supplies': {
         this.step('Supplies', d);
         const snap = await source.supplies();
@@ -686,7 +720,7 @@ export class RunService {
           format: 'outpost-sync', version: WIRE_VERSION, instance: offered.instance, created: Date.now(),
           forPeer: peer?.id ?? null, offered, files, regions, books, records: {},
         };
-        const writeRecord = async (key: 'board' | 'supplies' | 'pois', value: unknown) => {
+        const writeRecord = async (key: 'board' | 'supplies' | 'pois' | 'notes', value: unknown) => {
           const text = JSON.stringify(value);
           await mkdir(join(tmp!, 'records'), { recursive: true });
           await writeFile(join(tmp!, 'records', `${key}.json`), text);
@@ -696,6 +730,11 @@ export class RunService {
           this.step('Board posts', 'board');
           const c = this.sender.boardChanges(offered, 0, Number.MAX_SAFE_INTEGER);
           await writeRecord('board', { posts: c.posts, tombstones: c.tombstones });
+        }
+        if (offered.datasets.notes) {
+          this.step('Notes', 'notes');
+          const c = this.sender.notesChanges(offered, 0, Number.MAX_SAFE_INTEGER);
+          await writeRecord('notes', { notes: c.notes, tombstones: c.tombstones });
         }
         if (offered.datasets.maps) {
           this.step('Places on the map', 'maps');
@@ -754,6 +793,7 @@ export class RunService {
         const parts = [
           offered.datasets.board && 'board',
           offered.datasets.supplies && 'supplies',
+          offered.datasets.notes && 'notes',
           files.length && plural(files.length, 'file'),
           regions.length && plural(regions.length, 'region'),
           books.length && plural(books.length, 'book'),

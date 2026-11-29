@@ -13,6 +13,12 @@ under **Unreleased**.
 
 ### Added
 
+- Notes (`/notes`): notes in a tree with simple formatting (headings,
+  lists, quotes, code, links), saved as you type, for every account. Each
+  note can be shared with paired outposts (**Share with paired outposts**):
+  only those travel when Notes is shared in Sync. See
+  [Notes](03-modules/16-notes.md).
+
 - Sync (`/sync`, admins): share board posts, supplies, files, map regions
   and library books with another outpost. Pair two devices once with a
   code, choose per device what it sends and receives, and press Sync now:

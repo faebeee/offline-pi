@@ -54,6 +54,7 @@ on the home page.
 | Settings | `/settings` | Every setting of the Pi, the data folders and their size. Read only. |
 | Diagnostics | `/diagnostics` | What works and what does not: modules, folder permissions, free space, the USB drive, power. With a fix for each problem. |
 | Users | `/users` | The accounts that can log in, and who is an admin. Admins only. |
+| Notes | `/notes` | Notes in a tree, with simple formatting. Single notes can be shared with other outposts. |
 | Sync | `/sync` | Share board posts, supplies, files, maps and books with another outpost, over the network or on a USB drive. Admins only. |
 
 The pages of [chapter 3](../03-modules/README.md) explain each screen.

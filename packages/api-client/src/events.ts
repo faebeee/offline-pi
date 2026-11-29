@@ -7,7 +7,7 @@
  * the payload classes, run `npm run api:gen`, then add them here.
  */
 import { io, type Socket } from "socket.io-client";
-import type { Job, LogBatch, LogFollowError, RunState, Snapshot, SystemInit, UpdateStatus } from "./generated/model";
+import type { Job, LogBatch, LogFollowError, NotesChanged, RunState, Snapshot, SystemInit, UpdateStatus } from "./generated/model";
 
 export interface ServerEvents {
   "/system": {
@@ -30,6 +30,10 @@ export interface ServerEvents {
     /** the running sync, import or export changed (admins only) */
     run: (data: RunState) => void;
   };
+  "/notes": {
+    /** notes changed or were deleted (by someone else, or a sync) */
+    changed: (data: NotesChanged) => void;
+  };
 }
 
 /** Events the browser sends, per namespace. */
@@ -45,6 +49,7 @@ export interface ClientEvents {
     unfollow: (source: string) => void;
   };
   "/sync": Record<string, never>;
+  "/notes": Record<string, never>;
 }
 
 export type Namespace = keyof ServerEvents;

@@ -8,6 +8,7 @@ export * from './logs/logs';
 export * from './maps/maps';
 export * from './modules/modules';
 export * from './network/network';
+export * from './notes/notes';
 export * from './settings/settings';
 export * from './supplies/supplies';
 export * from './sync/sync';

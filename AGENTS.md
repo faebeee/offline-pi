@@ -51,6 +51,7 @@ apps/supplies/           # the supplies list, served by core (domain supplies)
 apps/board/              # the notice board, served by core (domain board)
 apps/users/              # the accounts screen, served by core (domain users, admins only)
 apps/sync/               # sync with other outposts, served by core (domain sync, admins only)
+apps/notes/              # nested rich-text notes, served by core (domain notes; Tiptap editor)
 apps/web/                # the web app: every screen of every module
 apps/landing/            # the project's landing page (static, not on the Pi)
 apps/maps/backend/       # a module's container code (API, data, jobs)
@@ -260,7 +261,7 @@ guide: `docs/03-modules/14-users.md`.
    `src/routes/` if it is a new screen.
 
 **Syncable data.** Data people create on one outpost and may share with
-another (board posts so far) carries sync fields: a `uid`, its `origin`
+another (board posts, notes, places on the map) carries sync fields: a `uid`, its `origin`
 instance, the HLC of its last change (`InstanceService.now()`,
 `platform/instance/hlc.ts`) and a local `seq`; deleting leaves a
 tombstone (`platform/sync/record-merge.ts`). The store offers
@@ -467,7 +468,7 @@ then sources `lib/common.sh` (and what else it needs).
 - Only `install.sh` writes `.env` (`set_env`); `start.sh`/`manage.sh` read
   it. Core writes to `CORE_DATA_DIR` (`modules.json`, `history.json`,
   `board.json`, `supplies.json`, `users.json`, `sessions.json`,
-  `cli.token`, `update.json`, `instance.json`, `sync/`) and the Files folder (`FILES_DATA_DIR`).
+  `cli.token`, `update.json`, `instance.json`, `sync/`, `notes.json`) and the Files folder (`FILES_DATA_DIR`).
 - Every compose call goes through `compose` in `lib/common.sh`, which adds
   `-p outpost -f compose.yml --env-file .env` and prefers `podman compose`
   over `podman-compose`. On macOS it always uses `podman-compose` (`podman

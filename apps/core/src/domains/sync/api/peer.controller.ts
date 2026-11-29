@@ -7,6 +7,7 @@ import { PairingService, type PairAnswer, type PairHello } from '../application/
 import { PeerGuard } from '../application/peer-guard.service';
 import { SenderService } from '../application/sender.service';
 import type { BoardChanges } from '../../board/infrastructure/board.store';
+import type { NoteChanges } from '../../notes/infrastructure/notes.store';
 import type { BookWire, FileEntryWire, Offered, PoiChangesWire, RegionWire, SuppliesSnapshot } from '../domain/wire';
 import { Staging } from '../infrastructure/staging';
 
@@ -52,6 +53,11 @@ export class PeerController {
   @Get('peer/board')
   board(@Req() req: Request, @Query('since') since?: string): BoardChanges {
     return this.sender.boardChanges(this.offeredTo(req), Number(since) || 0);
+  }
+
+  @Get('peer/notes')
+  notes(@Req() req: Request, @Query('since') since?: string): NoteChanges {
+    return this.sender.notesChanges(this.offeredTo(req), Number(since) || 0);
   }
 
   @Get('peer/supplies')
