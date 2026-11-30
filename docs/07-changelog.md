@@ -11,6 +11,14 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.4.0 (2026-11-30)
+
+An offline assistant on the Pi's own Ollama, coordinate search on the map
+and complete mission printouts. Nothing to do when updating; for the
+Assistant, install Ollama on the Pi and re-run `./install.sh`.
+
 ### Added
 
 - Assistant (`/assistant`): ask a language model on the Pi through the
