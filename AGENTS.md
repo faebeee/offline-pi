@@ -241,15 +241,35 @@ guide: `docs/03-modules/14-users.md`.
   subtree) needs the right to delete each of them. Shared data without an
   owner (files, map regions, library books) is deleted or replaced by
   admins only.
-- **Guards** in `platform/http/control-guard.ts`: `assertCsrf(piMonitor)`
-  (the `X-Pi-Monitor: 1` header on every state-changing call),
+- **Checks on by default** (`platform/http/security.guard.ts`, a global
+  guard): every state-changing call (not GET/HEAD/OPTIONS) needs the
+  `X-Pi-Monitor: 1` header (CSRF), unless its controller is marked
+  `@NoCsrf()` (only the peer routes of domain sync, which verify their
+  caller themselves); `@AdminOnly()` on a handler or controller makes it
+  admins only, reads included. Prefer `@AdminOnly()` for a new admin-only
+  route. The login rule itself is one function, `access()` in
+  `auth.middleware.ts`, used by the HTTP middleware, the passthrough's
+  WebSocket upgrades and Socket.IO (`AuthIoAdapter`, every namespace, `/`
+  included). `/api/docs` and `/api/openapi.json` are admins only.
+- **Guards** in `platform/http/control-guard.ts`, for checks that depend on
+  the request (a field that deletes, e.g. `force`): `assertCsrf(piMonitor)`,
   `assertControl(piMonitor, user)` (CSRF + admin, for control actions:
   module start/stop, devices and the hotspot, deleting shared data,
-  pinning posts, accounts), `assertAdmin(user)` (admin-only reads). An
-  admin-only method takes `@Headers('x-pi-monitor') piMonitor` and
-  `@CurrentUser() user: SessionUser | undefined` and calls
-  `assertControl(piMonitor, user)`; a user gets 403 "Only an admin can do
-  this."
+  pinning posts, accounts), `assertAdmin(user)` (admin-only reads). Such a
+  method takes `@Headers('x-pi-monitor') piMonitor` and `@CurrentUser()
+  user: SessionUser | undefined`; a user gets 403 "Only an admin can do
+  this." Existing handlers still call them as well (harmless, the guard
+  ran first).
+- **Content-Security-Policy**: the web app's (`platform/web/web.ts`,
+  `webCsp`): scripts from core only, the inline theme boot by its hash
+  (computed from the built `index.html` at start), no plugins, no framing
+  by other sites. Never add inline scripts or `eval`; an inline script in
+  `index.html` is hashed automatically. The passthrough (`svcCsp`) gives a
+  module's documents `sandbox` (an opaque origin), except kiwix: its
+  viewer runs on core's origin, so every document there but kiwix's own
+  pages (`KIWIX_PAGES`) runs without scripts (`KNOWLEDGE_BOOK_SCRIPTS=true`
+  allows them). The passthrough drops a module's `Set-Cookie` and sets
+  `X-Forwarded-For` itself.
 - **Scripts**: core writes a random local admin token to
   `CORE_DATA_DIR/cli.token` at start and accepts it only from a loopback
   peer (`isLocalPeer`); `core_api` (`lib/modules.sh`) sends it as

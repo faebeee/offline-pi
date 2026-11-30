@@ -30,6 +30,9 @@ function isPeerPath(path: string): boolean {
 }
 const PROTECTED = /^\/(api|svc)(\/|$)/;
 
+/** Admin only although no module's: the API documentation (it lists every admin endpoint). */
+const ADMIN_PATHS = ['/api/docs', '/api/openapi.json'];
+
 /** Open to every account although their module is admin only: the status strip's values. */
 const ANY_ACCOUNT = new Set(['/api/system/vitals']);
 
@@ -40,10 +43,10 @@ const ANY_ACCOUNT = new Set(['/api/system/vitals']);
  */
 export function adminOnlyPath(path: string, adminIds: readonly string[]): boolean {
   if (PUBLIC_API.has(path) || ANY_ACCOUNT.has(path) || isPeerPath(path)) return false;
+  if (ADMIN_PATHS.some((p) => path === p || path.startsWith(`${p}/`) || path.startsWith(`${p}-`))) return true;
   return adminIds.some((id) => path === `/api/${id}` || path.startsWith(`/api/${id}/`));
 }
 
-/** ADMIN_IDS: asked per request, since the manifests load when core starts listening. */
 /**
  * The path the rules compare: lower case, without repeated slashes. Routing
  * is case-sensitive too (main.ts), but the rules must never depend on how a
@@ -54,6 +57,21 @@ export function rulePath(path: string): string {
 }
 
 /**
+ * The one login rule, for HTTP (authMiddleware), the passthrough's
+ * WebSocket upgrades and Socket.IO (AuthIoAdapter): 'ok', 'login' (no
+ * session where one is needed: 401) or 'admin' (an admin-only path and a
+ * user: 403). PATH is the raw request path; it is normalized here.
+ * ADMIN_IDS: asked per request, since the manifests load when core starts
+ * listening.
+ */
+export function access(rawPath: string, user: SessionUser | null | undefined, adminIds: readonly string[]): 'ok' | 'login' | 'admin' {
+  const path = rulePath(rawPath);
+  if (user && user.role !== 'admin' && adminOnlyPath(path, adminIds)) return 'admin';
+  if (user || !PROTECTED.test(path) || PUBLIC_API.has(path) || isPeerPath(path)) return 'ok';
+  return 'login';
+}
+
+/**
  * Headers on every answer: no framing by other sites (clickjacking), no MIME
  * sniffing, no referrer to other sites; the login API is never cached.
  */
@@ -61,7 +79,8 @@ function securityHeaders(req: Request, res: Response): void {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'same-origin');
-  if (req.path.startsWith('/api/auth/') || req.path.startsWith('/api/users')) res.setHeader('Cache-Control', 'no-store');
+  const path = rulePath(req.path);
+  if (path.startsWith('/api/auth/') || path === '/api/users' || path.startsWith('/api/users/')) res.setHeader('Cache-Control', 'no-store');
 }
 
 export function authMiddleware(auth: AuthService, adminIds: () => readonly string[]) {
@@ -70,11 +89,12 @@ export function authMiddleware(auth: AuthService, adminIds: () => readonly strin
     const path = rulePath(req.path);
     const user = auth.resolve(req.headers.cookie, req.headers.authorization, req.socket.remoteAddress);
     if (user) req.user = user;
-    if (user && user.role !== 'admin' && adminOnlyPath(path, adminIds())) {
+    const verdict = access(req.path, user, adminIds());
+    if (verdict === 'admin') {
       res.status(403).json({ statusCode: 403, message: 'Only an admin can open this.' });
       return;
     }
-    if (user || !PROTECTED.test(path) || PUBLIC_API.has(path) || isPeerPath(path)) return next();
+    if (verdict === 'ok') return next();
     // a page load of a module's raw file (e.g. an article opened in a new
     // tab): the web app, which shows the login
     if (req.method === 'GET' && (req.headers.accept ?? '').includes('text/html') && path.startsWith('/svc/')) {

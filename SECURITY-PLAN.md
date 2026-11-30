@@ -120,25 +120,52 @@ delete, move or share an item. Then apply it:
 
 ## Phase 2: safe by default (structural)
 
-- [ ] **Global guard**: CSRF on every non-GET unless `@Public()`, an
+- [x] **Global guard**: CSRF on every non-GET unless `@Public()`, an
   `@AdminOnly()` decorator, instead of a manual `assertCsrf`/`assertControl`
   in every method. One source for the login rules now copied three times
   (`authMiddleware`, the `attachUpgrade` callback, `AuthIoAdapter`).
-- [ ] **CSP**: a strict policy for the SPA (`default-src 'self'`, no inline
+- [x] **CSP**: a strict policy for the SPA (`default-src 'self'`, no inline
   script); `Content-Security-Policy: sandbox allow-scripts allow-popups
   allow-forms` on `/svc/*` so kiwix pages (a crafted ZIM, possibly pushed by
   a peer) don't run on core's origin with the admin's cookie
   (`apps/web/src/features/library/Reader.tsx` reads `contentWindow.location`;
   needs another way).
-- [ ] **Passthrough headers**: strip upstream `Set-Cookie`, replace (not
+- [x] **Passthrough headers**: strip upstream `Set-Cookie`, replace (not
   append) `X-Forwarded-For`.
-- [ ] **Socket.IO `/` namespace** gets no auth (`auth-io.adapter.ts`); add
+- [x] **Socket.IO `/` namespace** gets no auth (`auth-io.adapter.ts`); add
   `server.use(...)` on the main namespace.
-- [ ] `securityHeaders` matches the raw `req.path`, use `rulePath()`.
-- [ ] `GET /api/modules` `controlError` and `/api/docs` only for admins.
-- [ ] **Tests** for `auth.middleware` (`rulePath`, `adminOnlyPath`,
+- [x] `securityHeaders` matches the raw `req.path`, use `rulePath()`.
+- [x] `GET /api/modules` `controlError` and `/api/docs` only for admins.
+- [x] **Tests** for `auth.middleware` (`rulePath`, `adminOnlyPath`,
   `isPeerPath`), passthrough, `AuthService.resolve`, `SessionsStore`, the
   login brake.
+
+### Phase 2 notes (done 2026-11-30, not committed yet)
+
+- `SecurityGuard` (global, `platform/http/security.guard.ts`): CSRF on
+  every non-GET unless `@NoCsrf()` (only `PeerController`), `@AdminOnly()`.
+  The existing `assertCsrf`/`assertControl` calls were kept (they run after
+  the guard, harmless); migrating them to `@AdminOnly()` is cleanup, not
+  security. Logout now needs the header too (the web app sends it).
+- One login rule, `access()` in `auth.middleware.ts`, for HTTP, the
+  passthrough upgrades and Socket.IO (namespace `/<id>` as `/api/<id>`;
+  `/` now checked via `server.use`).
+- CSP: the SPA's in `web.ts` (inline theme boot by hash, computed at
+  start). Checked in headless Chrome on every screen: no violations.
+  Not checked: a live map with tiles (maps container not reachable from
+  the dev core); maplibre's worker is a file (`worker-src 'self' blob:`).
+- kiwix: `sandbox` would break the viewer (it needs core's origin and the
+  SameSite=Strict cookie, and drives the content frame), so book pages get
+  `script-src 'none'` via an allowlist of kiwix's own pages
+  (`KIWIX_PAGES`: welcome, viewer, nojs, search; plain spellings only).
+  `KNOWLEDGE_BOOK_SCRIPTS=true` turns it off. Not checked against a real
+  book (none installed on the dev machine): try a Wikipedia ZIM and the
+  in-book search on the Pi.
+- The login brake moved to `platform/auth/login-brake.ts` (same behaviour)
+  to be testable.
+- New specs: `auth.middleware`, `auth.service` (sessions, CLI token),
+  `login-brake`, `security.guard`, passthrough (`svcCsp`, cookies, XFF),
+  `web` (CSP).
 
 ## Phase 3: limit the damage if core is compromised
 

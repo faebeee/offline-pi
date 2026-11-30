@@ -27,6 +27,12 @@ under **Unreleased**.
   by moving them into their own.
 - Files: replacing a file by uploading one with the same name is admin
   only, like deleting.
+- Library: book pages open without their scripts, so a book can't act
+  with your login. Text, pictures and links work as before; a few
+  interactive books need their scripts: set `KNOWLEDGE_BOOK_SCRIPTS=true`
+  in `.env` to allow them.
+- The API documentation (`/api/docs`) is for admins only, and only admins
+  see why modules can't be started (the details of the Podman setup).
 - Action needed if you use the hotspot fallback (`host/hotspot-pi`): it no
   longer starts with the example password `hotspotpassword` or one shorter
   than 8 characters. Set your own `HOTSPOT_PASSWORD` in
@@ -35,6 +41,15 @@ under **Unreleased**.
 
 ### Fixed
 
+- Security: the web app sends a Content-Security-Policy (only its own
+  scripts, no plugins, no framing by other sites), and pages served from
+  the map and network modules can no longer run as part of outpost.
+- Security: every change to outpost's data now needs the app's request
+  header, checked in one place, so a forgotten check can't open a hole for
+  other web pages.
+- Security: a module can no longer set cookies in your browser, and the
+  live-update connection refuses visitors who are not logged in on every
+  channel.
 - Security: a logged-in user could send changes straight to a module's
   container through `/svc/`, bypassing the admin checks. Only WebSocket
   connections are passed on now.

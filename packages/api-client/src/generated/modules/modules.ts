@@ -60,6 +60,9 @@ export const getModulesListUrl = () => {
   return `/api/modules`
 }
 
+/**
+ * @summary controlError in detail (socket paths, Podman's message) for admins only.
+ */
 export const modulesList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ModulesOverview> => {
 
   return apiFetch<ModulesOverview>(getModulesListUrl(),
@@ -104,6 +107,7 @@ export type ModulesListQueryResult = NonNullable<Awaited<ReturnType<typeof modul
 export type ModulesListQueryError = ErrorType<unknown>
 
 
+/** @summary controlError in detail (socket paths, Podman's message) for admins only. */
 export function useModulesList<TData = Awaited<ReturnType<typeof modulesList>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof modulesList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -114,6 +118,7 @@ export function useModulesList<TData = Awaited<ReturnType<typeof modulesList>>, 
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary controlError in detail (socket paths, Podman's message) for admins only. */
 export function useModulesList<TData = Awaited<ReturnType<typeof modulesList>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof modulesList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -124,10 +129,12 @@ export function useModulesList<TData = Awaited<ReturnType<typeof modulesList>>, 
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary controlError in detail (socket paths, Podman's message) for admins only. */
 export function useModulesList<TData = Awaited<ReturnType<typeof modulesList>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof modulesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary controlError in detail (socket paths, Podman's message) for admins only. */
 export function useModulesList<TData = Awaited<ReturnType<typeof modulesList>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof modulesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient

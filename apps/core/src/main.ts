@@ -6,7 +6,7 @@ import { SwaggerModule } from '@nestjs/swagger';
 import { dirname } from 'node:path';
 import { AppModule } from './app.module';
 import { AuthIoAdapter } from './platform/auth/auth-io.adapter';
-import { authMiddleware } from './platform/auth/auth.middleware';
+import { access, authMiddleware } from './platform/auth/auth.middleware';
 import { AuthService } from './platform/auth/auth.service';
 import { CoreLogger } from './platform/logging/core-logger';
 import { ErrorsFilter } from './platform/http/errors.filter';
@@ -44,7 +44,10 @@ async function bootstrap() {
   // pmtiles ranges, kiwix articles). Before the body parser, so it sees
   // untouched requests.
   app.use(gatewayMiddleware(modules));
-  attachUpgrade(app.getHttpServer(), modules, (req) => !!auth.resolve(req.headers.cookie, req.headers.authorization, req.socket.remoteAddress));
+  attachUpgrade(app.getHttpServer(), modules, (req) => {
+    const user = auth.resolve(req.headers.cookie, req.headers.authorization, req.socket.remoteAddress);
+    return access((req.url ?? '/').split('?')[0], user, adminIds()) === 'ok';
+  });
 
   // core's API: /api/<domain>/...
   app.useBodyParser('json', { limit: '1mb' });

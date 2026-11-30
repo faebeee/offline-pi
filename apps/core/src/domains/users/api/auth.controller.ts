@@ -1,18 +1,14 @@
-import { Body, ConflictException, Controller, ForbiddenException, Get, Headers, HttpCode, HttpException, HttpStatus, Ip, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
+import { Body, ConflictException, Controller, ForbiddenException, Get, Headers, HttpCode, Ip, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
 import { ApiHeader, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import type { SessionUser } from '../../../platform/auth/auth.service';
 import { AuthService, parseCookies } from '../../../platform/auth/auth.service';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
+import { LoginBrake } from '../../../platform/auth/login-brake';
 import { DUMMY_HASH, verifyPassword } from '../../../platform/auth/password';
 import { SESSION_COOKIE, SESSION_DAYS } from '../../../platform/auth/sessions.store';
 import { assertCsrf } from '../../../platform/http/control-guard';
 import { Account, AuthState, ChangePasswordRequest, LoginRequest, SetupRequest } from '../domain/users.dto';
-
-/** After this many wrong passwords from one address, it has to wait. */
-const FREE_TRIES = 5;
-const LOCK_S = 30;
-const MAX_LOCK_S = 15 * 60;
 
 export function toAccount(u: SessionUser & { createdAt?: number }): Account {
   return { id: u.id, username: u.username, role: u.role, createdAt: u.createdAt ?? null };
@@ -26,7 +22,8 @@ export function toAccount(u: SessionUser & { createdAt?: number }): Account {
 @ApiTags('auth')
 @Controller('api/auth')
 export class AuthController {
-  private readonly failures = new Map<string, { count: number; until: number }>();
+  /** logins and setup codes, per address (platform/auth/login-brake.ts) */
+  private readonly brake = new LoginBrake();
 
   constructor(private readonly auth: AuthService) {}
 
@@ -53,12 +50,12 @@ export class AuthController {
   ): Promise<AuthState> {
     assertCsrf(piMonitor);
     if (!this.auth.users.needsSetup) throw new ConflictException('outpost is set up already: log in.');
-    this.brake(ip);
+    this.brake.attempt(ip);
     if (!this.auth.checkSetupCode(body.code)) {
       throw new ForbiddenException('Wrong setup code. It is shown at the end of ./install.sh and ./start.sh, or: ./manage.sh users setup-code');
     }
     const user = await this.auth.users.create(body.username, body.password, 'admin', true);
-    this.failures.delete(ip);
+    this.brake.success(ip);
     await this.auth.setupDone();
     await this.startSession(res, user.id);
     return { setup: false, user: toAccount(user) };
@@ -75,11 +72,11 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthState> {
     assertCsrf(piMonitor);
-    this.brake(ip);
+    this.brake.attempt(ip);
     const user = this.auth.users.byName(body.username);
     const ok = await verifyPassword(body.password, user?.passwordHash ?? DUMMY_HASH);
     if (!user || !ok) throw new UnauthorizedException('Wrong user name or password.');
-    this.failures.delete(ip);
+    this.brake.success(ip);
     await this.startSession(res, user.id);
     return { setup: false, user: toAccount(user) };
   }
@@ -108,23 +105,6 @@ export class AuthController {
     if (!(await verifyPassword(body.current, user.passwordHash))) throw new UnauthorizedException('The current password is wrong.');
     await this.auth.users.setPassword(user.id, body.password);
     await this.auth.sessions.revokeUser(user.id, parseCookies(req.headers.cookie)[SESSION_COOKIE]);
-  }
-
-  /**
-   * Counts an attempt (login or setup code) from IP before it is checked
-   * (checking yields, so a burst of parallel tries is braked like tries one
-   * after the other); a success clears it. 429 while the address must wait.
-   */
-  private brake(ip: string): void {
-    const now = Date.now() / 1000;
-    const f = this.failures.get(ip);
-    if (f && f.until > now) {
-      throw new HttpException(`Too many wrong attempts. Try again in ${Math.ceil(f.until - now)} seconds.`, HttpStatus.TOO_MANY_REQUESTS);
-    }
-    const count = (f?.count ?? 0) + 1;
-    const lock = count >= FREE_TRIES ? Math.min(MAX_LOCK_S, LOCK_S * 2 ** (count - FREE_TRIES)) : 0;
-    if (this.failures.size >= 10_000 && !f) this.failures.delete(this.failures.keys().next().value!);
-    this.failures.set(ip, { count, until: now + lock });
   }
 
   private async startSession(res: Response, userId: string): Promise<void> {

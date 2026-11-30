@@ -110,6 +110,12 @@ Tap a book to open it in the reader. The pages are Kiwix's own book pages,
 with their links and pictures. Use the back button in the header to return
 to the Library, or the open-in-new-tab button to read in a separate tab.
 
+Book pages open without their scripts. A book is made by someone else and
+opens with your login, so a script in it could act as you. Text, pictures
+and links work as usual; a few interactive books (simulations, quizzes)
+need their scripts. To allow them, set `KNOWLEDGE_BOOK_SCRIPTS=true` in
+`.env` and run `./start.sh`, if you trust every book you install.
+
 At the bottom of the library screen there are links to Kiwix's own views:
 a simple library list and the OPDS catalog, for other Kiwix apps on the
 network.

@@ -64,12 +64,48 @@ function forwardedHeaders(m: Module, req: IncomingMessage) {
   for (const [k, v] of Object.entries(req.headers)) {
     if (v !== undefined && !HOP.includes(k) && !PRIVATE.includes(k)) headers[k] = v;
   }
-  const remote = req.socket.remoteAddress ?? '';
-  headers['x-forwarded-for'] = req.headers['x-forwarded-for'] ? `${req.headers['x-forwarded-for']}, ${remote}` : remote;
+  // core is the only proxy: what the client claims about earlier hops is dropped
+  headers['x-forwarded-for'] = req.socket.remoteAddress ?? '';
   headers['x-forwarded-host'] = req.headers.host ?? '';
   headers['x-forwarded-proto'] = 'http';
   headers['x-forwarded-prefix'] = m.svcPath.slice(0, -1);
   return headers;
+}
+
+/**
+ * Book pages (ZIM content) are written by whoever made the book, and core
+ * serves them on its own origin: a script in one could use the reader's
+ * session. They run without scripts (kiwix's viewer around them is
+ * trusted and keeps working). KNOWLEDGE_BOOK_SCRIPTS=true allows them again,
+ * for interactive books, at that risk.
+ */
+const BOOK_CSP = "script-src 'none'; object-src 'none'; base-uri 'self'";
+
+/** A document type a browser renders (and could run script in). */
+const DOCUMENT = /^(text\/html|application\/xhtml\+xml|image\/svg\+xml|text\/xml|application\/xml)\b/i;
+
+/**
+ * kiwix's own pages, which need their scripts: the welcome page, the viewer
+ * (it shows a book's pages in a frame and drives them), the no-JS list,
+ * full-text search results. Matched on a plain spelling only: a path with
+ * "%" or a dot segment (which kiwix may decode or resolve into a book page)
+ * gets the book rule.
+ */
+const KIWIX_PAGES = new Set(['', 'viewer', 'nojs', 'search']);
+
+/**
+ * The Content-Security-Policy core adds to a module's answer, or null.
+ * The modules' raw files are tiles, fonts and data; a document from one
+ * gets an opaque origin (sandbox), except kiwix, whose viewer needs core's
+ * origin: there every document but kiwix's own pages gets BOOK_CSP.
+ */
+export function svcCsp(m: Pick<Module, 'id' | 'svcPath'>, path: string, contentType: string | undefined): string | null {
+  if (!DOCUMENT.test(contentType ?? '')) return null;
+  if (m.id !== 'knowledge') return 'sandbox';
+  if (process.env.KNOWLEDGE_BOOK_SCRIPTS === 'true') return null;
+  const rest = path.startsWith(m.svcPath) ? path.slice(m.svcPath.length) : null;
+  const plain = rest !== null && !/%|\\|(^|\/)\.{1,2}(\/|$)|\/\//.test(rest);
+  return plain && KIWIX_PAGES.has(rest) ? null : BOOK_CSP;
 }
 
 function proxyHttp(m: Module, req: Request, res: Response) {
@@ -79,6 +115,10 @@ function proxyHttp(m: Module, req: Request, res: Response) {
     (up) => {
       const headers = { ...up.headers };
       for (const h of HOP) delete headers[h];
+      // the browser's cookies on this origin are core's (the session): a module never sets one
+      delete headers['set-cookie'];
+      const csp = svcCsp(m, req.path, up.headers['content-type']);
+      if (csp) headers['content-security-policy'] = csp;
       // a redirect to an absolute path on the module stays under its prefix
       const loc = headers.location;
       if (m.stripPrefix !== false && typeof loc === 'string' && loc.startsWith('/') && !loc.startsWith('//')) {

@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { createServer, type Server } from 'node:http';
 import { connect, createServer as createTcpServer, type AddressInfo, type Server as TcpServer } from 'node:net';
 import { test } from 'node:test';
+import express from 'express';
 import type { ModulesService } from '../modules/modules.service';
-import { attachUpgrade } from './passthrough';
+import { attachUpgrade, gatewayMiddleware, svcCsp } from './passthrough';
 
 /** A fake module container: records the first request line it gets. */
 async function upstream(): Promise<{ server: TcpServer; port: number; lines: string[] }> {
@@ -62,5 +63,56 @@ test('upgrade passthrough: only a GET WebSocket upgrade reaches the module', asy
   } finally {
     c.server.close();
     up.server.close();
+  }
+});
+
+test('svcCsp: book pages run without scripts, kiwix\'s own pages keep theirs, other modules\' documents are sandboxed', () => {
+  const lib = { id: 'knowledge', svcPath: '/svc/library/' };
+  const html = 'text/html; charset=utf-8';
+  for (const p of ['/svc/library/', '/svc/library/viewer', '/svc/library/search', '/svc/library/nojs']) assert.equal(svcCsp(lib, p, html), null, p);
+  for (const p of [
+    '/svc/library/content/wikipedia/A/Water',
+    '/svc/library/raw/wikipedia/content/A/x',
+    '/svc/library/%63ontent/wikipedia/A/x',
+    '/svc/library/viewer/../content/x',
+    '/svc/library//viewer',
+    '/svc/library/Viewer',
+    '/svc/library/skin/blank.html',
+  ]) {
+    assert.match(svcCsp(lib, p, html) ?? '', /script-src 'none'/, p);
+  }
+  assert.match(svcCsp(lib, '/svc/library/content/b/x.svg', 'image/svg+xml') ?? '', /script-src 'none'/);
+  // not a document: nothing to restrict
+  assert.equal(svcCsp(lib, '/svc/library/content/b/x.png', 'image/png'), null);
+  assert.equal(svcCsp({ id: 'maps', svcPath: '/svc/maps/' }, '/svc/maps/x', 'text/html'), 'sandbox');
+  assert.equal(svcCsp({ id: 'maps', svcPath: '/svc/maps/' }, '/svc/maps/0/0/0.pbf', 'application/x-protobuf'), null);
+  process.env.KNOWLEDGE_BOOK_SCRIPTS = 'true';
+  assert.equal(svcCsp(lib, '/svc/library/content/b/x', html), null);
+  delete process.env.KNOWLEDGE_BOOK_SCRIPTS;
+});
+
+test('passthrough: no module cookie reaches the browser, the client\'s X-Forwarded-For is replaced', async () => {
+  let seen: string | undefined;
+  const up = createServer((req, res) => {
+    seen = req.headers['x-forwarded-for'] as string | undefined;
+    res.setHeader('Set-Cookie', 'outpost_session=evil; Path=/');
+    res.setHeader('Content-Type', 'text/html');
+    res.end('<p>hi</p>');
+  });
+  await new Promise<void>((r) => up.listen(0, '127.0.0.1', r));
+  const mod = { id: 'maps', label: 'Maps', path: '/maps/', svcPath: '/svc/maps/', upstream: `http://127.0.0.1:${(up.address() as AddressInfo).port}`, stripPrefix: true };
+  const app = express();
+  app.use(gatewayMiddleware({ forPath: (p: string) => (p.startsWith('/svc/maps/') ? mod : undefined) } as unknown as ModulesService));
+  const core = app.listen(0, '127.0.0.1');
+  await new Promise<void>((r) => core.once('listening', r));
+  try {
+    const res = await fetch(`http://127.0.0.1:${(core.address() as AddressInfo).port}/svc/maps/page`, { headers: { 'X-Forwarded-For': '1.2.3.4' } });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('set-cookie'), null);
+    assert.equal(res.headers.get('content-security-policy'), 'sandbox');
+    assert.equal(seen, '127.0.0.1');
+  } finally {
+    core.close();
+    up.close();
   }
 });

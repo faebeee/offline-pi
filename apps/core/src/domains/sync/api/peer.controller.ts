@@ -2,6 +2,7 @@ import { Body, Controller, ForbiddenException, Get, HttpCode, NotFoundException,
 import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { isLocalPeer } from '../../../platform/auth/auth.service';
+import { NoCsrf } from '../../../platform/http/security.guard';
 import { AutoSyncService } from '../application/auto-sync.service';
 import { PairingService, type PairAnswer, type PairHello } from '../application/pairing.service';
 import { PeerGuard } from '../application/peer-guard.service';
@@ -21,6 +22,8 @@ import { Staging } from '../infrastructure/staging';
  * "send" (SenderService). Not in the web app's API (excluded from OpenAPI).
  */
 @ApiExcludeController()
+// other outposts send no CSRF header: every route here checks the caller itself
+@NoCsrf()
 @Controller('api/sync')
 export class PeerController {
   constructor(

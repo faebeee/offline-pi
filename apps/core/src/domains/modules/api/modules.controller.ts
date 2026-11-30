@@ -32,11 +32,13 @@ export class ModulesController {
     private readonly podman: PodmanService,
   ) {}
 
+  /** controlError in detail (socket paths, Podman's message) for admins only. */
   @Get()
-  list(): ModulesOverview {
+  list(@CurrentUser() user?: SessionUser): ModulesOverview {
+    const reason = this.podman.unavailableReason;
     return {
-      control: this.podman.unavailableReason === null,
-      controlError: this.podman.unavailableReason,
+      control: reason === null,
+      controlError: reason === null ? null : user?.role === 'admin' ? reason : 'Modules can not be started or stopped right now. Ask an admin.',
       modules: this.modules.list(),
     };
   }

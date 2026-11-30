@@ -83,6 +83,7 @@ Without `--advanced`, `PORT` and `BIND_ADDRESS` keep their current values
 | `KNOWLEDGE_PORT` | `8082` | Internal port. |
 | `KNOWLEDGE_CONTENT_DIR` | `./data/knowledge` | ZIM files of the books chosen on the Library screen, from a few MB to hundreds of GB. Nothing is downloaded until you choose. Point it at the SSD. |
 | `KNOWLEDGE_AUTO_SYNC` | `true` | `true`: resume downloads of the selected books when the container starts (after a restart or a power cut). `false`: only from the Library screen or `./manage.sh knowledge sync`. |
+| `KNOWLEDGE_BOOK_SCRIPTS` | `false` | `false`: book pages open without their scripts, so a book can't act with your login. `true`: books run their scripts (some interactive books need them). Read by core: `./start.sh` after a change. |
 
 ## Assistant
 
