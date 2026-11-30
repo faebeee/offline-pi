@@ -131,6 +131,28 @@ The PLACES tab lists only the places in the current map view and says how
 many more are saved elsewhere. Places do not belong to a region: deleting
 a region keeps them.
 
+## Go to coordinates
+
+The magnifier button at the top of the map controls opens a field for
+coordinates. Type or paste them and press **Go** (or Enter): the map flies
+there and marks the spot with a crosshair. It understands the usual ways
+of writing them:
+
+| Example | Format |
+|---|---|
+| `46.7546, 7.6296` | Decimal degrees, latitude first (a comma or a space between) |
+| `46,7546 7,6296` | With decimal commas |
+| `-33.8688, 151.2093` | South and west as negative numbers |
+| `46.75460 N · 007.62960 E` | As outpost shows them, e.g. copied from the context line |
+| `N 46.7546 E 7.6296`, `7.6296 E 46.7546 N` | With letters, in any order |
+| `46°45'16.6"N 7°37'46.6"E`, `46° 45.276' N 7° 37.776' E` | Degrees, minutes, seconds (or decimal minutes) |
+
+Without letters, the first number is the latitude; if only the second one
+can be (`151.2, -33.9`), they are swapped and the field says so. A place
+outside the downloaded regions is shown without detail. **Save as place**
+saves the spot as a [saved place](#saved-places), **Clear** removes the
+mark. Escape closes the field.
+
 ## Mission waypoints
 
 The map also shows the waypoints of every open mission (planning, ready

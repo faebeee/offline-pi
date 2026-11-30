@@ -1,4 +1,4 @@
-import { useNotesList, type Mission } from "@outpost/api-client";
+import { notesGet, useNotesList, type Mission } from "@outpost/api-client";
 import { coords, utcDateTime } from "@outpost/ui/outpost.js";
 import { generateHTML, type JSONContent } from "@tiptap/react";
 import { useEffect, useRef, useState } from "react";
@@ -27,6 +27,7 @@ export function usePrint(flush: () => Promise<void>, input: () => PrintInput) {
   const [shots, setShots] = useState<MapShots | null>(null);
   const [shotsError, setShotsError] = useState<string | null>(null);
   const shotsRef = useRef<MapShots | null>(null);
+  const [notes, setNotes] = useState<LinkedNote[] | null>(null);
   useEffect(() => {
     const before = () => {
       flushSync(() => setActive(true));
@@ -44,8 +45,18 @@ export function usePrint(flush: () => Promise<void>, input: () => PrintInput) {
       document.body.classList.remove(PRINTING);
     };
   }, []);
-  /** The map images for what is planned now: made once, reused while the waypoints don't change. */
-  const prepare = async (): Promise<{ shots: MapShots | null; shotsError: string | null }> => {
+  /**
+   * What the sheet needs besides the mission: the linked notes with their
+   * content (loaded fresh every time) and the map images (made once, reused
+   * while the waypoints don't change).
+   */
+  const prepare = async (): Promise<{ shots: MapShots | null; shotsError: string | null; notes: LinkedNote[] }> => {
+    const linked = await loadLinkedNotes(input().draft.noteIds);
+    setNotes(linked);
+    return { ...(await prepareShots()), notes: linked };
+  };
+
+  const prepareShots = async (): Promise<{ shots: MapShots | null; shotsError: string | null }> => {
     const { map, draft } = input();
     if (map.state !== "ready" || !draft.waypointList.length) {
       const err = map.state === "none" && draft.waypointList.length ? `${map.title}: ${map.body}` : null;
@@ -76,6 +87,8 @@ export function usePrint(flush: () => Promise<void>, input: () => PrintInput) {
     preparing,
     /** the map images of the last Print press (the browser's own print command reuses them) */
     shots,
+    /** the linked notes with content, as loaded for the last Print press (null: not yet) */
+    notes,
     shotsError,
     /** makes (or reuses) the map images for the current waypoints */
     prepare,
@@ -90,38 +103,71 @@ export function usePrint(flush: () => Promise<void>, input: () => PrintInput) {
   };
 }
 
+/** A note the mission links to, for the sheet: its content, or null when not loaded or not here any more. */
+export type LinkedNote = {
+  id: string;
+  /** null: the note is not here any more */
+  title: string | null;
+  content: Record<string, unknown> | null;
+  /** unix seconds */
+  updatedAt: number | null;
+  /** the outpost it came from by sync, or null */
+  from: string | null;
+};
+
+/** Loads every linked note with its content; one that is gone comes back with title null. */
+export async function loadLinkedNotes(ids: string[]): Promise<LinkedNote[]> {
+  return Promise.all(
+    ids.map(async (id): Promise<LinkedNote> => {
+      try {
+        const n = await notesGet(id);
+        return { id, title: noteTitle(n), content: n.content, updatedAt: n.updatedAt, from: n.origin?.name ?? null };
+      } catch {
+        return { id, title: null, content: null, updatedAt: null, from: null };
+      }
+    }),
+  );
+}
+
 type SheetProps = { mission: Mission; draft: Draft; shots: MapShots | null; shotsError: string | null };
 
-/** The linked notes' titles (null: not here any more), for the sheet. */
-export function useLinkedNoteTitles(draft: Draft): (string | null)[] {
-  const notes = useNotesList({ query: { staleTime: 60_000 } });
-  return draft.noteIds.map((nid) => {
-    const n = notes.data?.find((x) => x.id === nid);
-    return n ? noteTitle(n) : null;
-  });
+/**
+ * While printing: the sheet in the page (everything else hidden by @media
+ * print). NOTES: as loaded by Print briefing; without (the browser's own
+ * print command first), the titles from the notes list, without content.
+ */
+export function PrintBriefing({ notes, ...props }: SheetProps & { notes: LinkedNote[] | null }) {
+  const list = useNotesList({ query: { staleTime: 60_000 } });
+  const fresh = notes && notes.length === props.draft.noteIds.length && notes.every((n, i) => n.id === props.draft.noteIds[i]);
+  const linked: LinkedNote[] = fresh
+    ? notes
+    : props.draft.noteIds.map((id) => {
+        const n = list.data?.find((x) => x.id === id);
+        return { id, title: n ? noteTitle(n) : null, content: null, updatedAt: n?.updatedAt ?? null, from: n?.origin?.name ?? null };
+      });
+  return createPortal(<BriefingSheet {...props} notes={linked} />, document.body);
 }
 
-/** While printing: the sheet in the page (everything else hidden by @media print). */
-export function PrintBriefing(props: SheetProps) {
-  const noteTitles = useLinkedNoteTitles(props.draft);
-  return createPortal(<BriefingSheet {...props} noteTitles={noteTitles} />, document.body);
+/** A stored Tiptap document as HTML, with the editor's own schema (text escaped). */
+function docHtml(doc: unknown): string {
+  try {
+    return generateHTML(doc as JSONContent, EXTENSIONS);
+  } catch {
+    return "";
+  }
 }
+const hasText = (html: string) => html.replace(/<[^>]*>/g, "").trim().length > 0;
 
 /**
  * The briefing laid out for paper (A4), in the light theme's tokens: plain markup from props (no hooks with data),
  * so it can also be rendered to a standalone HTML file (exportBriefing.ts).
  */
-export function BriefingSheet({ mission, draft, shots, shotsError, noteTitles }: SheetProps & { noteTitles: (string | null)[] }) {
+export function BriefingSheet({ mission, draft, shots, shotsError, notes }: SheetProps & { notes: LinkedNote[] }) {
   // HTML serialised by Tiptap from the stored document with the editor's own
   // schema (text escaped, links http(s)/mailto only, checked by core too)
-  const briefing = (() => {
-    try {
-      return generateHTML(draft.briefing as JSONContent, EXTENSIONS);
-    } catch {
-      return "";
-    }
-  })();
-  const hasBriefing = briefing.replace(/<[^>]*>/g, "").trim().length > 0;
+  const briefing = docHtml(draft.briefing);
+  const hasBriefing = hasText(briefing);
+  const withContent = notes.filter((n) => n.title !== null && n.content);
   const waypoint = (wid: string | null) => draft.waypointList.find((w) => w.id === wid)?.name ?? "";
   const member = (mid: string | null) => draft.team.find((t) => t.id === mid)?.name ?? "";
   return (
@@ -167,14 +213,20 @@ export function BriefingSheet({ mission, draft, shots, shotsError, noteTitles }:
         </section>
       )}
 
-      {noteTitles.length > 0 && (
+      {notes.length > 0 && (
         <section className="print-section">
           <h2 className="print-h2">Linked notes</h2>
           <ul>
-            {noteTitles.map((t, i) => (
-              <li key={draft.noteIds[i]}>{t ?? "A note that is not here any more"}</li>
+            {notes.map((n) => (
+              <li key={n.id}>
+                {n.title ?? "A note that is not here any more"}
+                {n.title !== null && n.content && <span className="fg2"> (in full in the appendix)</span>}
+              </li>
             ))}
           </ul>
+          {notes.some((n) => n.title !== null && !n.content) && (
+            <p className="print-note">Use the Print briefing button to include the notes' text.</p>
+          )}
         </section>
       )}
 
@@ -368,6 +420,29 @@ export function BriefingSheet({ mission, draft, shots, shotsError, noteTitles }:
               ))}
             </tbody>
           </table>
+        </section>
+      )}
+
+      {withContent.length > 0 && (
+        <section className="print-section print-appendix">
+          <h2 className="print-h2">Appendix: linked notes</h2>
+          {withContent.map((n) => {
+            const html = docHtml(n.content);
+            return (
+              <article key={n.id} className="print-linked-note">
+                <h3 className="print-h3">{n.title}</h3>
+                <p className="print-note">
+                  Note{n.from ? ` from ${n.from}` : ""}
+                  {n.updatedAt ? `, last changed ${utcDateTime(n.updatedAt * 1000)}` : ""}
+                </p>
+                {hasText(html) ? (
+                  <div className="doc notes-doc" dangerouslySetInnerHTML={{ __html: html }} />
+                ) : (
+                  <p className="print-note">This note has no text.</p>
+                )}
+              </article>
+            );
+          })}
         </section>
       )}
     </div>

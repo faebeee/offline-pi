@@ -12,7 +12,10 @@ remembered per browser (`outpost-maps-missions`). The printed briefing gets map
 images from an offscreen MapLibre map (`features/missions/mapShots.ts`:
 the offline style in the light theme, waypoints as numbered dots, the
 route as a line, `preserveDrawingBuffer` and `toDataURL`), made when Print
-is pressed and reused while the waypoints don't change.
+is pressed and reused while the waypoints don't change. The linked notes
+are loaded with their content at the same moment (`loadLinkedNotes`,
+`GET /api/notes/:id` each) and printed in full in an appendix, rendered
+from their Tiptap JSON like the briefing.
 
 "Save to Files" (`features/missions/exportBriefing.ts`, loaded on demand)
 renders the same sheet (`BriefingSheet`) with `renderToStaticMarkup`

@@ -1,5 +1,5 @@
 import type { GeoPolygon, Poi, Region } from "@outpost/api-client";
-import { bearing as fmtBearing, toast } from "@outpost/ui/outpost.js";
+import { bearing as fmtBearing, coords, toast } from "@outpost/ui/outpost.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AttributionControl,
@@ -11,6 +11,7 @@ import {
 } from "../../app/maplibre";
 import type { MissionWaypoint } from "@outpost/api-client";
 import { MissionLayer } from "./missionLayer";
+import { parseCoords } from "./parseCoords";
 import { Icon } from "../../ui/outpost";
 import { allStyleUrl, polygonBounds, regionsKey as toRegionsKey, toBbox, unionBbox, type Bbox } from "./lib";
 
@@ -96,6 +97,13 @@ export function MapView({
   // One MapLibre Marker per POI id, diffed against `pois` below.
   const markers = useRef(new Map<string, Marker>());
   const own = useRef<Marker | null>(null);
+  // "Go to coordinates": the field, and the mark at the place it went to
+  const [gotoOpen, setGotoOpen] = useState(false);
+  const [gotoText, setGotoText] = useState("");
+  const [gotoError, setGotoError] = useState<string | null>(null);
+  const [target, setTarget] = useState<{ lat: number; lon: number; swapped: boolean; outside: boolean } | null>(null);
+  const targetMarker = useRef<Marker | null>(null);
+  const gotoInput = useRef<HTMLInputElement>(null);
   const watch = useRef<number | null>(null);
   const follow = useRef(false);
   // The map is created once, so its listeners read the latest props from here
@@ -219,11 +227,49 @@ export function MapView({
       watch.current = null;
       missionLayer.current?.remove();
       missionLayer.current = null;
+      targetMarker.current?.remove();
+      targetMarker.current = null;
       instance.remove();
       map.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Go to coordinates: fly there and mark the place (one mark at a time)
+  const goTo = () => {
+    const instance = map.current;
+    const r = parseCoords(gotoText);
+    if ("error" in r) {
+      setGotoError(r.error);
+      return;
+    }
+    setGotoError(null);
+    const outside = !regions.some((g) => r.lon >= g.bbox[0]! && r.lon <= g.bbox[2]! && r.lat >= g.bbox[1]! && r.lat <= g.bbox[3]!);
+    setTarget({ ...r, outside });
+    if (!instance) return;
+    instance.flyTo({ center: [r.lon, r.lat], zoom: Math.min(Math.max(instance.getZoom(), 15), instance.getMaxZoom()), duration: 1200 });
+    if (!targetMarker.current) {
+      const element = document.createElement("div");
+      element.className = "mk mk-target";
+      element.setAttribute("role", "img");
+      const shape = document.createElement("span");
+      shape.className = "mk-shape";
+      element.append(shape);
+      targetMarker.current = new Marker({ element, anchor: "center" }).setLngLat([r.lon, r.lat]).addTo(instance);
+    }
+    targetMarker.current.setLngLat([r.lon, r.lat]);
+    targetMarker.current.getElement().setAttribute("aria-label", `Coordinates ${coords(r.lat, r.lon)}`);
+  };
+  const clearTarget = () => {
+    targetMarker.current?.remove();
+    targetMarker.current = null;
+    setTarget(null);
+    setGotoText("");
+    setGotoError(null);
+  };
+  useEffect(() => {
+    if (gotoOpen) gotoInput.current?.focus();
+  }, [gotoOpen]);
 
   // The mission layer: waypoints of open missions, switched on and off
   useEffect(() => {
@@ -469,7 +515,79 @@ export function MapView({
         </span>
       )}
 
+      {gotoOpen && (
+        <form
+          className="map-goto"
+          role="search"
+          aria-label="Go to coordinates"
+          onSubmit={(e) => {
+            e.preventDefault();
+            goTo();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setGotoOpen(false);
+          }}
+        >
+          <div className="map-goto-row">
+            <input
+              ref={gotoInput}
+              className="input"
+              value={gotoText}
+              onChange={(e) => setGotoText(e.target.value)}
+              placeholder="46.7546, 7.6296"
+              aria-label="Coordinates: latitude and longitude"
+              aria-invalid={!!gotoError}
+              aria-describedby="map-goto-help"
+              autoComplete="off"
+              spellCheck={false}
+              inputMode="text"
+            />
+            <button type="submit" className="btn btn-primary">
+              Go
+            </button>
+            <button type="button" className="btn btn-icon" aria-label="Close" onClick={() => setGotoOpen(false)}>
+              <Icon name="close" />
+            </button>
+          </div>
+          {gotoError ? (
+            <p className="map-goto-msg is-error" id="map-goto-help" role="alert">
+              {gotoError}
+            </p>
+          ) : target ? (
+            <div className="map-goto-msg" id="map-goto-help" aria-live="polite">
+              <span className="data">{coords(target.lat, target.lon)}</span>
+              {target.swapped && <span className="fg2">Read as latitude {target.lat}, longitude {target.lon}.</span>}
+              {target.outside && <span className="fg2">Outside the downloaded maps: no detail there.</span>}
+              <span className="map-goto-actions">
+                <button type="button" className="btn btn-sm" onClick={() => handlers.current.onPoiCreate(target.lat, target.lon)}>
+                  <Icon name="plus" />
+                  Save as place
+                </button>
+                <button type="button" className="btn btn-sm btn-ghost" onClick={clearTarget}>
+                  Clear
+                </button>
+              </span>
+            </div>
+          ) : (
+            <p className="map-goto-msg fg2" id="map-goto-help">
+              Decimal (46.7546, 7.6296), with N/S/E/W, or degrees, minutes, seconds (46°45'16"N 7°37'46"E).
+            </p>
+          )}
+        </form>
+      )}
+
       <div className="map-ctrls">
+        <button
+          type="button"
+          className="btn btn-icon"
+          aria-label={gotoOpen ? "Close go to coordinates" : "Go to coordinates"}
+          title="Go to coordinates"
+          aria-pressed={gotoOpen}
+          aria-expanded={gotoOpen}
+          onClick={() => setGotoOpen(!gotoOpen)}
+        >
+          <Icon name="search" />
+        </button>
         <button
           type="button"
           className="btn btn-icon"

@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { rawUrl } from "../files/upload";
 import { titleOf, type Draft } from "./lib";
 import type { MapShots } from "./mapShots";
-import { BriefingSheet } from "./PrintBriefing";
+import { BriefingSheet, type LinkedNote } from "./PrintBriefing";
 
 /** The Files folder briefings are saved in. */
 export const BRIEFING_FOLDER = "Missions";
@@ -52,7 +52,7 @@ body { margin: 0; background: #e5e5e5; }
  * printout (map images embedded as data URLs, styles inline, no scripts),
  * so it opens and prints in any browser, without the Pi or the internet.
  */
-export function briefingHtml(sheet: { mission: Mission; draft: Draft; shots: MapShots | null; shotsError: string | null; noteTitles: (string | null)[] }): string {
+export function briefingHtml(sheet: { mission: Mission; draft: Draft; shots: MapShots | null; shotsError: string | null; notes: LinkedNote[] }): string {
   const body = renderToStaticMarkup(createElement(BriefingSheet, sheet));
   const title = `${titleOf(sheet.draft)} · mission briefing`;
   return `<!doctype html>

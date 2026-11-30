@@ -6,7 +6,7 @@ import { Briefing } from "./Briefing";
 import { Checklist, Comms, Risks, Team } from "./Lists";
 import { loadTab, saveTab, titleOf, UNTITLED } from "./lib";
 import { Overview } from "./Overview";
-import { PrintBriefing, useLinkedNoteTitles, usePrint } from "./PrintBriefing";
+import { PrintBriefing, usePrint } from "./PrintBriefing";
 import { useMapState } from "./Waypoints";
 import { Timetable } from "./Timetable";
 import { useMissionDraft, type SaveState } from "./useMissionDraft";
@@ -110,14 +110,13 @@ function MissionBody({
   const printInput = useRef({ map: mapState, draft });
   printInput.current = { map: mapState, draft };
   const print = usePrint(m.flush, () => printInput.current);
-  const noteTitles = useLinkedNoteTitles(draft);
   /** the same sheet as the printout, as one HTML file in Files */
   const saveToFiles = async (): Promise<string> => {
     await m.flush();
-    const { shots, shotsError } = await print.prepare();
+    const { shots, shotsError, notes } = await print.prepare();
     // loaded on demand: it brings react-dom/server along
     const { briefingHtml, saveBriefingToFiles } = await import("./exportBriefing");
-    const html = briefingHtml({ mission, draft: printInput.current.draft, shots, shotsError, noteTitles });
+    const html = briefingHtml({ mission, draft: printInput.current.draft, shots, shotsError, notes });
     return saveBriefingToFiles(html, titleOf(printInput.current.draft));
   };
   const titleInput = useRef<HTMLInputElement>(null);
@@ -232,7 +231,7 @@ function MissionBody({
         {tab === "risks" && <Risks m={m} />}
       </div>
 
-      {print.active && <PrintBriefing mission={mission} draft={draft} shots={print.shots} shotsError={print.shotsError} />}
+      {print.active && <PrintBriefing mission={mission} draft={draft} shots={print.shots} shotsError={print.shotsError} notes={print.notes} />}
     </article>
   );
 }

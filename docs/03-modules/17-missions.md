@@ -30,7 +30,13 @@ progress), so the area must be downloaded on the Maps screen; waypoints
 outside the downloaded maps are listed without an image. Up to 40
 close-ups per briefing.
 
-**Save to Files** puts the same briefing into [Files](11-files.md), in
+The notes linked in the briefing come along in full: an appendix at the
+end has every linked note with its text and formatting, each on a new
+page, as they are at the moment you press the button. A linked note that
+was deleted is listed as gone. Notes inside a linked note are not
+included; link them too if they belong to the mission.
+
+**Save to Files** puts the same briefing (appendix included) into [Files](11-files.md), in
 the folder `Missions`, as one page (`<title> briefing <date>.html`) with
 the map images inside. Anyone on the network can download it there and
 open or print it in any browser, also without the Pi or internet; send it

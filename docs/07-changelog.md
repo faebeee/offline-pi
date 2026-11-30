@@ -11,7 +11,21 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Added
+
+- Maps: **Go to coordinates** (the magnifier in the map controls). Type or
+  paste coordinates (decimal, with N/S/E/W, or degrees, minutes and
+  seconds) and the map flies there and marks the spot; save it as a place
+  from there.
+- Missions: the printed briefing and the briefing saved to Files include
+  the linked notes in full, in an appendix (each note on a new page), so
+  one printout has everything.
+
+### Fixed
+
+- Missions: a printed briefing no longer gets a black frame around the
+  pages when the browser prints background graphics in the dark theme,
+  and numbered and bulleted lists are no longer cut off at the left edge.
 
 ## 0.3.0 (2026-11-29)
 

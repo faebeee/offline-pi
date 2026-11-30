@@ -505,3 +505,49 @@
   color: var(--fg2);
   font-size: 9pt;
 }
+
+/* the printed briefing's appendix: the linked notes in full, each on a new page */
+.print-appendix {
+  break-before: page;
+}
+
+.print-linked-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.print-linked-note + .print-linked-note {
+  break-before: page;
+}
+
+@media screen {
+  .print-linked-note + .print-linked-note {
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--line2);
+  }
+}
+
+/* a linked note's title above its own headings */
+.print-linked-note > .print-h3 {
+  margin: 0;
+  font: 700 16pt/1.25 var(--font-display);
+  letter-spacing: 0.01em;
+}
+
+/* list markers inside the page on paper (briefing and notes) */
+.mission-print .doc ul,
+.mission-print .doc ol {
+  padding-left: 2em;
+}
+
+/* paper, not the dark theme's page colour, around the sheet (also with
+   "background graphics" on) */
+@media print {
+  html:has(> body.mission-printing),
+  body.mission-printing {
+    /* a dark color-scheme makes the browser paint its own dark page */
+    color-scheme: light !important;
+    background: none !important;
+  }
+}
