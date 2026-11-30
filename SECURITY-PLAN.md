@@ -1,0 +1,193 @@
+# Security and code quality plan
+
+Result of a read-only audit (2026-11-30) of core, sync, the feature domains,
+the containers, the scripts and CI. Work through it phase by phase, one
+commit per item where it makes sense, each with its changelog line under
+`## Unreleased` (`docs/07-changelog.md`). Tick an item off here when it is
+merged, and note anything learned on the way.
+
+Line numbers are from the audit and may have moved.
+
+## Already solid (keep it that way)
+
+- 256-bit session tokens stored as SHA-256, scrypt passwords, constant-time
+  comparisons (CLI token, setup code), the setup race re-checked after the
+  `await`, sessions ended on password change and account delete.
+- `rulePath()` normalisation, case-sensitive routing, `trust proxy` off.
+- `ValidationPipe` whitelists, 1 MB JSON limit.
+- Files: `..`, NUL and symlinks blocked; HTML/SVG served sandboxed or as
+  attachment.
+- Tiptap and Markdown output sanitised (http(s)/mailto links only), map
+  popups use `textContent`.
+- Assistant write tools only create proposals, run as the confirming user.
+- Sync: HMAC over method, URL, timestamp and nonce; `peers.json` mode 600.
+- Root host helpers check their input with strict patterns, refuse symlinks.
+
+## Phase 0: quick fixes
+
+- [ ] **Passthrough upgrade lets any method through.**
+  `apps/core/src/platform/passthrough/passthrough.ts` (`attachUpgrade`):
+  any request with an `Upgrade` header is piped raw to the container, so
+  `POST /svc/network/...` skips core's API and `assertControl`. Only allow
+  `GET` with `Upgrade: websocket`; send `websocket` upstream.
+- [ ] **Maps and Library without CSRF/admin checks.**
+  `apps/core/src/domains/maps/api/maps.controller.ts`,
+  `apps/core/src/domains/library/api/library.controller.ts` (`sync`,
+  `selection`). A user can `PUT /api/library/selection {"keys":[]}` (prunes
+  every ZIM) or delete every map region. `assertCsrf` on every mutation;
+  `assertControl` on region delete, `force` downloads, setup, library
+  selection and sync.
+- [ ] **Map imports follow redirects (SSRF).**
+  `apps/maps/backend/src/imports/import.service.ts` `fetch(url)`: a paired
+  peer answers the blob URL with a 302 to `127.0.0.1:<module port>`. Use
+  `redirect: 'error'` (check the knowledge/aria2 download too).
+- [ ] **Hotspot ships with a known password.**
+  `host/hotspot-pi/hotspot-fallback.env.example` (`hotspotpassword`),
+  `install-hotspot-fallback.sh`. Generate a random key at install, refuse the
+  template value and anything under 8 characters (WPA2 minimum).
+- [ ] **Remote HLC far in the future freezes records.**
+  `apps/core/src/platform/instance/hlc.ts` accepts any 13-digit time;
+  board/notes/missions stores and `apps/maps/backend/src/pois/pois.service.ts`
+  keep the remote HLC. Refuse remote records whose HLC is more than one day
+  ahead of the wall clock.
+- [ ] **Sync paging loops trust `more`.**
+  `apps/core/src/domains/sync/application/run.service.ts` (8 loops): a peer
+  answering `more: true` forever keeps the run busy and Cancel does nothing.
+  Require `next > since`, cap pages, check `cancelled` in every loop.
+
+## Phase 1: ownership (authorization)
+
+Write one rule into AGENTS.md: only the creator or an admin may edit,
+delete, move or share an item. Then apply it:
+
+- [ ] **Notes** `apps/core/src/domains/notes/infrastructure/notes.store.ts`:
+  - moving (`parentId`) someone else's note, then deleting your own parent,
+    deletes theirs (`remove()` checks only the root of the subtree);
+  - anyone can set `sync: true` on someone else's private note (shares it
+    with peers).
+  Re-parent and `sync` only for the owner or an admin; delete only if the
+  caller owns every note in the subtree (or is admin).
+- [ ] **Missions** `missions.store.ts`: same `sync` rule.
+- [ ] **Board** `board.store.ts` `update()`, `board.controller.ts`: anyone
+  edits any post and sets a free-text `author`. Add `createdBy` from the
+  session, edits by the creator or an admin, `author` from the account.
+- [ ] **Files** `files.controller.ts` `PUT raw/...?overwrite=true` needs
+  only CSRF, but works as a delete (delete is admin-only). Admin only, or
+  the uploader only.
+
+## Phase 2: safe by default (structural)
+
+- [ ] **Global guard**: CSRF on every non-GET unless `@Public()`, an
+  `@AdminOnly()` decorator, instead of a manual `assertCsrf`/`assertControl`
+  in every method. One source for the login rules now copied three times
+  (`authMiddleware`, the `attachUpgrade` callback, `AuthIoAdapter`).
+- [ ] **CSP**: a strict policy for the SPA (`default-src 'self'`, no inline
+  script); `Content-Security-Policy: sandbox allow-scripts allow-popups
+  allow-forms` on `/svc/*` so kiwix pages (a crafted ZIM, possibly pushed by
+  a peer) don't run on core's origin with the admin's cookie
+  (`apps/web/src/features/library/Reader.tsx` reads `contentWindow.location`;
+  needs another way).
+- [ ] **Passthrough headers**: strip upstream `Set-Cookie`, replace (not
+  append) `X-Forwarded-For`.
+- [ ] **Socket.IO `/` namespace** gets no auth (`auth-io.adapter.ts`); add
+  `server.use(...)` on the main namespace.
+- [ ] `securityHeaders` matches the raw `req.path`, use `rulePath()`.
+- [ ] `GET /api/modules` `controlError` and `/api/docs` only for admins.
+- [ ] **Tests** for `auth.middleware` (`rulePath`, `adminOnlyPath`,
+  `isPeerPath`), passthrough, `AuthService.resolve`, `SessionsStore`, the
+  login brake.
+
+## Phase 3: limit the damage if core is compromised
+
+Core runs as the host user (rootless root), mounts host `/` at `/hostfs`
+(ro), `pid: host`, `keep-groups`, and reaches `podman.socket`. A core RCE
+can read `~/.ssh` and start a container mounting `$HOME`; with Raspberry Pi
+OS's NOPASSWD sudo that is root. (Check `/etc/sudoers.d/010_pi-nopasswd` on
+the Pi.)
+
+- [ ] Bind only what core reads (`/sys`, `/etc/os-release`, `/etc/hostname`,
+  `/etc/fstab`, podman's state DB and socket dir, the `*_DIR`s) instead of
+  `/`.
+- [ ] A socket proxy that only allows start, stop, logs, inspect and exec on
+  `outpost-*` containers.
+- [ ] `cap_drop: [ALL]`, `security_opt: [no-new-privileges]`, `read_only:
+  true` (+ tmpfs), non-root user where possible, for core and the modules.
+- [ ] Modules on 127.0.0.1 accept any local process (incl. DNS rebinding
+  from a browser on the Pi): shared secret header from core plus a `Host`
+  allow-list.
+- [ ] Docs: recommend removing NOPASSWD sudo.
+
+## Phase 4: resource limits and durability
+
+- [ ] **Files uploads** (`shared-folder.ts`): count free space while
+  streaming (chunked uploads skip the check), reserve bytes of uploads in
+  flight, limit concurrent uploads per user.
+- [ ] **Notes/missions**: a total byte budget per store (5000 x 200 KB of
+  notes breaks `JSON.stringify`).
+- [ ] **Sync limits**: byte-limited reader for peer answers
+  (`peer.client.ts`), caps on items per page, tombstones and POIs, clamp
+  `deletedAt` to now, `REPEAT_MS` for peer `pull-request`
+  (`auto-sync.service.ts`), upper bound on blob link `exp`
+  (`peer-guard.service.ts`).
+- [ ] **`JsonFile`** (`platform/storage/json-file.ts`): fsync file and
+  directory around the rename, unique tmp name; fail loudly instead of
+  falling back when `users.json` exists but can't be parsed (else a power
+  cut reopens first-run setup).
+
+## Phase 5: supply chain and CI
+
+- [ ] Signed release tags, `git verify-tag` in `update.sh` against a pinned
+  key.
+- [ ] Images signed (cosign) and pulled by digest (CI writes the digests at
+  the tag).
+- [ ] `get.sh` served from the release tag with a checksum.
+- [ ] `images.yml`: actions pinned by SHA, `packages: write` only on the jobs
+  that push, base images and build downloads pinned (vcgencmd from
+  `raspberrypi/utils` master, pmtiles without checksum).
+- [ ] A CI workflow: `npm run typecheck`, `npm test` (core), `shellcheck`,
+  `/bin/bash -n` on every script.
+- [ ] `producer | grep -q` under pipefail: `lib/update.sh:103`,
+  `host/hotspot-pi/hotspot-fallback.sh`, `uninstall-hotspot-fallback.sh`.
+- [ ] `load_env` sources unquoted `.env` values (`lib/common.sh`): read with
+  `get_env` or quote on write.
+- [ ] `uninstall.sh`: refuse mount roots (`findmnt`), shallow paths, `/media/*`
+  roots; ideally require a marker file written by outpost.
+- [ ] Root `hotspot-fallback.sh` sources `/etc/hotspot-fallback.env`; parse
+  keys instead.
+
+## Later
+
+- [ ] Optional TLS (self-signed at install); today passwords and cookies
+  cross the hotspot in clear text. At least document it.
+- [ ] Login brake per user name plus a global ceiling (per IP only today;
+  on macOS every client shares one IP).
+- [ ] Pairing: longer code or a PAKE (the ~40-bit code can be cracked
+  offline by someone on the path); re-pairing an existing id resets its
+  profile; per-IP pairing brake, wrong proofs don't close the code.
+- [ ] Sync: reject remote `origin === this instance` for records not ours;
+  ignore remote `parentId` pointing at a private note, break cycles; nonce
+  cache survives restarts; unsigned bundles claiming a paired id refused.
+- [ ] USB drives mounted `nosuid,nodev` (`host/usb-storage/usb-storage.sh`).
+- [ ] Wi-Fi passwords to `nmcli` without the command line.
+- [ ] Root guards: refuse a symlinked or foreign-owned `DATA_DIR`
+  (`host/network-guard/*.sh`).
+- [ ] Maps tiles: validate `region` with `NAME_PATTERN`
+  (`apps/maps/backend/src/regions/tiles.controller.ts`).
+- [ ] `CreateDownloadRequest.placeId`/`name` `MaxLength`.
+
+## Code quality alongside
+
+- [ ] **Bug**: `peer.client.ts` `AbortSignal.timeout(60_000)` covers the
+  whole body, so any Files transfer over 60 s is aborted. Idle timeout
+  instead.
+- [ ] `run.service.ts` (850 lines): one generic `pullRecords()` for the six
+  paging loops; split plan, execute, export.
+- [ ] One `applyRemote` merge loop in `platform/sync/record-merge.ts`
+  (board, notes, missions, POIs validate differently today).
+- [ ] `equalHex` (`pairing.service.ts`) duplicates `safeEqualHex`
+  (`peer-auth.ts`); `canonical()`'s body hash is documented but unused.
+- [ ] `safeJoin`/name validation in one place for maps paths
+  (`tiles.controller`, `archive.service`).
+- [ ] `Content-Disposition` in `files.controller.ts`: RFC 5987 encoding plus
+  an ASCII `filename=` fallback.
+- [ ] `NotesStore.subtree()`/`depth()` are O(n²).
