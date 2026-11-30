@@ -11,6 +11,17 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.5.0 (2026-11-30)
+
+A security release: who may change and delete what is now enforced by
+outpost itself, and the web app, the library and sync are hardened
+against other web pages, crafted books and misbehaving peers. Some
+actions are now for admins or for whoever created the item (see Changed).
+Action needed only if you use the hotspot fallback: set your own hotspot
+password.
+
 ### Changed
 
 - Only an admin can delete a map region, replace one, or remove books from
