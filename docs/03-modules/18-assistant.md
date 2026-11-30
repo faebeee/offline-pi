@@ -39,10 +39,13 @@ Ollama's own command on the Pi:
 
 | Model | Size | |
 |---|---|---|
-| `qwen2.5:1.5b` | 1 GB | Quick, many languages (German and French too) |
-| `llama3.2:1b` | 1.3 GB | Quick |
-| `gemma3:1b` | 0.8 GB | Quick |
-| `llama3.2:3b` | 2 GB | Better answers, slower |
+| `qwen2.5:3b` | 1.9 GB | Recommended: uses the tools reliably (see below), many languages |
+| `llama3.2:3b` | 2 GB | Uses the tools too |
+| `qwen2.5:1.5b` | 1 GB | Quicker, uses the tools less reliably |
+| `gemma3:1b` | 0.8 GB | Quick, explains only (no tools) |
+
+The model list on the screen says which models **use tools**. Code models
+(`qwen2.5-coder` and the like) and very small models use them poorly.
 
 Any model from the [Ollama library](https://ollama.com/library) works, if
 the Pi has the memory for it. On a Raspberry Pi 5 with 8 GB, models up to
@@ -72,6 +75,31 @@ with a model. With every question, outpost tells it:
 Links in answers to screens, like [Maps](02-maps.md), open them in the app.
 The model is not trained on any of this: it gets it fresh with each
 question, so it follows the outpost as it changes and works with any model.
+
+## Looking things up and making changes
+
+With a model that uses tools, the Assistant can look into the outpost's
+data and suggest changes to it, as the person asking (it can never do more
+than you could yourself on the screens):
+
+| It can look into | It can suggest |
+|---|---|
+| Notes: find them and read them | Writing a note |
+| The board: notices, needs, offers, check-ins | Posting on the board |
+| Supplies: items, where they are, what expires, how long the water lasts | Adding an item; taking from or adding to an item's quantity |
+| Missions: the list, and one in full (waypoints, timetable, team, checklist) | Starting a mission; adding checklist items and timetable steps to one |
+
+For example: *What do my notes say about the water filter?*, *How long
+does our water last?*, *What is needed on the board?*, *Add 4 candles to
+the supplies, they are in the hallway cupboard*, *Plan a supply run to Thun
+on Saturday at 8:00*.
+
+While it looks something up, the answer shows what it does ("Searching
+notes for 'water filter' · 1 note found"). **Nothing changes without you:**
+a change appears as a card with exactly what would happen; **Confirm** does
+it (and links to where you see it), **Cancel** drops it. A suggestion not
+confirmed while the page is open expires. The Assistant never deletes
+anything and does no admin actions.
 
 ### Instructions for this outpost
 
@@ -105,9 +133,11 @@ Pi with `sudo systemctl start ollama`.
 - **It can be wrong.** A small model makes mistakes and has no internet to
   check anything. For first aid and other important things, look it up in
   the [Library](03-library.md) or ask someone who knows.
-- It doesn't read your notes, files or the content of missions; it knows
-  the screens, the manual, the short situation summary and the admins'
-  instructions.
+- With a model that uses tools it reads notes, the board, supplies and
+  missions when a question needs them; it doesn't read Files, the map or
+  the Library's books.
+- Small models still make mistakes when they use the tools: a count that is
+  off, a time left out of a suggestion. Check the card before you confirm.
 - Questions in other languages than English find the manual less well (the
   manual is in English); it still knows the screens and answers in your
   language.

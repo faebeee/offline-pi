@@ -23,7 +23,11 @@ under **Unreleased**.
   can open, the fitting sections of the manual (shown under the answer),
   the current missions, supplies warnings and board, and what admins wrote
   under **Instructions**; it points you to the right screen with a link
-  and steps. See [Assistant](03-modules/18-assistant.md).
+  and steps. With a model that uses tools (e.g. `qwen2.5:3b`) it also
+  looks into notes, the board, supplies and missions to answer, and
+  suggests changes (a board post, a supply item, a note, a mission and its
+  checklist and timetable) that only happen when you press **Confirm**. See
+  [Assistant](03-modules/18-assistant.md).
 
 - Maps: **Go to coordinates** (the magnifier in the map controls). Type or
   paste coordinates (decimal, with N/S/E/W, or degrees, minutes and

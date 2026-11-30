@@ -8859,6 +8859,10 @@
       "AssistantModel": {
         "type": "object",
         "properties": {
+          "tools": {
+            "type": "boolean",
+            "description": "it can use tools: read and (after confirming) add to notes, the board, supplies and missions"
+          },
           "name": {
             "type": "string",
             "description": "what to ask for, e.g. \"qwen2.5:1.5b\""
@@ -8889,6 +8893,7 @@
           }
         },
         "required": [
+          "tools",
           "name",
           "size",
           "family",
@@ -8922,6 +8927,27 @@
         ]
       },
       "MissionsChanged": {
+        "type": "object",
+        "properties": {
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "deleted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "changed",
+          "deleted"
+        ]
+      },
+      "NotesChanged": {
         "type": "object",
         "properties": {
           "changed": {
@@ -9092,6 +9118,94 @@
           "message"
         ]
       },
+      "AssistantTool": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "e.g. \"search_notes\""
+          },
+          "label": {
+            "type": "string",
+            "description": "e.g. 'Searching notes for \"water\"'"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "done",
+              "running",
+              "failed"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "nullable": true,
+            "description": "e.g. \"3 notes found\", or why it failed"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "label",
+          "state",
+          "summary"
+        ]
+      },
+      "AssistantProposal": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "proposalId": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "description": "e.g. \"Add to supplies: Water filter, 2 pcs\""
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "proposalId",
+          "label",
+          "details"
+        ]
+      },
+      "AssistantExecuted": {
+        "type": "object",
+        "properties": {
+          "proposalId": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "nullable": true,
+            "description": "where to see it, e.g. /supplies"
+          }
+        },
+        "required": [
+          "proposalId",
+          "ok",
+          "message",
+          "path"
+        ]
+      },
       "SystemInit": {
         "type": "object",
         "properties": {
@@ -9167,27 +9281,6 @@
         "required": [
           "source",
           "message"
-        ]
-      },
-      "NotesChanged": {
-        "type": "object",
-        "properties": {
-          "changed": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "deleted": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "changed",
-          "deleted"
         ]
       }
     }

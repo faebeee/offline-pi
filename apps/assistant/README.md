@@ -53,6 +53,45 @@ messages), so all of it fits `ASSISTANT_CONTEXT` (default 8192 tokens,
 sent as `num_ctx`); Ollama would otherwise cut the start, the system
 prompt. Tests: `context.service.spec.ts` (against the real `docs/`).
 
+## Tools (ToolRegistry)
+
+With a model that has the `tools` capability (`/api/show`, cached;
+`AssistantModel.tools`), `application/tools.ts` offers 12 tools in
+Ollama's `tools` format, all running as the asking account through the
+same stores and DTO validation as the API:
+
+- read (run at once): `search_notes`, `read_note`, `board_posts`,
+  `supplies`, `list_missions`, `read_mission`;
+- write (proposals): `add_board_post`, `add_supply_item`,
+  `change_supply_quantity`, `create_note`, `create_mission`,
+  `add_mission_items`. Nothing deletes, no admin action.
+
+`ChatService.run` loops (at most 4 rounds with tools): read results go back
+to the model as `tool` messages (JSON, 3500 characters at most) and to the
+browser as `tool` events; a write tool's `plan()` checks the values and
+describes the change, the gateway keeps it per socket and account (30
+minutes) and sends `proposal`; the answer ends there. `confirm` (the
+proposal id, one use) runs exactly that plan as that account and answers
+`executed` (message and a link); `reject` drops it. The browser can't
+change what runs.
+
+Small models need help, all tested with `qwen2.5:3b`:
+- tool calls written as text (`{"name": …, "arguments": …}`, fences,
+  `<tool_call>`) are parsed (`textToolCalls`); such text is held back while
+  it streams, so it never shows;
+- an answer that is bare JSON is asked again in words, once;
+- a repeated identical call isn't run again; only repeats: a last round
+  without tools;
+- `read_note`/`read_mission` take an id, a title, any words, or without
+  any, the entry closest to the question;
+- arguments sent as their schema (`{type, description}`) are read as the
+  value; errors and the guide never name tools (models parrot them).
+
+The browser tells the model in later turns what became of its suggestions
+(done, cancelled, failed), so it doesn't repeat or deny them.
+`think: false` is sent, so thinking models answer without long hidden
+reasoning. Tests: `tools.spec.ts`.
+
 ## How the chat works
 
 - `GET /api/assistant/models` (Ollama `/api/tags`), `GET /api/assistant/status`
@@ -61,8 +100,8 @@ prompt. Tests: `context.service.spec.ts` (against the real `docs/`).
   (`{ id, model, messages }`); core checks it (`ChatService.check`: the
   model must be in Ollama, at most 40 messages and 12,000 characters, the
   last one a question), puts the system prompt in front (see above) and streams Ollama's `/api/chat` NDJSON back as
-  `state` (waiting, loading, answering), `chunk`, `done` (tokens, speed) or
-  `failed`. `stop` aborts it; closing the tab too. One answer per tab.
+  `state` (waiting, loading, answering), `tool`, `proposal`, `chunk`,
+  `done` (tokens, speed) or `failed`; and `executed` after `confirm`. `stop` aborts it; closing the tab too. One answer per tab.
 - The conversation lives in the browser (localStorage), not on the Pi.
 - Answers are rendered as Markdown without raw HTML.
 

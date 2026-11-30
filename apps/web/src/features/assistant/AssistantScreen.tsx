@@ -18,7 +18,7 @@ import { useMe } from "../../app/auth";
 import { Banner, Icon, Illustration } from "../../ui/outpost";
 import { ModuleGate } from "../modules/ModuleGate";
 import { isRunning, useModule } from "../modules/useModules";
-import { useChat, type ChatMessage, type Pending } from "./useChat";
+import { useChat, type ChatMessage, type Pending, type Proposal } from "./useChat";
 import "./assistant.css";
 
 const MODEL_KEY = "outpost-assistant-model";
@@ -124,6 +124,11 @@ function Assistant() {
           </button>
         )}
       </div>
+      {chosen && list.find((m) => m.name === chosen)?.tools === false && (
+        <p className="label assistant-hint">
+          This model can't use tools: it explains, but can't look into or add to notes, the board, supplies and missions.
+        </p>
+      )}
       {editing && <InstructionsDialog onClose={() => setEditing(false)} />}
 
       <div className="assistant-log" aria-live="polite" aria-busy={!!chat.pending}>
@@ -145,7 +150,7 @@ function Assistant() {
           </div>
         )}
         {chat.messages.map((m, i) => (
-          <Message key={i} m={m} pending={i === chat.messages.length - 1 ? chat.pending : null} />
+          <Message key={i} m={m} pending={i === chat.messages.length - 1 ? chat.pending : null} onDecide={chat.decide} />
         ))}
         <div ref={end} />
       </div>
@@ -186,7 +191,7 @@ function Assistant() {
 }
 
 function modelLabel(m: AssistantModel): string {
-  return [m.name, m.parameterSize, bytes(m.size)].filter(Boolean).join(" · ");
+  return [m.name, m.parameterSize, bytes(m.size), m.tools ? "uses tools" : null].filter(Boolean).join(" · ");
 }
 
 const EXAMPLES = ["How do I save a place on the map?", "How do I plan a supply run?", "What should be in our emergency stock?"];
@@ -219,7 +224,7 @@ const MD: Components = {
   ),
 };
 
-function Message({ m, pending }: { m: ChatMessage; pending: Pending | null }) {
+function Message({ m, pending, onDecide }: { m: ChatMessage; pending: Pending | null; onDecide: (proposalId: string, yes: boolean) => void }) {
   if (m.role === "user") {
     return (
       <div className="assistant-msg is-user">
@@ -232,6 +237,17 @@ function Message({ m, pending }: { m: ChatMessage; pending: Pending | null }) {
   return (
     <div className="assistant-msg is-answer">
       <span className="label">{m.model ?? "Assistant"}</span>
+      {m.tools && m.tools.length > 0 && (
+        <ul className="assistant-tools">
+          {m.tools.map((t, i) => (
+            <li key={i} className={`assistant-tool is-${t.state}`}>
+              <Icon name={t.state === "failed" ? "caution" : t.state === "done" ? "ok" : "search"} />
+              <span>{t.label}</span>
+              {t.summary && <span className="fg2">· {t.summary}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
       {m.content ? (
         <div className="doc assistant-answer">
           {/* Markdown without raw HTML (react-markdown's default) */}
@@ -240,6 +256,9 @@ function Message({ m, pending }: { m: ChatMessage; pending: Pending | null }) {
           </ReactMarkdown>
         </div>
       ) : null}
+      {m.proposals?.map((p) => (
+        <ProposalCard key={p.proposalId} p={p} onDecide={onDecide} />
+      ))}
       {working && (
         <p className="assistant-state label">
           <span className="led led-cau" aria-hidden="true" />
@@ -366,5 +385,51 @@ function InstructionsDialog({ onClose }: { onClose: () => void }) {
         </Banner>
       )}
     </Dialog>
+  );
+}
+
+/** A change the Assistant suggests: shown exactly as it would run; nothing happens without Confirm. */
+function ProposalCard({ p, onDecide }: { p: Proposal; onDecide: (proposalId: string, yes: boolean) => void }) {
+  return (
+    <div className={`assistant-proposal is-${p.state}`} role="group" aria-label="Suggested change">
+      <div className="assistant-proposal-head">
+        <Icon name={p.state === "done" ? "ok" : p.state === "failed" ? "caution" : "edit"} />
+        <strong>{p.label}</strong>
+      </div>
+      {p.details.length > 0 && (
+        <ul className="assistant-proposal-details body-sm">
+          {p.details.map((d, i) => (
+            <li key={i}>{d}</li>
+          ))}
+        </ul>
+      )}
+      {p.state === "pending" && (
+        <div className="assistant-proposal-actions">
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => onDecide(p.proposalId, true)}>
+            <Icon name="ok" />
+            Confirm
+          </button>
+          <button type="button" className="btn btn-sm" onClick={() => onDecide(p.proposalId, false)}>
+            Cancel
+          </button>
+        </div>
+      )}
+      {p.state === "running" && <p className="label">Doing it</p>}
+      {p.state === "cancelled" && <p className="label">Cancelled: nothing changed.</p>}
+      {p.state === "expired" && <p className="label">Not confirmed in time: nothing changed. Ask again.</p>}
+      {(p.state === "done" || p.state === "failed") && (
+        <p className={`body-sm${p.state === "failed" ? " is-error" : ""}`}>
+          {p.message}
+          {p.path && (
+            <>
+              {" "}
+              <Link to={p.path.split("?")[0] as "/"} search={Object.fromEntries(new URLSearchParams(p.path.split("?")[1] ?? "")) as never}>
+                Open
+              </Link>
+            </>
+          )}
+        </p>
+      )}
+    </div>
   );
 }

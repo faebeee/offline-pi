@@ -7,6 +7,8 @@ import { IsString, MaxLength } from 'class-validator';
 
 /** A model that is on the Pi (only those are listed). */
 export class AssistantModel {
+  /** it can use tools: read and (after confirming) add to notes, the board, supplies and missions */
+  tools!: boolean;
   /** what to ask for, e.g. "qwen2.5:1.5b" */
   name!: string;
   /** bytes on disk */
@@ -88,6 +90,36 @@ export class AssistantDone {
   /** seconds for the whole answer, loading included */
   seconds!: number | null;
   tokensPerSecond!: number | null;
+}
+
+/** A tool the Assistant used to answer (reading notes, the board, supplies, missions). */
+export class AssistantTool {
+  id!: string;
+  /** e.g. "search_notes" */
+  name!: string;
+  /** e.g. 'Searching notes for "water"' */
+  label!: string;
+  state!: 'running' | 'done' | 'failed';
+  /** e.g. "3 notes found", or why it failed */
+  summary!: string | null;
+}
+
+/** A change the Assistant proposes; nothing happens until the person confirms. */
+export class AssistantProposal {
+  id!: string;
+  proposalId!: string;
+  /** e.g. "Add to supplies: Water filter, 2 pcs" */
+  label!: string;
+  details!: string[];
+}
+
+/** The outcome of a confirmed proposal. */
+export class AssistantExecuted {
+  proposalId!: string;
+  ok!: boolean;
+  message!: string;
+  /** where to see it, e.g. /supplies */
+  path!: string | null;
 }
 
 export class AssistantFailed {

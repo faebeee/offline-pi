@@ -162,7 +162,10 @@ requests), `PUT files/raw/<path>` uploads the request body as
 The Assistant, through the host's Ollama (`ASSISTANT_OLLAMA_URL`; `404`
 while it is not set up, `503` when Ollama doesn't answer); every account. The chat streams over
 Socket.IO `/assistant`: send `chat` (`{id, model, messages}`), receive
-`state`, `chunk`, `done` or `failed`; send `stop` (the id) to end an answer.
+`state`, `tool` (a lookup it made), `proposal` (a change it suggests),
+`chunk`, `done` or `failed`; send `stop` (the id) to end an answer,
+`confirm` or `reject` (a proposal id) to decide on a suggestion (`executed`
+answers a confirm). Suggestions run as the account that asked.
 
 | Method | Path | What it does |
 |---|---|---|

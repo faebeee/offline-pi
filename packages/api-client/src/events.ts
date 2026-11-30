@@ -7,7 +7,7 @@
  * the payload classes, run `npm run api:gen`, then add them here.
  */
 import { io, type Socket } from "socket.io-client";
-import type { AssistantChatRequest, AssistantChunk, AssistantDone, AssistantFailed, AssistantState, Job, LogBatch, LogFollowError, MissionsChanged, NotesChanged, RunState, Snapshot, SystemInit, UpdateStatus } from "./generated/model";
+import type { AssistantChatRequest, AssistantChunk, AssistantDone, AssistantExecuted, AssistantFailed, AssistantProposal, AssistantState, AssistantTool, Job, LogBatch, LogFollowError, MissionsChanged, NotesChanged, RunState, Snapshot, SystemInit, UpdateStatus } from "./generated/model";
 
 export interface ServerEvents {
   "/assistant": {
@@ -17,6 +17,12 @@ export interface ServerEvents {
     chunk: (data: AssistantChunk) => void;
     done: (data: AssistantDone) => void;
     failed: (data: AssistantFailed) => void;
+    /** a tool it uses to answer (reading notes, the board, supplies, missions) */
+    tool: (data: AssistantTool) => void;
+    /** a change it suggests; nothing happens until confirmed */
+    proposal: (data: AssistantProposal) => void;
+    /** the outcome of a confirmed proposal */
+    executed: (data: AssistantExecuted) => void;
   };
   "/system": {
     init: (data: SystemInit) => void;
@@ -55,6 +61,10 @@ export interface ClientEvents {
     chat: (data: AssistantChatRequest) => void;
     /** stop the answer with this id */
     stop: (id: string) => void;
+    /** run a proposal (its id), as this account */
+    confirm: (proposalId: string) => void;
+    /** drop a proposal */
+    reject: (proposalId: string) => void;
   };
   "/system": Record<string, never>;
   "/maps": {

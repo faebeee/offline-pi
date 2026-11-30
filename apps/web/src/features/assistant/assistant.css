@@ -106,3 +106,74 @@
   justify-content: center;
   gap: var(--space-2);
 }
+
+/* tools it used, and changes it suggests */
+.assistant-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--fg2);
+  font-size: 13px;
+}
+
+.assistant-tool {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.assistant-tool.is-failed {
+  color: var(--crit);
+}
+
+.assistant-proposal {
+  display: flex;
+  max-width: 60ch;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--acc);
+  background: var(--s2);
+}
+
+.assistant-proposal.is-done {
+  border-color: var(--ok);
+}
+
+.assistant-proposal.is-failed {
+  border-color: var(--crit);
+}
+
+.assistant-proposal.is-cancelled,
+.assistant-proposal.is-expired {
+  border-color: var(--line2);
+  opacity: 0.75;
+}
+
+.assistant-proposal-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.assistant-proposal-details {
+  margin: 0;
+  padding-left: 1.4em;
+  color: var(--fg2);
+}
+
+.assistant-proposal-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.assistant-proposal .is-error {
+  color: var(--crit);
+}
+
+.assistant-hint {
+  margin: 0;
+}

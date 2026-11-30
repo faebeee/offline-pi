@@ -2,9 +2,24 @@ import type { AssistantDone } from "@outpost/api-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSocket, useSocketEvent } from "../../app/realtime";
 
+/** A tool the Assistant used for an answer. */
+export type ToolUse = { name: string; label: string; state: "running" | "done" | "failed"; summary: string | null };
+
+/** A change it suggested: waiting for the person, then its outcome. */
+export type Proposal = {
+  proposalId: string;
+  label: string;
+  details: string[];
+  state: "pending" | "running" | "done" | "failed" | "cancelled" | "expired";
+  message?: string;
+  path?: string | null;
+};
+
 export type ChatMessage = {
   role: "user" | "assistant";
   content: string;
+  tools?: ToolUse[];
+  proposals?: Proposal[];
   /** the model that wrote an answer */
   model?: string;
   /** after the answer: tokens, speed, or why it stopped */
@@ -19,7 +34,11 @@ const STORE = "outpost-assistant-chat";
 function load(): ChatMessage[] {
   try {
     const raw = JSON.parse(localStorage.getItem(STORE) ?? "[]") as unknown;
-    return Array.isArray(raw) ? (raw as ChatMessage[]).filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string") : [];
+    if (!Array.isArray(raw)) return [];
+    return (raw as ChatMessage[])
+      .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+      // suggestions live on the Pi only while this page is open
+      .map((m) => (m.proposals ? { ...m, proposals: m.proposals.map((p) => (p.state === "pending" || p.state === "running" ? { ...p, state: "expired" as const } : p)) } : m));
   } catch {
     return [];
   }
@@ -56,6 +75,38 @@ export function useChat() {
   useSocketEvent("/assistant", "state", (e) => {
     if (mine(e.id)) setPending({ id: e.id, state: e.state });
   });
+  /** changes the answer of the running question */
+  const patchLast = (fn: (m: ChatMessage) => ChatMessage) =>
+    setMessages((all) => {
+      const last = all[all.length - 1];
+      return last?.role === "assistant" ? [...all.slice(0, -1), fn(last)] : all;
+    });
+
+  useSocketEvent("/assistant", "tool", (e) => {
+    if (!mine(e.id)) return;
+    patchLast((m) => {
+      const tools = [...(m.tools ?? [])];
+      const at = tools.findIndex((t) => t.label === e.label && t.state === "running");
+      const t: ToolUse = { name: e.name, label: e.label, state: e.state, summary: e.summary };
+      if (at >= 0) tools[at] = t;
+      else tools.push(t);
+      return { ...m, tools };
+    });
+  });
+  useSocketEvent("/assistant", "proposal", (e) => {
+    if (!mine(e.id)) return;
+    patchLast((m) => ({ ...m, proposals: [...(m.proposals ?? []), { proposalId: e.proposalId, label: e.label, details: e.details, state: "pending" }] }));
+  });
+  useSocketEvent("/assistant", "executed", (e) => {
+    setMessages((all) =>
+      all.map((m) =>
+        m.proposals?.some((p) => p.proposalId === e.proposalId)
+          ? { ...m, proposals: m.proposals.map((p) => (p.proposalId === e.proposalId ? { ...p, state: e.ok ? "done" : "failed", message: e.message, path: e.path } : p)) }
+          : m,
+      ),
+    );
+  });
+
   useSocketEvent("/assistant", "chunk", (e) => {
     if (!mine(e.id)) return;
     setMessages((all) => {
@@ -104,11 +155,29 @@ export function useChat() {
       socket.emit("chat", {
         id,
         model,
-        // only what the model needs: finished questions and answers
-        messages: history.filter((m) => !m.error && m.content.trim()).map((m) => ({ role: m.role, content: m.content })),
+        // only what the model needs: finished questions and answers, and
+        // what became of its suggestions (so it doesn't repeat or deny them)
+        messages: history
+          .filter((m) => !m.error && (m.content.trim() || m.proposals?.length))
+          .map((m) => ({ role: m.role, content: withOutcomes(m) })),
       });
     },
     [socket, messages],
+  );
+
+  const decide = useCallback(
+    (proposalId: string, yes: boolean) => {
+      if (!socket) return;
+      setMessages((all) =>
+        all.map((m) =>
+          m.proposals?.some((p) => p.proposalId === proposalId)
+            ? { ...m, proposals: m.proposals.map((p) => (p.proposalId === proposalId ? { ...p, state: yes ? "running" : "cancelled" } : p)) }
+            : m,
+        ),
+      );
+      socket.emit(yes ? "confirm" : "reject", proposalId);
+    },
+    [socket],
   );
 
   const stop = useCallback(() => {
@@ -119,5 +188,16 @@ export function useChat() {
     if (!pendingRef.current) setMessages([]);
   }, []);
 
-  return { messages, pending, connected, ask, stop, clear };
+  return { messages, pending, connected, ask, stop, clear, decide };
+}
+
+/** An answer as the model should remember it: its text and what became of its suggestions. */
+function withOutcomes(m: ChatMessage): string {
+  const notes = (m.proposals ?? []).map((p) => {
+    if (p.state === "done") return `(Done after the person confirmed: ${p.label}.)`;
+    if (p.state === "cancelled") return `(The person did not want: ${p.label}.)`;
+    if (p.state === "failed") return `(Failed: ${p.label}. ${p.message ?? ""})`;
+    return `(Not confirmed: ${p.label}.)`;
+  });
+  return [m.content.trim(), ...notes].filter(Boolean).join("\n");
 }

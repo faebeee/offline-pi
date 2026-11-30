@@ -9,6 +9,15 @@ import { SuppliesStore } from '../../supplies/infrastructure/supplies.store';
 import type { AssistantSource } from '../domain/assistant.dto';
 import { InstructionsStore } from '../infrastructure/instructions.store';
 
+/** How to use the tools (only when the model can). */
+const TOOLS_GUIDE = [
+  'You have tools for the notes, the notice board, the supplies and the missions of this outpost:',
+  '- To answer questions about what is in them, use the read tools (search_notes, read_note, board_posts, supplies, list_missions, read_mission) and answer from their results; never guess their content.',
+  '- When the person asks you to add or change something there, call the matching tool (add_board_post, add_supply_item, change_supply_quantity, create_note, create_mission, add_mission_items) with complete, sensible values. Nothing changes until the person confirms it on the screen, so never say it is done; say it is waiting for their confirmation.',
+  '- You cannot delete anything; for that, point to the screen.',
+  '- Never mention tool names or how you use them; just give the answer in plain words.',
+].join('\n');
+
 /**
  * Character budgets: the system prompt has to fit the model's context
  * (ASSISTANT_CONTEXT tokens, about 3-4 characters each) next to the
@@ -85,9 +94,9 @@ export class ContextService {
     private readonly instructions: InstructionsStore,
   ) {}
 
-  async build(user: SessionUser | undefined, question: string, earlier: string): Promise<{ system: string; sources: AssistantSource[] }> {
+  async build(user: SessionUser | undefined, question: string, earlier: string, tools = false): Promise<{ system: string; sources: AssistantSource[] }> {
     const manual = await this.manual(`${question} ${earlier}`, user);
-    const parts = [this.role(user), this.screens(user), manual.text, this.situation(), this.local()].filter(Boolean);
+    const parts = [this.role(user), tools ? TOOLS_GUIDE : '', this.screens(user), manual.text, this.situation(), this.local()].filter(Boolean);
     return { system: parts.join('\n\n'), sources: manual.sources };
   }
 
@@ -127,8 +136,9 @@ export class ContextService {
     if (!want.length) return { text: '', sources: [] };
     const sections: Section[] = [];
     for (const f of await this.docs.files()) {
-      // the API reference is for developers
-      if (!USER_CHAPTERS.test(f.file) || f.file === '05-reference/03-api.md') continue;
+      // the API reference is for developers; the Assistant's own page only
+      // describes itself (its examples would outrank the pages they are about)
+      if (!USER_CHAPTERS.test(f.file) || f.file === '05-reference/03-api.md' || f.file === '03-modules/18-assistant.md') continue;
       let heading = f.title;
       let buf: string[] = [];
       const flush = () => {

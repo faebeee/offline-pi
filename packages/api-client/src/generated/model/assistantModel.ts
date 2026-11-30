@@ -7,6 +7,8 @@
  */
 
 export interface AssistantModel {
+  /** it can use tools: read and (after confirming) add to notes, the board, supplies and missions */
+  tools: boolean;
   /** what to ask for, e.g. "qwen2.5:1.5b" */
   name: string;
   /** bytes on disk */
