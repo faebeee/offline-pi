@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { randomUUID } from 'node:crypto';
 import { Subject } from 'rxjs';
 import type { SessionUser } from '../../../platform/auth/auth.service';
-import { hlcFromSeconds, parseHlc } from '../../../platform/instance/hlc';
+import { hlcFromSeconds, plausibleHlc } from '../../../platform/instance/hlc';
 import { InstanceService } from '../../../platform/instance/instance.service';
 import { JsonFile } from '../../../platform/storage/json-file';
 import { remoteWins, tombstoneMaxAgeSeconds, type SyncMeta, type Tombstone } from '../../../platform/sync/record-merge';
@@ -197,7 +197,7 @@ export class MissionsStore implements OnModuleInit {
     const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : now());
     for (const raw of raws) {
       const r = raw as Partial<SyncMission> | null;
-      if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !ID.test(r.id) || typeof r.origin !== 'string' || !ID.test(r.origin) || typeof r.hlc !== 'string' || !parseHlc(r.hlc)) {
+      if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !ID.test(r.id) || typeof r.origin !== 'string' || !ID.test(r.origin) || !plausibleHlc(r.hlc)) {
         result.skipped += 1;
         continue;
       }
@@ -228,7 +228,7 @@ export class MissionsStore implements OnModuleInit {
     }
     for (const raw of rawTombs) {
       const t = raw as Partial<Tombstone> | null;
-      if (!t || typeof t.uid !== 'string' || !ID.test(t.uid) || typeof t.hlc !== 'string' || !parseHlc(t.hlc)) {
+      if (!t || typeof t.uid !== 'string' || !ID.test(t.uid) || !plausibleHlc(t.hlc)) {
         result.skipped += 1;
         continue;
       }

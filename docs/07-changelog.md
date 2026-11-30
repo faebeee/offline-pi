@@ -11,7 +11,32 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Changed
+
+- Only an admin can delete a map region, replace one, or remove books from
+  the Library selection (that deletes them). Users can still download new
+  regions and add books.
+- Action needed if you use the hotspot fallback (`host/hotspot-pi`): it no
+  longer starts with the example password `hotspotpassword` or one shorter
+  than 8 characters. Set your own `HOTSPOT_PASSWORD` in
+  `/etc/hotspot-fallback.env`. A new install of the hotspot fallback now
+  puts a random password there and prints it.
+
+### Fixed
+
+- Security: a logged-in user could send changes straight to a module's
+  container through `/svc/`, bypassing the admin checks. Only WebSocket
+  connections are passed on now.
+- Security: map and library changes now need the same request header as
+  every other change, which stops other web pages from making them.
+- Security: a map region imported from another outpost no longer follows
+  redirects, so a peer can't point the download at a service on this
+  device.
+- Sync: a change stamped more than 30 days in the future (a peer's broken
+  or malicious clock) is ignored instead of winning against every later
+  edit.
+- Sync: a peer that keeps answering "more changes" no longer keeps a sync
+  running for good; Cancel now also works while changes are being read.
 
 ## 0.4.0 (2026-11-30)
 

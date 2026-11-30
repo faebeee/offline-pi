@@ -71,22 +71,23 @@ sudo nano /etc/hotspot-fallback.env
 
 The installer copies the script to `/usr/local/bin/hotspot-fallback.sh`,
 creates `/etc/hotspot-fallback.env` from the template (only if it does not
-exist yet, readable by root only) and enables `hotspot-fallback.service`.
-Fill in the settings before you reboot:
+exist yet, readable by root only) with a random hotspot password, which it
+prints, and enables `hotspot-fallback.service`. Fill in the other settings
+before you reboot:
 
 ```ini
 WIFI_IFACE=wlan0
 PREFERRED_SSID="YourHomeWifi"
 PREFERRED_PASSWORD="homepassword"
 HOTSPOT_SSID="Basecamp-1"
-HOTSPOT_PASSWORD="hotspotpassword"
+HOTSPOT_PASSWORD="(random, set by the installer)"
 ```
 
 | Setting | Description |
 |---|---|
 | `WIFI_IFACE` | The Wi-Fi interface used at boot (see `nmcli device status`). |
 | `PREFERRED_SSID` / `PREFERRED_PASSWORD` | The network to join when it is in range. |
-| `HOTSPOT_SSID` / `HOTSPOT_PASSWORD` | The hotspot to open otherwise (WPA, so the password needs at least 8 characters). The name defaults to `Basecamp-1`. |
+| `HOTSPOT_SSID` / `HOTSPOT_PASSWORD` | The hotspot to open otherwise (WPA2: 8 to 63 characters). The installer sets a random one; the hotspot refuses to start with an empty password or the old example value `hotspotpassword`. The name defaults to `Basecamp-1`. |
 
 Test it without rebooting and watch what it does:
 

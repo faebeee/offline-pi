@@ -205,6 +205,10 @@ export class ImportService {
           "User-Agent": UPSTREAM.userAgent,
           ...(size > 0 ? { Range: `bytes=${size}-` } : {}),
         },
+        // The URL comes from another outpost: a redirect could point this
+        // container (which trusts loopback) at a module port or a LAN host.
+        // A 3xx then fails below as "source answered 3xx".
+        redirect: "manual",
         signal,
       });
     } catch (err) {

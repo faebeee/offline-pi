@@ -39,6 +39,8 @@ type Plan = {
 };
 
 const LOG_LINES = 30;
+/** Pages of changes one dataset may take from a source (a few hundred records each). */
+const MAX_PAGES = 1000;
 const POLL_MS = 2000;
 const GB = 1024 ** 3;
 
@@ -211,12 +213,12 @@ export class RunService {
         let since = state?.boardCursor ?? 0;
         let posts = 0;
         let deleted = 0;
-        for (;;) {
+        for (let page = 1; ; page++) {
           const c = await source.boardChanges(since);
           posts += c.posts.length;
           deleted += c.tombstones.length;
           if (!c.more || source.kind === 'bundle') break;
-          since = c.next;
+          since = this.nextCursor(since, c.next, page);
         }
         ds.summary = posts + deleted ? `${plural(posts, 'post')} new or changed${deleted ? `, ${deleted} deleted` : ''}` : 'Nothing new';
         if (posts + deleted) ds.items.push(item('*', 'Board posts', 'merge', null));
@@ -226,12 +228,12 @@ export class RunService {
         let since = state?.missionsCursor ?? 0;
         let n = 0;
         let deleted = 0;
-        for (;;) {
+        for (let page = 1; ; page++) {
           const c = await source.missionsChanges(since);
           n += c.missions.length;
           deleted += c.tombstones.length;
           if (!c.more || source.kind === 'bundle') break;
-          since = c.next;
+          since = this.nextCursor(since, c.next, page);
         }
         ds.summary = n + deleted ? `${plural(n, 'mission')} new or changed${deleted ? `, ${deleted} deleted` : ''}` : 'Nothing new';
         if (n + deleted) ds.items.push(item('*', 'Shared missions', 'merge', null));
@@ -241,12 +243,12 @@ export class RunService {
         let since = state?.notesCursor ?? 0;
         let notes = 0;
         let deleted = 0;
-        for (;;) {
+        for (let page = 1; ; page++) {
           const c = await source.notesChanges(since);
           notes += c.notes.length;
           deleted += c.tombstones.length;
           if (!c.more || source.kind === 'bundle') break;
-          since = c.next;
+          since = this.nextCursor(since, c.next, page);
         }
         ds.summary = notes + deleted ? `${plural(notes, 'note')} new or changed${deleted ? `, ${deleted} deleted` : ''}` : 'Nothing new';
         if (notes + deleted) ds.items.push(item('*', 'Shared notes', 'merge', null));
@@ -305,12 +307,12 @@ export class RunService {
         let since = state?.poiCursor ?? 0;
         let places = 0;
         let gone = 0;
-        for (;;) {
+        for (let page = 1; ; page++) {
           const c = await source.poiChanges(since);
           places += c.pois.length;
           gone += c.tombstones.length;
           if (!c.more || source.kind === 'bundle') break;
-          since = c.next;
+          since = this.nextCursor(since, c.next, page);
         }
         if (places + gone) ds.items.push(item('places', `${plural(places, 'place')} on the map new or changed${gone ? `, ${gone} deleted` : ''}`, 'merge', null));
         for (const region of remote) {
@@ -387,6 +389,21 @@ export class RunService {
     this.emit(true);
   }
 
+  /**
+   * The cursor of the next page of a source's changes. A peer is untrusted:
+   * a cursor that does not move on or an endless "more" would keep the run
+   * busy for good (and Cancel only works between steps), so this also
+   * checks for Cancel and caps the pages.
+   */
+  private nextCursor(since: number, next: unknown, page: number): number {
+    if (this.cancelled) throw new Cancelled();
+    if (typeof next !== 'number' || !Number.isSafeInteger(next) || next <= since) {
+      throw new Error('the other side sent a page cursor that does not move on');
+    }
+    if (page >= MAX_PAGES) throw new Error(`more than ${MAX_PAGES} pages of changes`);
+    return next;
+  }
+
   private step(stage: string, dataset: string | null = null, item: string | null = null, total: number | null = null): void {
     if (this.cancelled) throw new Cancelled();
     Object.assign(this.current!, { stage, dataset, item, bytes: total === null ? null : 0, total });
@@ -408,6 +425,8 @@ export class RunService {
     run.bytes = run.total = null;
     run.error = error;
     run.state = error === 'Cancelled.' ? 'cancelled' : error ? 'failed' : 'done';
+    // a preview between runs pages too (nextCursor): don't let it see an old Cancel
+    this.cancelled = false;
     this.emit(true);
     return run;
   }
@@ -510,7 +529,7 @@ export class RunService {
         this.step('Board posts', d);
         let since = source.kind === 'peer' ? (state?.boardCursor ?? 0) : 0;
         const total = { added: 0, updated: 0, deleted: 0, skipped: 0 };
-        for (;;) {
+        for (let page = 1; ; page++) {
           const c = await source.boardChanges(since);
           const r = await this.board.applyRemote(c.posts, c.tombstones);
           for (const k of Object.keys(total) as (keyof typeof total)[]) total[k] += r[k];
@@ -518,7 +537,7 @@ export class RunService {
             if (state && source.kind === 'peer') state.boardCursor = c.next;
             break;
           }
-          since = c.next;
+          since = this.nextCursor(since, c.next, page);
         }
         const parts = [total.added && `${total.added} new`, total.updated && `${total.updated} changed`, total.deleted && `${total.deleted} deleted`].filter(Boolean);
         return parts.length ? parts.join(', ') : 'Nothing new';
@@ -527,7 +546,7 @@ export class RunService {
         this.step('Missions', d);
         let since = source.kind === 'peer' ? (state?.missionsCursor ?? 0) : 0;
         const t = { added: 0, updated: 0, deleted: 0, skipped: 0 };
-        for (;;) {
+        for (let page = 1; ; page++) {
           const c = await source.missionsChanges(since);
           const r = await this.missions.applyRemote(c.missions, c.tombstones);
           for (const k of Object.keys(t) as (keyof typeof t)[]) t[k] += r[k];
@@ -535,7 +554,7 @@ export class RunService {
             if (state && source.kind === 'peer') state.missionsCursor = c.next;
             break;
           }
-          since = c.next;
+          since = this.nextCursor(since, c.next, page);
         }
         const parts = [t.added && `${t.added} new`, t.updated && `${t.updated} changed`, t.deleted && `${t.deleted} deleted`].filter(Boolean);
         return parts.length ? parts.join(', ') : 'Nothing new';
@@ -544,7 +563,7 @@ export class RunService {
         this.step('Notes', d);
         let since = source.kind === 'peer' ? (state?.notesCursor ?? 0) : 0;
         const t = { added: 0, updated: 0, deleted: 0, skipped: 0 };
-        for (;;) {
+        for (let page = 1; ; page++) {
           const c = await source.notesChanges(since);
           const r = await this.notes.applyRemote(c.notes, c.tombstones);
           for (const k of Object.keys(t) as (keyof typeof t)[]) t[k] += r[k];
@@ -552,7 +571,7 @@ export class RunService {
             if (state && source.kind === 'peer') state.notesCursor = c.next;
             break;
           }
-          since = c.next;
+          since = this.nextCursor(since, c.next, page);
         }
         const parts = [t.added && `${t.added} new`, t.updated && `${t.updated} changed`, t.deleted && `${t.deleted} deleted`].filter(Boolean);
         return parts.length ? parts.join(', ') : 'Nothing new';
@@ -662,7 +681,7 @@ export class RunService {
     await this.maps.stampPois({ origin: this.instance.id, originName: this.instance.name });
     let since = source.kind === 'peer' ? (state?.poiCursor ?? 0) : 0;
     const t = { added: 0, updated: 0, deleted: 0, skipped: 0 };
-    for (;;) {
+    for (let page = 1; ; page++) {
       const c = await source.poiChanges(since);
       if (c.pois.length || c.tombstones.length) {
         for (const p of c.pois) if (typeof p?.hlc === 'string') this.instance.receive(p.hlc);
@@ -673,7 +692,7 @@ export class RunService {
         if (state && source.kind === 'peer') state.poiCursor = c.next;
         break;
       }
-      since = c.next;
+      since = this.nextCursor(since, c.next, page);
     }
     const parts = [t.added && `${t.added} new`, t.updated && `${t.updated} changed`, t.deleted && `${t.deleted} deleted`].filter(Boolean);
     return parts.length ? `places: ${parts.join(', ')}` : '';

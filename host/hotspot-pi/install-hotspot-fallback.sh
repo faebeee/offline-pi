@@ -38,7 +38,18 @@ if [[ -f "$ENV_PATH" ]]; then
     echo "Config file $ENV_PATH already exists, leaving it untouched."
 else
     echo "Creating config file $ENV_PATH from template (edit it with real credentials!)"
-    install -m 600 "$SCRIPT_DIR/hotspot-fallback.env.example" "$ENV_PATH"
+    # a random hotspot key: a well-known default would let anyone nearby in
+    hotspot_key="$(LC_ALL=C tr -dc 'A-HJ-NP-Za-km-z2-9' < /dev/urandom | head -c 16 || true)"
+    if (( ${#hotspot_key} != 16 )); then
+        echo "ERROR: could not generate a hotspot password." >&2
+        exit 1
+    fi
+    tmp="$(mktemp "$ENV_PATH.XXXXXX")"
+    awk -v key="$hotspot_key" '/^HOTSPOT_PASSWORD=/ { print "HOTSPOT_PASSWORD=\"" key "\""; next } { print }' \
+        "$SCRIPT_DIR/hotspot-fallback.env.example" > "$tmp"
+    chmod 600 "$tmp"
+    mv -f "$tmp" "$ENV_PATH"
+    echo "Hotspot password (also in $ENV_PATH): $hotspot_key"
 fi
 
 echo "Installing systemd service to $SERVICE_PATH"
@@ -53,8 +64,9 @@ cat <<EOF
 Installation complete.
 
 IMPORTANT: Before rebooting, edit $ENV_PATH and set your real
-WIFI_IFACE, PREFERRED_SSID/PASSWORD and HOTSPOT_PASSWORD (the hotspot is
-called Basecamp-1 unless you change HOTSPOT_SSID):
+WIFI_IFACE and PREFERRED_SSID/PASSWORD. HOTSPOT_PASSWORD holds a random
+key (shown above on a new install); change it there if you like, 8 to 63
+characters (the hotspot is called Basecamp-1 unless you change HOTSPOT_SSID):
 
     sudo nano $ENV_PATH
 

@@ -20,6 +20,7 @@ import { useSocketEvent } from "../../app/realtime";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LngLatBounds, type Map as MapLibreMap } from "../../app/maplibre";
 import { Screen } from "../../app/Screen";
+import { useMe } from "../../app/auth";
 import { Banner, HoldButton, Icon, Illustration, useThemeMode } from "../../ui/outpost";
 import { ModuleGate } from "../modules/ModuleGate";
 import { isRunning, useModule } from "../modules/useModules";
@@ -70,6 +71,7 @@ export function MapsScreen() {
   const [panelOpen, setPanelOpen] = useState(() => window.matchMedia(WIDE).matches);
   const [preview, setPreview] = useState<PlaceCandidate | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const { isAdmin } = useMe();
   const [regionError, setRegionError] = useState<string | null>(null);
   // Every region renders at once, so the panel only frames one; it does not
   // select one. The timestamp lets the same row be clicked twice.
@@ -323,6 +325,7 @@ export function MapsScreen() {
                             region={r}
                             confirming={pendingDelete === r.name}
                             onFocus={() => setRegionFocus({ bbox: toBbox(r.bbox), at: Date.now() })}
+                            canDelete={isAdmin}
                             onAskDelete={() => setPendingDelete(pendingDelete === r.name ? null : r.name)}
                             onDelete={() => void remove(r)}
                           />
@@ -485,12 +488,15 @@ export function MapsScreen() {
 function RegionRow({
   region: r,
   confirming,
+  canDelete,
   onFocus,
   onAskDelete,
   onDelete,
 }: {
   region: Region;
   confirming: boolean;
+  /** only an admin deletes a region (shared data) */
+  canDelete: boolean;
   onFocus: () => void;
   onAskDelete: () => void;
   onDelete: () => void;
@@ -523,7 +529,9 @@ function RegionRow({
           type="button"
           className="btn btn-icon"
           aria-label={confirming ? `Keep ${r.label}` : `Delete ${r.label}`}
+          title={canDelete ? undefined : "Only an admin can delete a region"}
           aria-expanded={confirming}
+          disabled={!canDelete}
           onClick={onAskDelete}
         >
           <Icon name={confirming ? "close" : "trash"} />

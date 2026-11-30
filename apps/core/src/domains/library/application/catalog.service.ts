@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import type { SessionUser } from '../../../platform/auth/auth.service';
+import { assertControl, assertCsrf } from '../../../platform/http/control-guard';
 import { CATALOG } from '../domain/catalog';
 import { STARTER_SET } from '../domain/emergency';
 import type { CatalogBook, CatalogGroup, LibraryCatalog } from '../domain/library.dto';
@@ -68,8 +70,19 @@ export class CatalogService {
     return { groups, freeBytes, starter: [...STARTER_SET] };
   }
 
-  async select(keys: string[]): Promise<LibraryCatalog> {
-    await this.commands.apply([...new Set(keys)]);
+  /**
+   * Replace the selection. A book left out is deleted, so a selection that
+   * drops one is an admin's call (assertControl); adding needs the CSRF
+   * header only.
+   */
+  async select(keys: string[], piMonitor: string | undefined, user: SessionUser | undefined): Promise<LibraryCatalog> {
+    const next = new Set(keys);
+    // what apply keeps on disk today: the selection and every installed book
+    const [selection, installed] = await Promise.all([this.content.selection(), this.content.installed()]);
+    const kept = [...selection, ...installed.keys()];
+    if (kept.some((k) => !next.has(k))) assertControl(piMonitor, user);
+    else assertCsrf(piMonitor);
+    await this.commands.apply([...next]);
     return this.catalog();
   }
 }

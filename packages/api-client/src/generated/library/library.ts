@@ -655,6 +655,7 @@ export const getLibrarySelectUrl = () => {
 /**
  * @summary Replace the selection: books no longer selected are deleted, newly
 selected ones download in the background (a running sync restarts).
+Anyone may add books; dropping one deletes it, so only an admin may.
  */
 export const librarySelect = async (selectionRequest: SelectionRequest, options?: Parameters<typeof apiFetch>[1]): Promise<LibraryCatalog> => {
 
@@ -722,6 +723,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     /**
  * @summary Replace the selection: books no longer selected are deleted, newly
 selected ones download in the background (a running sync restarts).
+Anyone may add books; dropping one deletes it, so only an admin may.
  */
 export const useLibrarySelect = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof librarySelect>>, TError,LibrarySelectMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}

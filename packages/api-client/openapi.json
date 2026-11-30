@@ -533,7 +533,17 @@
     "/api/maps/setup": {
       "post": {
         "operationId": "mapsSetup",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "202": {
             "description": "",
@@ -584,6 +594,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -630,7 +649,17 @@
     "/api/maps/downloads": {
       "post": {
         "operationId": "mapsCreateDownload",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -690,6 +719,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -717,6 +755,15 @@
             "name": "name",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -748,6 +795,15 @@
             "name": "name",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -824,6 +880,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -852,6 +917,15 @@
             "name": "id",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -907,7 +981,17 @@
       },
       "post": {
         "operationId": "mapsCreatePoi",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -946,6 +1030,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -981,6 +1074,15 @@
             "name": "id",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
             "schema": {
               "type": "string"
             }
@@ -1979,7 +2081,17 @@
       },
       "post": {
         "operationId": "libraryStartSync",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -2033,7 +2145,17 @@
     "/api/library/selection": {
       "put": {
         "operationId": "librarySelect",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -2056,7 +2178,7 @@
             }
           }
         },
-        "summary": "Replace the selection: books no longer selected are deleted, newly\nselected ones download in the background (a running sync restarts).",
+        "summary": "Replace the selection: books no longer selected are deleted, newly\nselected ones download in the background (a running sync restarts).\nAnyone may add books; dropping one deletes it, so only an admin may.",
         "tags": [
           "library"
         ]

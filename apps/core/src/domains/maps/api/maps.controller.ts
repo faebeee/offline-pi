@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Headers, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiHeader, ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger';
 import {
   CreateDownloadRequest,
   CreatePoiRequest,
@@ -13,6 +13,9 @@ import {
   RegionsResponse,
   UpdatePoiRequest,
 } from '../domain/maps.dto';
+import { CurrentUser } from '../../../platform/auth/current-user.decorator';
+import type { SessionUser } from '../../../platform/auth/auth.service';
+import { assertControl, assertCsrf } from '../../../platform/http/control-guard';
 import { InstanceService } from '../../../platform/instance/instance.service';
 import { MapsClient } from '../infrastructure/maps.client';
 
@@ -20,6 +23,9 @@ import { MapsClient } from '../infrastructure/maps.client';
  * Domain "maps": offline vector maps (the maps container). JSON API here;
  * tiles, fonts, sprites and .pmtiles files go through the passthrough at
  * /svc/maps/. Live job progress: socket namespace /maps.
+ *
+ * Every change needs the CSRF header; deleting a finished region or
+ * replacing one (force) deletes shared data, so only an admin may.
  */
 @ApiTags('maps')
 @Controller('api/maps')
@@ -43,7 +49,9 @@ export class MapsController {
   /** Start the first-run setup (pmtiles, fonts, sprites, catalogue). */
   @Post('setup')
   @HttpCode(202)
-  setup(): Promise<Job> {
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  setup(@Headers('x-pi-monitor') piMonitor: string | undefined): Promise<Job> {
+    assertCsrf(piMonitor);
     return this.maps.setup();
   }
 
@@ -54,7 +62,13 @@ export class MapsController {
 
   @Delete('regions/:name')
   @HttpCode(204)
-  async deleteRegion(@Param('name') name: string): Promise<void> {
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  async deleteRegion(
+    @Param('name') name: string,
+    @Headers('x-pi-monitor') piMonitor: string | undefined,
+    @CurrentUser() user: SessionUser | undefined,
+  ): Promise<void> {
+    assertControl(piMonitor, user);
     await this.maps.deleteRegion(name);
   }
 
@@ -67,13 +81,23 @@ export class MapsController {
   /** Estimate a download; it waits in "awaiting-confirmation". */
   @Post('downloads')
   @HttpCode(202)
-  createDownload(@Body() body: CreateDownloadRequest): Promise<Job> {
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  createDownload(
+    @Body() body: CreateDownloadRequest,
+    @Headers('x-pi-monitor') piMonitor: string | undefined,
+    @CurrentUser() user: SessionUser | undefined,
+  ): Promise<Job> {
+    // force replaces an existing region: a delete
+    if (body.force) assertControl(piMonitor, user);
+    else assertCsrf(piMonitor);
     return this.maps.createDownload(body);
   }
 
   @Post('downloads/:id/confirm')
   @HttpCode(200)
-  confirmDownload(@Param('id') id: string): Promise<Job> {
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  confirmDownload(@Param('id') id: string, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<Job> {
+    assertCsrf(piMonitor);
     return this.maps.confirmDownload(id);
   }
 
@@ -86,14 +110,18 @@ export class MapsController {
   /** Go on with an unfinished download from where it stopped. */
   @Post('downloads/:name/resume')
   @HttpCode(202)
-  resumeDownload(@Param('name') name: string): Promise<Job> {
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  resumeDownload(@Param('name') name: string, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<Job> {
+    assertCsrf(piMonitor);
     return this.maps.resumeDownload(name);
   }
 
   /** Delete an unfinished download and everything it fetched. */
   @Delete('downloads/:name')
   @HttpCode(204)
-  async discardDownload(@Param('name') name: string): Promise<void> {
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  async discardDownload(@Param('name') name: string, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<void> {
+    assertCsrf(piMonitor);
     await this.maps.discardDownload(name);
   }
 
@@ -110,7 +138,9 @@ export class MapsController {
   /** Pause a running download: what it fetched is kept for a resume. */
   @Post('jobs/:id/pause')
   @HttpCode(200)
-  pauseJob(@Param('id') id: string): Promise<Job> {
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  pauseJob(@Param('id') id: string, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<Job> {
+    assertCsrf(piMonitor);
     return this.maps.pauseJob(id);
   }
 
@@ -119,7 +149,9 @@ export class MapsController {
    * cancelled download deletes what it fetched.
    */
   @Delete('jobs/:id')
-  cancelJob(@Param('id') id: string): Promise<Job> {
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  cancelJob(@Param('id') id: string, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<Job> {
+    assertCsrf(piMonitor);
     return this.maps.cancelJob(id);
   }
 
@@ -130,18 +162,24 @@ export class MapsController {
   }
 
   @Post('pois')
-  createPoi(@Body() body: CreatePoiRequest): Promise<Poi> {
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  createPoi(@Body() body: CreatePoiRequest, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<Poi> {
+    assertCsrf(piMonitor);
     return this.maps.createPoi(body, this.stamp());
   }
 
   @Patch('pois/:id')
-  updatePoi(@Param('id') id: string, @Body() body: UpdatePoiRequest): Promise<Poi> {
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  updatePoi(@Param('id') id: string, @Body() body: UpdatePoiRequest, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<Poi> {
+    assertCsrf(piMonitor);
     return this.maps.updatePoi(id, body, this.stamp());
   }
 
   @Delete('pois/:id')
   @HttpCode(204)
-  async deletePoi(@Param('id') id: string): Promise<void> {
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  async deletePoi(@Param('id') id: string, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<void> {
+    assertCsrf(piMonitor);
     await this.maps.deletePoi(id, this.instance.now());
   }
 

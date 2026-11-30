@@ -25,35 +25,55 @@ Line numbers are from the audit and may have moved.
 
 ## Phase 0: quick fixes
 
-- [ ] **Passthrough upgrade lets any method through.**
+- [x] **Passthrough upgrade lets any method through.**
   `apps/core/src/platform/passthrough/passthrough.ts` (`attachUpgrade`):
   any request with an `Upgrade` header is piped raw to the container, so
   `POST /svc/network/...` skips core's API and `assertControl`. Only allow
   `GET` with `Upgrade: websocket`; send `websocket` upstream.
-- [ ] **Maps and Library without CSRF/admin checks.**
+- [x] **Maps and Library without CSRF/admin checks.**
   `apps/core/src/domains/maps/api/maps.controller.ts`,
   `apps/core/src/domains/library/api/library.controller.ts` (`sync`,
   `selection`). A user can `PUT /api/library/selection {"keys":[]}` (prunes
   every ZIM) or delete every map region. `assertCsrf` on every mutation;
   `assertControl` on region delete, `force` downloads, setup, library
   selection and sync.
-- [ ] **Map imports follow redirects (SSRF).**
+- [x] **Map imports follow redirects (SSRF).**
   `apps/maps/backend/src/imports/import.service.ts` `fetch(url)`: a paired
   peer answers the blob URL with a 302 to `127.0.0.1:<module port>`. Use
   `redirect: 'error'` (check the knowledge/aria2 download too).
-- [ ] **Hotspot ships with a known password.**
+- [x] **Hotspot ships with a known password.**
   `host/hotspot-pi/hotspot-fallback.env.example` (`hotspotpassword`),
   `install-hotspot-fallback.sh`. Generate a random key at install, refuse the
   template value and anything under 8 characters (WPA2 minimum).
-- [ ] **Remote HLC far in the future freezes records.**
+- [x] **Remote HLC far in the future freezes records.**
   `apps/core/src/platform/instance/hlc.ts` accepts any 13-digit time;
   board/notes/missions stores and `apps/maps/backend/src/pois/pois.service.ts`
   keep the remote HLC. Refuse remote records whose HLC is more than one day
   ahead of the wall clock.
-- [ ] **Sync paging loops trust `more`.**
+- [x] **Sync paging loops trust `more`.**
   `apps/core/src/domains/sync/application/run.service.ts` (8 loops): a peer
   answering `more: true` forever keeps the run busy and Cancel does nothing.
   Require `next > since`, cap pages, check `cancelled` in every loop.
+
+### Phase 0 notes (done 2026-11-30, not committed yet)
+
+- Library: a selection that drops a selected or installed book needs an
+  admin; adding needs the CSRF header only. The web app locks the
+  checkboxes of kept books for users.
+- Maps: region delete and `force` downloads are admin only (the delete
+  button is disabled for users). Discard, cancel and pause of unfinished
+  downloads stay open to every account (CSRF only): a user can cancel an
+  admin's running download. Revisit with Phase 1 ownership.
+- Remote HLCs: refused when more than 30 days ahead (`MAX_REMOTE_AHEAD_MS`
+  in `platform/instance/hlc.ts`, mirrored in the maps POI service), not one
+  day: a Pi without a real-time clock can be days behind a correct peer.
+- Still open: the knowledge container's `fetch-bg` (aria2c) follows
+  redirects and aria2c has no switch to stop that. Options: let core fetch
+  and check the first response, or a proxy. The saved sync cursor
+  (`state.*Cursor = c.next`) is not validated yet.
+- Existing hotspot installs keep `/usr/local/bin/hotspot-fallback.sh` until
+  the installer is re-run, so the refusal of the example password only
+  applies after that.
 
 ## Phase 1: ownership (authorization)
 

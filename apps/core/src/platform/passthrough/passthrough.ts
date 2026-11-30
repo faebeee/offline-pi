@@ -119,6 +119,11 @@ function unavailable(m: Module, req: Request, res: Response) {
 /**
  * Pipe WebSocket upgrades under a module's passthrough path. They never
  * pass Express, so ALLOWED applies the login here (authMiddleware's rule).
+ *
+ * Node raises 'upgrade' for any method with an Upgrade header, and this
+ * pipe is raw: only a GET asking for a WebSocket may pass, or a POST with
+ * "Upgrade: x" would reach the container and skip core's API (the
+ * passthrough is read only).
  */
 export function attachUpgrade(server: Server, modules: ModulesService, allowed: (req: IncomingMessage) => boolean) {
   server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
@@ -129,12 +134,16 @@ export function attachUpgrade(server: Server, modules: ModulesService, allowed: 
       socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
       return;
     }
+    if (req.method !== 'GET' || req.headers.upgrade?.toLowerCase() !== 'websocket') {
+      socket.end('HTTP/1.1 405 Method Not Allowed\r\nAllow: GET\r\nConnection: close\r\n\r\n');
+      return;
+    }
     const t = target(m, req.url ?? '/');
     const up: Socket = connect(t.port, t.host, () => {
       const headers = forwardedHeaders(m, req);
       headers.connection = 'Upgrade';
-      headers.upgrade = req.headers.upgrade ?? 'websocket';
-      let head1 = `${req.method} ${t.path} HTTP/1.1\r\n`;
+      headers.upgrade = 'websocket';
+      let head1 = `GET ${t.path} HTTP/1.1\r\n`;
       for (const [k, v] of Object.entries(headers)) {
         for (const val of Array.isArray(v) ? v : [v]) head1 += `${k}: ${val}\r\n`;
       }

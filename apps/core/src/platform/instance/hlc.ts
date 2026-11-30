@@ -19,6 +19,21 @@ export function formatHlc(ms: number, counter: number, node: string): Hlc {
   return `${String(ms).padStart(13, '0')}-${String(counter).padStart(4, '0')}-${node}`;
 }
 
+/**
+ * How far ahead of this instance's wall clock a remote change may be. A
+ * Pi without a real-time clock can be days behind, so this is generous; it
+ * stops a peer that stamps a change years ahead, which would make it win
+ * against every later edit here for good.
+ */
+export const MAX_REMOTE_AHEAD_MS = 30 * 86_400_000;
+
+/** A well-formed remote HLC that is not too far in the future (MAX_REMOTE_AHEAD_MS). */
+export function plausibleHlc(hlc: unknown, wallMs: number = Date.now()): hlc is Hlc {
+  if (typeof hlc !== 'string') return false;
+  const p = parseHlc(hlc);
+  return !!p && p.ms <= wallMs + MAX_REMOTE_AHEAD_MS;
+}
+
 /** <0: a happened before b, 0: the same, >0: after. */
 export function compareHlc(a: Hlc, b: Hlc): number {
   return a < b ? -1 : a > b ? 1 : 0;

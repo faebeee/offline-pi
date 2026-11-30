@@ -20,6 +20,13 @@ import { PoiEntity } from "../db/entities/poi.entity.ts";
 
 /** "<13-digit ms>-<4-digit counter>-<instance id>", the format of core's HLC (string order = time order) */
 const HLC = /^\d{13}-\d{4}-[0-9a-f-]{8,64}$/;
+/**
+ * How far ahead of the wall clock an HLC may be (core's MAX_REMOTE_AHEAD_MS):
+ * a peer stamping a POI years ahead would win against every later edit.
+ */
+const MAX_AHEAD_MS = 30 * 86_400_000;
+const plausibleHlc = (hlc: unknown): hlc is string =>
+  typeof hlc === "string" && HLC.test(hlc) && Number(hlc.slice(0, 13)) <= Date.now() + MAX_AHEAD_MS;
 const ID = /^[0-9a-f-]{36}$/;
 /** tombstones older than this are dropped (core's SYNC_TOMBSTONE_DAYS default) */
 const TOMBSTONE_DAYS = Number(process.env.SYNC_TOMBSTONE_DAYS) || 180;
@@ -30,7 +37,7 @@ const hlcFromMs = (ms: number, node: string) => `${String(Math.max(0, Math.floor
 function cleanStamp(s: unknown): PoiStamp | undefined {
   const r = s as Partial<PoiStamp> | null | undefined;
   if (!r || typeof r !== "object") return undefined;
-  if (typeof r.origin !== "string" || !ID.test(r.origin) || typeof r.hlc !== "string" || !HLC.test(r.hlc)) return undefined;
+  if (typeof r.origin !== "string" || !ID.test(r.origin) || !plausibleHlc(r.hlc)) return undefined;
   return { origin: r.origin, originName: typeof r.originName === "string" ? r.originName.slice(0, 40) : "", hlc: r.hlc };
 }
 
@@ -183,7 +190,7 @@ export class PoisService {
     }
     for (const raw of Array.isArray(rawTombs) ? rawTombs : []) {
       const t = raw as Partial<PoiTombstone> | null;
-      if (!t || typeof t.id !== "string" || !ID.test(t.id) || typeof t.hlc !== "string" || !HLC.test(t.hlc)) {
+      if (!t || typeof t.id !== "string" || !ID.test(t.id) || !plausibleHlc(t.hlc)) {
         result.skipped += 1;
         continue;
       }

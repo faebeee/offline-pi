@@ -1,5 +1,8 @@
-import { BadRequestException, Body, Controller, DefaultValuePipe, Get, HttpCode, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
-import { ApiQuery, ApiTags } from '@nestjs/swagger';
+import { BadRequestException, Body, Controller, DefaultValuePipe, Get, Headers, HttpCode, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
+import { ApiHeader, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { CurrentUser } from '../../../platform/auth/current-user.decorator';
+import type { SessionUser } from '../../../platform/auth/auth.service';
+import { assertCsrf } from '../../../platform/http/control-guard';
 import { CatalogService } from '../application/catalog.service';
 import { EmergencyService } from '../application/emergency.service';
 import { LibrarySearch } from '../application/search.service';
@@ -61,7 +64,9 @@ export class LibraryController {
   /** Download missing selected books now (update: also newer versions). Runs in the background. */
   @Post('sync')
   @HttpCode(202)
-  async startSync(@Body() body: StartSyncRequest): Promise<LibrarySync> {
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  async startSync(@Body() body: StartSyncRequest, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<LibrarySync> {
+    assertCsrf(piMonitor);
     await this.commands.sync(body.update ?? false);
     return this.syncStatus.read();
   }
@@ -75,10 +80,16 @@ export class LibraryController {
   /**
    * Replace the selection: books no longer selected are deleted, newly
    * selected ones download in the background (a running sync restarts).
+   * Anyone may add books; dropping one deletes it, so only an admin may.
    */
   @Put('selection')
-  select(@Body() body: SelectionRequest): Promise<LibraryCatalog> {
-    return this.catalogs.select(body.keys);
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  select(
+    @Body() body: SelectionRequest,
+    @Headers('x-pi-monitor') piMonitor: string | undefined,
+    @CurrentUser() user: SessionUser | undefined,
+  ): Promise<LibraryCatalog> {
+    return this.catalogs.select(body.keys, piMonitor, user);
   }
 
   /**

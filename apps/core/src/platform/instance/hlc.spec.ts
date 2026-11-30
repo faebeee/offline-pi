@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { compareHlc, formatHlc, HybridClock, hlcFromSeconds, parseHlc } from './hlc';
+import { compareHlc, formatHlc, HybridClock, hlcFromSeconds, MAX_REMOTE_AHEAD_MS, parseHlc, plausibleHlc } from './hlc';
 
 const A = '00000000-0000-4000-8000-00000000000a';
 const B = '00000000-0000-4000-8000-00000000000b';
@@ -32,6 +32,16 @@ test('receive() caps a remote clock far in the future at one day', () => {
   const clock = new HybridClock(A, () => 1000);
   clock.receive(formatHlc(1000 + 10 * 86_400_000, 0, B));
   assert.ok(parseHlc(clock.now())!.ms <= 1000 + 86_400_000);
+});
+
+test('plausibleHlc() refuses malformed HLCs and ones too far in the future', () => {
+  const wall = 1_700_000_000_000;
+  assert.ok(plausibleHlc(formatHlc(wall, 0, B), wall));
+  assert.ok(plausibleHlc(formatHlc(wall + MAX_REMOTE_AHEAD_MS, 0, B), wall));
+  assert.ok(!plausibleHlc(formatHlc(wall + MAX_REMOTE_AHEAD_MS + 1, 0, B), wall));
+  assert.ok(!plausibleHlc('9999999999999-0000-' + B, wall));
+  assert.ok(!plausibleHlc('not-an-hlc', wall));
+  assert.ok(!plausibleHlc(42, wall));
 });
 
 test('string order is time, then counter, then instance', () => {

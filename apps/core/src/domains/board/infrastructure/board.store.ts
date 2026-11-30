@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { hlcFromSeconds, parseHlc } from '../../../platform/instance/hlc';
+import { hlcFromSeconds, plausibleHlc } from '../../../platform/instance/hlc';
 import { InstanceService } from '../../../platform/instance/instance.service';
 import { JsonFile } from '../../../platform/storage/json-file';
 import { remoteWins, tombstoneMaxAgeSeconds, type SyncMeta, type Tombstone } from '../../../platform/sync/record-merge';
@@ -35,7 +35,7 @@ function cleanRemotePost(p: unknown): SyncPost | null {
   const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : null);
   if (!POST_KINDS.includes(r.kind as PostKind) || !title) return null;
   if (typeof r.uid !== 'string' || !UID.test(r.uid) || typeof r.origin !== 'string' || !UID.test(r.origin)) return null;
-  if (typeof r.hlc !== 'string' || !parseHlc(r.hlc)) return null;
+  if (!plausibleHlc(r.hlc)) return null;
   const createdAt = num(r.createdAt);
   const updatedAt = num(r.updatedAt);
   if (createdAt === null || updatedAt === null) return null;
@@ -58,7 +58,7 @@ function cleanRemoteTombstone(t: unknown): SyncTombstone | null {
   const r = t as Partial<SyncTombstone> | null;
   if (!r || typeof r !== 'object') return null;
   if (typeof r.uid !== 'string' || !UID.test(r.uid) || typeof r.origin !== 'string' || !UID.test(r.origin)) return null;
-  if (typeof r.hlc !== 'string' || !parseHlc(r.hlc)) return null;
+  if (!plausibleHlc(r.hlc)) return null;
   const deletedAt = typeof r.deletedAt === 'number' && Number.isFinite(r.deletedAt) ? Math.floor(r.deletedAt) : now();
   return { uid: r.uid, origin: r.origin, hlc: r.hlc, deletedAt };
 }

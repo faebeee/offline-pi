@@ -12,6 +12,7 @@ import type { StatusState } from "@outpost/ui/outpost.js";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMe } from "../../app/auth";
 import { Badge, Banner, HoldButton, Icon } from "../../ui/outpost";
 import { isRunning, useModule } from "../modules/useModules";
 import { SyncStatus, useStartSync, useSync } from "./SyncStatus";
@@ -56,6 +57,7 @@ export function CatalogContext() {
 /**
  * Choose which books this box keeps: tick books to download them, untick
  * installed ones to delete them, then apply. Nothing downloads before that.
+ * Deleting is an admin's call: a user can only add books.
  */
 export function Catalog({ starter = false }: { starter?: boolean }) {
   const qc = useQueryClient();
@@ -66,6 +68,7 @@ export function Catalog({ starter = false }: { starter?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const updates = useStartSync();
+  const { isAdmin } = useMe();
 
 
   const books = useMemo(() => data?.groups.flatMap((g) => g.books) ?? [], [data]);
@@ -84,6 +87,9 @@ export function Catalog({ starter = false }: { starter?: boolean }) {
     setStarterApplied(true);
     setDraft((d) => new Set([...(d ?? saved), ...data.starter]));
   }, [starter, starterApplied, data, saved]);
+
+  // a user can't untick what the box keeps (core refuses: it deletes books)
+  const locked = (b: CatalogBook) => !isAdmin && (saved.has(b.key) || b.state === "installed");
 
   const toggle = (key: string) => {
     const next = new Set(chosen);
@@ -178,7 +184,13 @@ export function Catalog({ starter = false }: { starter?: boolean }) {
           </div>
           <ul className="list lib-list">
             {g.books.map((b) => (
-              <BookRow key={b.key} book={b} checked={chosen.has(b.key)} onToggle={() => toggle(b.key)} />
+              <BookRow
+                key={b.key}
+                book={b}
+                checked={chosen.has(b.key)}
+                locked={locked(b) && chosen.has(b.key)}
+                onToggle={() => toggle(b.key)}
+              />
             ))}
           </ul>
         </section>
@@ -259,14 +271,25 @@ export function Catalog({ starter = false }: { starter?: boolean }) {
   );
 }
 
-function BookRow({ book, checked, onToggle }: { book: CatalogBook; checked: boolean; onToggle: () => void }) {
+function BookRow({
+  book,
+  checked,
+  locked,
+  onToggle,
+}: {
+  book: CatalogBook;
+  checked: boolean;
+  /** kept books a user may not untick (only an admin deletes books) */
+  locked: boolean;
+  onToggle: () => void;
+}) {
   const state = STATE[book.state];
   const id = `lib-b-${book.key}`;
   const deleting = book.state === "installed" && !checked;
   return (
     <li>
-      <label className="row lib-pick" htmlFor={id} title={book.key}>
-        <input id={id} type="checkbox" checked={checked} onChange={onToggle} />
+      <label className="row lib-pick" htmlFor={id} title={locked ? "Only an admin can remove books" : book.key}>
+        <input id={id} type="checkbox" checked={checked} disabled={locked} onChange={onToggle} />
         <span className="row-main">
           <span className="row-title">{book.title}</span>
           <span className="lib-pick-desc body-sm fg2">{book.description}</span>

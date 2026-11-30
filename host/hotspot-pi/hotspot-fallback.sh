@@ -85,6 +85,13 @@ HOTSPOT_SSID="${HOTSPOT_SSID:-$DEFAULT_HOTSPOT_SSID}"
 : "${PREFERRED_SSID:?PREFERRED_SSID not set in $ENV_FILE}"
 : "${PREFERRED_PASSWORD:?PREFERRED_PASSWORD not set in $ENV_FILE}"
 : "${HOTSPOT_PASSWORD:?HOTSPOT_PASSWORD not set in $ENV_FILE}"
+# the old example value is public: a hotspot with it is open to anyone nearby
+if [[ "$HOTSPOT_PASSWORD" == "hotspotpassword" ]]; then
+    die "HOTSPOT_PASSWORD in $ENV_FILE is still the example value. Set your own (8 to 63 characters)."
+fi
+if (( ${#HOTSPOT_PASSWORD} < 8 || ${#HOTSPOT_PASSWORD} > 63 )); then
+    die "HOTSPOT_PASSWORD in $ENV_FILE must be 8 to 63 characters (WPA2)."
+fi
 
 command -v nmcli >/dev/null 2>&1 || die "nmcli not found. Is NetworkManager installed?"
 
