@@ -13,6 +13,18 @@ under **Unreleased**.
 
 ### Added
 
+- Assistant (`/assistant`): ask a language model on the Pi through the
+  Ollama installed there, without internet. Only Ollama's models are
+  listed (add them with `ollama pull <model>`). Answers stream in word by
+  word and can be stopped. To get it, install Ollama on the Pi
+  (`curl -fsSL https://ollama.com/install.sh | sh`), pull a model, and
+  re-run `./install.sh`: it finds Ollama and asks whether to use it. It is
+  a companion for the outpost: with every question it gets the screens you
+  can open, the fitting sections of the manual (shown under the answer),
+  the current missions, supplies warnings and board, and what admins wrote
+  under **Instructions**; it points you to the right screen with a link
+  and steps. See [Assistant](03-modules/18-assistant.md).
+
 - Maps: **Go to coordinates** (the magnifier in the map controls). Type or
   paste coordinates (decimal, with N/S/E/W, or degrees, minutes and
   seconds) and the map flies there and marks the spot; save it as a place

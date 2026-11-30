@@ -185,6 +185,15 @@
           </li>
           <li class="tile">
             <div class="tile-art" data-il="generic"></div>
+            <div class="tile-head"><i data-icon="message"></i><span class="badge badge-sm">Optional</span></div>
+            <div>
+              <div class="tile-name">Assistant</div>
+              <p class="lp-tile-text">Ask a language model on the Pi through Ollama, if you installed it there: no internet,
+                nothing leaves the box. Small models answer at a few words a second on a Pi 5.</p>
+            </div>
+          </li>
+          <li class="tile">
+            <div class="tile-art" data-il="generic"></div>
             <div class="tile-head"><i data-icon="signal"></i><span class="badge badge-sm">Module</span></div>
             <div>
               <div class="tile-name">Network</div>
@@ -244,6 +253,7 @@
                                 ├─ maps       offline map tiles and places
                                 ├─ library    Kiwix books
                                 └─ network    devices on the hotspot
+                           └─ Ollama on the Pi (optional): the Assistant's language model
                            data: one folder, e.g. on an SSD</code></pre>
         <ul class="lp-list">
           <li><b>Podman, rootless.</b> Each module is a container; core starts and stops them. No Docker, no root.</li>

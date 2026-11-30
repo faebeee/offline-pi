@@ -17,6 +17,11 @@ few minutes. Only when there are none for your version (local changes, a
 fork) are they built on the Pi, which takes 10 to 30 minutes the first
 time.
 
+For the optional [Assistant](../03-modules/18-assistant.md) (a language
+model on the Pi, with Ollama installed on the Pi), take the 8 GB Pi 5:
+small models (up to about 3B) need 1 to 3 GB of memory while they answer,
+and keep the CPU busy meanwhile.
+
 ## SD card or SSD
 
 The system and outpost itself live on the SD card. The question is where

@@ -39,7 +39,9 @@ cd ~/outpost
 
 On a first install there are only a few questions:
 
-1. **Which modules?** A checkbox list: Maps, Library, Network.
+1. **Which modules?** A checkbox list: Maps, Library, Network. If
+   [Ollama](../03-modules/18-assistant.md) is installed on the Pi, it
+   also asks whether to use it for the Assistant.
    Files, Board, Supplies, Notes and Missions are always included, like
    System, Logs, Info, Settings, Diagnostics, Users and Sync.
 2. **Where should outpost keep its data?** One folder for everything,

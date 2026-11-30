@@ -56,6 +56,7 @@ apps/missions/           # mission planning, served by core (domain missions)
 apps/web/                # the web app: every screen of every module
 apps/landing/            # the project's landing page (static, not on the Pi)
 apps/maps/backend/       # a module's container code (API, data, jobs)
+apps/assistant/          # questions to the host's Ollama, served by core (domain assistant)
 packages/ui/             # @outpost/ui: Outpost design system (DESIGN.md)
 packages/api-client/     # @outpost/api-client: generated from core's OpenAPI
 packages/maps-shared/    # @outpost/maps-shared: maps container contract
@@ -106,6 +107,7 @@ browser ──> core :8080
             ├─ /ui/              @outpost/ui
             └─ /svc/<module>/*   passthrough to a module's raw files
 core ──HTTP/WS──> maps :8081 · knowledge :8082 · network :8085
+core ──HTTP──> the host's Ollama :11434 (Assistant, if set up)
 ```
 
 - **core** (`apps/core`, NestJS) is the only service the LAN reaches, on
@@ -330,7 +332,10 @@ domain's hooks and namespaces (e.g. a Maps layer drawn from another domain's
      (`install.sh` writes `.env` once, so an older install lacks the
      variables of modules added later).
    - `requires`: env vars that must be non-empty before it may start (e.g.
-     `RADIO_DEVICE`, set by its configure hook). `dependsOn`: installed
+     `RADIO_DEVICE`, set by its configure hook). For a screen core serves
+     itself: while one is empty the screen counts as not installed, hidden
+     from nav and home, its API 404 (the Assistant without
+     `ASSISTANT_OLLAMA_URL`). `dependsOn`: installed
      modules started with it.
    - `dirs`: its bind-mounted `*_DIR` vars (checked by `start.sh`).
    - core picks up the manifest at the next build (its Dockerfile copies

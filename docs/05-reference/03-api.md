@@ -157,6 +157,20 @@ requests), `PUT files/raw/<path>` uploads the request body as
 | `GET` | `supplies/settings` | People, water per day, target days, expiry warning |
 | `PUT` | `supplies/settings` | Change them |
 
+## assistant
+
+The Assistant, through the host's Ollama (`ASSISTANT_OLLAMA_URL`; `404`
+while it is not set up, `503` when Ollama doesn't answer); every account. The chat streams over
+Socket.IO `/assistant`: send `chat` (`{id, model, messages}`), receive
+`state`, `chunk`, `done` or `failed`; send `stop` (the id) to end an answer.
+
+| Method | Path | What it does |
+|---|---|---|
+| `GET` | `assistant/models` | The models in Ollama (name, size, family, parameters, quantization) |
+| `GET` | `assistant/status` | Ollama's version, the number of models, the one in memory |
+| `GET` | `assistant/instructions` | What admins wrote for the Assistant (admins only) |
+| `PUT` | `assistant/instructions` | Change it (`{text}`, at most 2000 characters; admins only) |
+
 ## notes
 
 Nested notes; the body is a Tiptap (ProseMirror) JSON document. Live

@@ -28,6 +28,8 @@ export class AuthIoAdapter extends IoAdapter {
         if (user.role !== 'admin' && this.adminIds().includes(nsp.name.replace(/^\//, ''))) {
           return next(new Error('Only an admin can open this.'));
         }
+        // the account, for gateways that answer per user (Assistant: what this account may open)
+        socket.data.user = user;
         next();
       });
     });

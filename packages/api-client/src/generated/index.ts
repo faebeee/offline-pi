@@ -1,3 +1,4 @@
+export * from './assistant/assistant';
 export * from './auth/auth';
 export * from './board/board';
 export * from './diagnostics/diagnostics';

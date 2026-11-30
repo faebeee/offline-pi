@@ -1,0 +1,108 @@
+/* The Assistant screen: model bar, conversation, question box. Layout only, tokens only. */
+
+.assistant {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.assistant-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.assistant-model {
+  min-width: min(100%, 320px);
+  flex: 1;
+}
+
+.assistant-log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.assistant-msg {
+  display: flex;
+  max-width: 72ch;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.assistant-msg.is-user {
+  align-self: flex-end;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line2);
+  background: var(--s2);
+}
+
+.assistant-question {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.assistant-answer {
+  overflow-wrap: anywhere;
+}
+
+.assistant-answer > :first-child {
+  margin-top: 0;
+}
+
+.assistant-state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.assistant-meta {
+  color: var(--fg3);
+}
+
+.assistant-ask {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  background: var(--bg);
+}
+
+.assistant-ask .textarea {
+  min-width: 0;
+  flex: 1;
+  resize: vertical;
+}
+
+.assistant-none {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.assistant-cmd {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line2);
+  background: var(--s2);
+  font-family: var(--font-mono);
+}
+
+.assistant-suggest {
+  max-width: 560px;
+}
+
+.assistant-sources {
+  margin: 0;
+}
+
+.assistant-examples {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}

@@ -76,6 +76,7 @@ install_host_check
 ui_step 2 "$STEPS" "Modules"
 install_choose_modules
 read_lines MODS installed_modules
+install_assistant
 
 # ----------------------------------------------------------- 3. settings --
 ui_step 3 "$STEPS" "Data and settings"

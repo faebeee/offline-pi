@@ -1,0 +1,13 @@
+{
+  "id": "assistant",
+  "num": 16,
+  "label": "Assistant",
+  "icon": "message",
+  "description": "Ask a language model that runs on the Pi (the host's Ollama), without internet.",
+  "service": "core",
+  "path": "/assistant/",
+  "dirs": [],
+  "optional": false,
+  "nav": "apps",
+  "requires": ["ASSISTANT_OLLAMA_URL"]
+}

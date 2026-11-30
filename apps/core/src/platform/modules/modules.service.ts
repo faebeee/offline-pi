@@ -57,14 +57,23 @@ export class ModulesService implements OnModuleInit {
 
   isInstalled(id: string): boolean {
     const m = this.get(id);
-    return !!m && (!m.optional || this.installed.has(id));
+    return !!m && this.installedModule(m);
   }
 
-  /** The module's container runs (core itself always does). */
+  /**
+   * An optional module: chosen in install.sh (MODULES). A screen core serves
+   * itself: always, unless its manifest `requires` settings that are unset
+   * (e.g. the Assistant without ASSISTANT_OLLAMA_URL): then it is hidden.
+   */
+  private installedModule(m: Module): boolean {
+    return m.optional ? this.installed.has(m.id) : this.missing(m).length === 0;
+  }
+
+  /** The module's container runs (core itself, and its screens, always do). */
   isRunning(id: string): boolean {
     const m = this.get(id);
     if (!m) return false;
-    if (!m.optional) return true;
+    if (!m.optional) return this.isInstalled(id);
     return this.isInstalled(id) && this.containerState(m).state === 'running';
   }
 
@@ -81,7 +90,7 @@ export class ModulesService implements OnModuleInit {
 
   list(): ModuleStatus[] {
     return this.modules.map((m) => {
-      const installed = !m.optional || this.installed.has(m.id);
+      const installed = this.installedModule(m);
       const { state, health } = this.containerState(m);
       return {
         id: m.id,

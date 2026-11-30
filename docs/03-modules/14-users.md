@@ -53,7 +53,7 @@ theme button. It opens a dialog with:
 ## Admins and users
 
 Users can do everything you need day to day: open and use the apps (Maps,
-Library, Network, Files, Board, Supplies, Notes, Missions, Info), download
+Library, Network, Assistant, Files, Board, Supplies, Notes, Missions, Info), download
 map regions and books, save places, upload and rename files, post on the
 Board, edit posts and mark them done, add and change supplies, write notes
 and plan missions (deleting a note or mission: their own).

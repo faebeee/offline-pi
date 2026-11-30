@@ -7,5 +7,6 @@ import { DocsReader } from './infrastructure/docs.reader';
 @Module({
   controllers: [InfoController],
   providers: [InfoService, DocsReader],
+  exports: [DocsReader],
 })
 export class InfoModule {}

@@ -29,6 +29,7 @@ what the login screen needs (see [API](03-api.md#login-and-control-headers)).
 | Maps | `/maps` | `maps` | maps container |
 | Library | `/library`, `/library/catalog`, `/library/read` | `knowledge` | knowledge container |
 | Network | `/network` | `network` | network container |
+| Assistant | `/assistant` | `assistant` | the host's Ollama (`ASSISTANT_OLLAMA_URL`); the chat over Socket.IO `/assistant` |
 | Files | `/files` | `files` | core (`FILES_DATA_DIR`) |
 | Board | `/board` | `board` | core (`CORE_DATA_DIR/board.json`) |
 | Supplies | `/supplies` | `supplies` | core (`CORE_DATA_DIR/supplies.json`) |
@@ -68,6 +69,7 @@ installed module answers `404`.
 |---|---|
 | `/system` | System: snapshots of the Pi |
 | `/maps` | Maps: job progress |
+| `/assistant` | Assistant: the chat (questions in, answers streamed back) |
 | `/logs` | Logs: lines of a followed source |
 
 The events of each namespace are listed in [API](03-api.md#live-updates).

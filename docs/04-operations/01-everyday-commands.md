@@ -122,6 +122,18 @@ must be running.
 | `./manage.sh knowledge update` | Downloads newer versions of your books. Old versions are kept but no longer served. |
 | `./manage.sh knowledge prune` | Deletes outdated and unselected book files. Shows the list and asks first. |
 
+## Assistant models
+
+The Assistant uses the Ollama installed on the Pi, so its models are
+managed with Ollama's own command. See [Assistant](../03-modules/18-assistant.md).
+
+| Command | What it does |
+|---|---|
+| `ollama list` | The models, with their size. |
+| `ollama pull MODEL` | Downloads a model (needs internet), e.g. `qwen2.5:1.5b`. |
+| `ollama rm MODEL` | Deletes a model. |
+| `ollama ps` | The model in memory right now. |
+
 Maps has no commands of their own; everything happens in the
 web app.
 

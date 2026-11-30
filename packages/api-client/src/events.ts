@@ -7,9 +7,17 @@
  * the payload classes, run `npm run api:gen`, then add them here.
  */
 import { io, type Socket } from "socket.io-client";
-import type { Job, LogBatch, LogFollowError, MissionsChanged, NotesChanged, RunState, Snapshot, SystemInit, UpdateStatus } from "./generated/model";
+import type { AssistantChatRequest, AssistantChunk, AssistantDone, AssistantFailed, AssistantState, Job, LogBatch, LogFollowError, MissionsChanged, NotesChanged, RunState, Snapshot, SystemInit, UpdateStatus } from "./generated/model";
 
 export interface ServerEvents {
+  "/assistant": {
+    /** waiting for another answer, loading the model, or answering */
+    state: (data: AssistantState) => void;
+    /** the next piece of the answer */
+    chunk: (data: AssistantChunk) => void;
+    done: (data: AssistantDone) => void;
+    failed: (data: AssistantFailed) => void;
+  };
   "/system": {
     init: (data: SystemInit) => void;
     snapshot: (data: Snapshot) => void;
@@ -42,6 +50,12 @@ export interface ServerEvents {
 
 /** Events the browser sends, per namespace. */
 export interface ClientEvents {
+  "/assistant": {
+    /** ask: the whole conversation so far, the last message the question */
+    chat: (data: AssistantChatRequest) => void;
+    /** stop the answer with this id */
+    stop: (id: string) => void;
+  };
   "/system": Record<string, never>;
   "/maps": {
     watchJob: (jobId: string) => void;

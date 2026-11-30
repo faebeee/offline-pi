@@ -84,6 +84,14 @@ Without `--advanced`, `PORT` and `BIND_ADDRESS` keep their current values
 | `KNOWLEDGE_CONTENT_DIR` | `./data/knowledge` | ZIM files of the books chosen on the Library screen, from a few MB to hundreds of GB. Nothing is downloaded until you choose. Point it at the SSD. |
 | `KNOWLEDGE_AUTO_SYNC` | `true` | `true`: resume downloads of the selected books when the container starts (after a restart or a power cut). `false`: only from the Library screen or `./manage.sh knowledge sync`. |
 
+## Assistant
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ASSISTANT_OLLAMA_URL` | empty | The Ollama the [Assistant](../03-modules/18-assistant.md) uses, e.g. `http://127.0.0.1:11434` (Ollama on the Pi). Set by `./install.sh` when it finds one and you say yes; `--advanced` asks for any address. Empty: no Assistant screen. |
+| `ASSISTANT_KEEP_ALIVE` | `10m` | How long Ollama keeps a model in memory after an answer (`10m`, `1h`, `0` to unload at once). |
+| `ASSISTANT_CONTEXT` | `8192` | The model's context in tokens: room for what the Assistant is told about the outpost and the conversation. More needs more memory. |
+
 ## Network
 
 | Variable | Default | Meaning |

@@ -3188,6 +3188,105 @@
           "sync"
         ]
       }
+    },
+    "/api/assistant/instructions": {
+      "get": {
+        "operationId": "assistantGetInstructions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantInstructions"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What admins tell the Assistant about this outpost (admins only).",
+        "tags": [
+          "assistant"
+        ]
+      },
+      "put": {
+        "operationId": "assistantSetInstructions",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInstructionsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantInstructions"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change them; they apply to the next question (admins only).",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/api/assistant/models": {
+      "get": {
+        "operationId": "assistantModels",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssistantModel"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "The models on the Pi, by name.",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
+    "/api/assistant/status": {
+      "get": {
+        "operationId": "assistantStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantStatus"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ollama's version, the number of models and the one in memory.",
+        "tags": [
+          "assistant"
+        ]
+      }
     }
   },
   "info": {
@@ -4696,12 +4795,12 @@
             "description": "\"paused\": a download stopped on request; what it fetched is kept for a resume",
             "enum": [
               "done",
+              "cancelled",
               "running",
               "paused",
               "failed",
               "estimating",
-              "awaiting-confirmation",
-              "cancelled"
+              "awaiting-confirmation"
             ],
             "type": "string"
           },
@@ -4990,8 +5089,8 @@
             "description": "why it stopped; \"interrupted\" = the maps module stopped while it ran",
             "enum": [
               "paused",
-              "interrupted",
-              "failed"
+              "failed",
+              "interrupted"
             ]
           },
           "error": {
@@ -5807,12 +5906,12 @@
           },
           "category": {
             "enum": [
-              "other",
-              "power",
-              "food",
               "water",
+              "other",
+              "food",
               "medicine",
               "hygiene",
+              "power",
               "tools"
             ],
             "type": "string"
@@ -6526,8 +6625,8 @@
           "state": {
             "type": "string",
             "enum": [
-              "available",
               "missing",
+              "available",
               "downloading",
               "installed",
               "queued"
@@ -7193,8 +7292,8 @@
           "group": {
             "type": "string",
             "enum": [
-              "modules",
               "host",
+              "modules",
               "setup",
               "storage"
             ]
@@ -7487,10 +7586,10 @@
             "type": "string",
             "enum": [
               "done",
-              "ready",
-              "cancelled",
               "planning",
-              "active"
+              "ready",
+              "active",
+              "cancelled"
             ]
           },
           "objective": {
@@ -7566,10 +7665,10 @@
             "type": "string",
             "enum": [
               "done",
-              "ready",
-              "cancelled",
               "planning",
-              "active"
+              "ready",
+              "active",
+              "cancelled"
             ]
           },
           "index": {
@@ -7589,12 +7688,12 @@
           "kind": {
             "type": "string",
             "enum": [
-              "other",
-              "water",
               "meeting",
               "objective",
               "camp",
-              "danger"
+              "water",
+              "danger",
+              "other"
             ]
           },
           "lat": {
@@ -7633,12 +7732,12 @@
           "kind": {
             "type": "string",
             "enum": [
-              "other",
-              "water",
               "meeting",
               "objective",
               "camp",
-              "danger"
+              "water",
+              "danger",
+              "other"
             ]
           },
           "lat": {
@@ -7894,10 +7993,10 @@
           "status": {
             "enum": [
               "done",
-              "ready",
-              "cancelled",
               "planning",
-              "active"
+              "ready",
+              "active",
+              "cancelled"
             ],
             "type": "string"
           },
@@ -8284,9 +8383,9 @@
           "state": {
             "enum": [
               "done",
+              "cancelled",
               "running",
-              "failed",
-              "cancelled"
+              "failed"
             ],
             "type": "string"
           },
@@ -8722,6 +8821,277 @@
           }
         }
       },
+      "AssistantInstructions": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "number",
+            "nullable": true,
+            "description": "unix seconds, null: never set"
+          },
+          "updatedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "text",
+          "updatedAt",
+          "updatedBy"
+        ]
+      },
+      "UpdateInstructionsRequest": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "meeting points, who to call, house rules (at most 2000 characters)",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "AssistantModel": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "what to ask for, e.g. \"qwen2.5:1.5b\""
+          },
+          "size": {
+            "type": "number",
+            "description": "bytes on disk"
+          },
+          "family": {
+            "type": "string",
+            "nullable": true,
+            "description": "e.g. \"qwen2\", \"llama\""
+          },
+          "parameterSize": {
+            "type": "string",
+            "nullable": true,
+            "description": "e.g. \"1.5B\""
+          },
+          "quantization": {
+            "type": "string",
+            "nullable": true,
+            "description": "e.g. \"Q4_K_M\""
+          },
+          "modifiedAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "ISO time it was downloaded or updated"
+          }
+        },
+        "required": [
+          "name",
+          "size",
+          "family",
+          "parameterSize",
+          "quantization",
+          "modifiedAt"
+        ]
+      },
+      "AssistantStatus": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "nullable": true,
+            "description": "Ollama's version"
+          },
+          "models": {
+            "type": "number",
+            "description": "models on the Pi"
+          },
+          "loaded": {
+            "type": "string",
+            "nullable": true,
+            "description": "the model in memory now, or null"
+          }
+        },
+        "required": [
+          "version",
+          "models",
+          "loaded"
+        ]
+      },
+      "MissionsChanged": {
+        "type": "object",
+        "properties": {
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "deleted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "changed",
+          "deleted"
+        ]
+      },
+      "AssistantMessage": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ]
+      },
+      "AssistantChatRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "chosen by the browser, echoed in every answer event"
+          },
+          "model": {
+            "type": "string"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantMessage"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "model",
+          "messages"
+        ]
+      },
+      "AssistantState": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "loading",
+              "answering"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "state"
+        ]
+      },
+      "AssistantChunk": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "description": "the next piece of the answer"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ]
+      },
+      "AssistantSource": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "the page in the app, e.g. /info/03-modules/02-maps"
+          }
+        },
+        "required": [
+          "title",
+          "path"
+        ]
+      },
+      "AssistantDone": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "sources": {
+            "description": "the manual's pages it was given for this question",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantSource"
+            }
+          },
+          "reason": {
+            "type": "string",
+            "description": "the model's own words for why it stopped: \"stop\" (finished), \"length\" (too long), or \"cancelled\""
+          },
+          "tokens": {
+            "type": "number",
+            "nullable": true,
+            "description": "tokens written"
+          },
+          "seconds": {
+            "type": "number",
+            "nullable": true,
+            "description": "seconds for the whole answer, loading included"
+          },
+          "tokensPerSecond": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "sources",
+          "reason",
+          "tokens",
+          "seconds",
+          "tokensPerSecond"
+        ]
+      },
+      "AssistantFailed": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "message"
+        ]
+      },
       "SystemInit": {
         "type": "object",
         "properties": {
@@ -8797,27 +9167,6 @@
         "required": [
           "source",
           "message"
-        ]
-      },
-      "MissionsChanged": {
-        "type": "object",
-        "properties": {
-          "changed": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "deleted": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "changed",
-          "deleted"
         ]
       },
       "NotesChanged": {

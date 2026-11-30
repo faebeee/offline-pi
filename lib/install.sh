@@ -79,6 +79,60 @@ install_basics() {
   set_env BIND_ADDRESS "$UI_REPLY"
 }
 
+# ------------------------------------------------------------- assistant --
+
+# ollama_version URL - the version of the Ollama answering at URL, empty if none.
+ollama_version() {
+  local out
+  has_cmd curl || return 0
+  out="$(curl -fsS -m 3 "${1%/}/api/version" 2>/dev/null)" || return 0
+  sed -n 's/.*"version" *: *"\([^"]*\)".*/\1/p' <<<"$out"
+}
+
+# install_assistant - the Assistant screen talks to an Ollama outpost does not
+# install: the host's (ASSISTANT_OLLAMA_URL). Offered when one answers here;
+# unattended (--yes, update.sh) the current choice stays. Core runs with host
+# networking, so the URL is the same for it as for this script (not on macOS,
+# where core runs in the Podman machine: there the Mac is
+# host.containers.internal, and Ollama must listen beyond localhost).
+install_assistant() {
+  local current url version models
+  current="$(get_env ASSISTANT_OLLAMA_URL)"
+  url="${current:-http://127.0.0.1:11434}"
+  version="$(ollama_version "$url")"
+
+  if [[ "${INSTALL_ADVANCED:-}" == true ]]; then
+    ui_input "Assistant: Ollama to use (URL, empty = no Assistant)" "${current:-${version:+$url}}"
+    url="$UI_REPLY"
+    if [[ -n "$url" ]] && [[ -z "$(ollama_version "$url")" ]]; then
+      log_warn "Assistant: no Ollama answers at $url right now; set anyway (the screen says so until it does)."
+    fi
+    set_env ASSISTANT_OLLAMA_URL "$url"
+    return 0
+  fi
+
+  if [[ -z "$version" ]]; then
+    if [[ -n "$current" ]]; then
+      log_warn "Assistant: Ollama at $current does not answer; the Assistant shows that until it does."
+    else
+      ui_note "Assistant: to ask a language model on the Pi, install Ollama (curl -fsSL https://ollama.com/install.sh | sh), add a model (ollama pull qwen2.5:1.5b) and re-run ./install.sh."
+    fi
+    return 0
+  fi
+  # unattended: keep what was chosen (an update never switches it on)
+  [[ "${UI_ASSUME_YES:-}" == true ]] && return 0
+  models="$(curl -fsS -m 3 "${url%/}/api/tags" 2>/dev/null | grep -o '"name"' | wc -l | tr -d ' ')"
+  if ui_confirm "Assistant: use the Ollama on this computer ($version, ${models:-0} model(s)) for the Assistant screen?" y; then
+    if is_macos && [[ "$url" == *127.0.0.1* || "$url" == *localhost* ]]; then
+      url="http://host.containers.internal:${url##*:}"
+      ui_note "Assistant: core runs in the Podman machine; Ollama must listen beyond localhost (OLLAMA_HOST=0.0.0.0)."
+    fi
+    set_env ASSISTANT_OLLAMA_URL "$url"
+  else
+    set_env ASSISTANT_OLLAMA_URL ""
+  fi
+}
+
 # --------------------------------------------------------------- modules --
 
 # install_choose_modules - the modules to build and create (MODULES).
