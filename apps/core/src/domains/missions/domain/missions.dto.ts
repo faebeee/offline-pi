@@ -119,7 +119,10 @@ export class Mission extends MissionSummary {
   /** unix seconds */
   createdAt!: number;
   createdBy!: string | null;
+  /** the person asking may delete it (admins, and whoever created it) */
   canDelete!: boolean;
+  /** the person asking may switch sharing with other outposts (admins, and whoever created it) */
+  canShare!: boolean;
 }
 
 /** A waypoint of an open mission, for the Maps screen's mission layer. */

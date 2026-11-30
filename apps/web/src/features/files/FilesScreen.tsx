@@ -12,6 +12,7 @@ import { ago, bytes, toast } from "@outpost/ui/outpost.js";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useRef, useState, type DragEvent } from "react";
+import { useMe } from "../../app/auth";
 import { PromptDialog } from "../../app/Dialog";
 import { Screen } from "../../app/Screen";
 import { Badge, Banner, Icon, Illustration, Progress } from "../../ui/outpost";
@@ -322,6 +323,8 @@ function Uploads({
   onCancel: (id: number) => void;
   onClear: () => void;
 }) {
+  // replacing a file loses the old one like a delete: admins only (core checks)
+  const { isAdmin } = useMe();
   if (!uploads.length) return null;
   const active = uploads.filter((u) => u.state === "queued" || u.state === "sending").length;
   return (
@@ -346,7 +349,7 @@ function Uploads({
               <span>{u.state === "sending" ? `${bytes(u.sent)} of ${bytes(u.size)}` : bytes(u.size)}</span>
               {u.error && <span>{u.error}</span>}
               <span className="files-upload-actions">
-                {u.state === "exists" && (
+                {u.state === "exists" && isAdmin && (
                   <button type="button" className="btn btn-sm" onClick={() => onOverwrite(u)}>
                     Replace it
                   </button>

@@ -108,7 +108,10 @@ export class FilesController {
     );
   }
 
-  /** Upload the request body as a file (?overwrite=true replaces one). */
+  /**
+   * Upload the request body as a file. ?overwrite=true replaces one: that
+   * loses the old file like a delete, so it is an admin's call too.
+   */
   @Put('raw/*path')
   @HttpCode(201)
   @ApiExcludeEndpoint()
@@ -117,9 +120,11 @@ export class FilesController {
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @Headers('content-type') type: string | undefined,
     @Headers('content-length') length: string | undefined,
+    @CurrentUser() user: SessionUser | undefined,
     @Query('overwrite') overwrite?: string,
   ): Promise<FileEntry> {
-    assertCsrf(piMonitor);
+    if (overwrite === 'true') assertControl(piMonitor, user);
+    else assertCsrf(piMonitor);
     // core parses JSON bodies; a file must come as raw bytes
     if (type?.includes('json')) throw new UnsupportedMediaTypeException('Send the file as application/octet-stream.');
     const n = length && /^\d+$/.test(length) ? Number(length) : null;

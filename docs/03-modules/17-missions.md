@@ -43,6 +43,8 @@ open or print it in any browser, also without the Pi or internet; send it
 on by USB drive or message. Each save is a new file (the time is in the
 name). Files offers HTML pages as a download, not to open in the browser.
 Admins can delete any mission, everyone else the missions they created.
+The same goes for **Share with paired outposts**: only whoever created the
+mission, and admins, can switch it.
 
 When two people edit the same mission at the same time, the one who saves
 last wins for the whole mission; the screen says when it changed elsewhere

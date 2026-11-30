@@ -18,7 +18,8 @@ than a board post.
 - **Move** puts a note (with everything inside it) into another note or at
   the top.
 - **Delete** removes the note and every note inside it. Admins can delete
-  any note, everyone else the notes they created.
+  any note, everyone else the notes they created, as long as every note
+  inside was created by them too.
 
 Everyone with an account sees and edits all notes. When two people edit
 the same note at the same time, the one who saves last wins; the editor
@@ -28,7 +29,8 @@ says when a note changed elsewhere and offers to reload it.
 
 Each note has the switch **Share with paired outposts**. Only notes with
 it on are sent to, and changed by, other outposts when they sync (see
-[Sync](15-sync.md)); everything else stays on this outpost. A note added
+[Sync](15-sync.md)); everything else stays on this outpost. Only whoever
+created the note, and admins, can switch it. A note added
 inside a shared note is shared too, unless you switch it off.
 
 - Sync must also share **Notes** with that device (Send and Receive on

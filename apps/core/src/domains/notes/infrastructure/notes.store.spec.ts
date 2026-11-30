@@ -99,3 +99,31 @@ test('deleting a shared note travels; a child whose parent is missing shows at t
   await c.applyRemote([{ id: '00000000-0000-4000-8000-0000000000cc', parentId: top.id, title: 'Orphan', content: doc('x'), createdAt: 1, updatedAt: 1, origin: A, originName: 'A', hlc: `${String(Date.now()).padStart(13, '0')}-0000-${A}` }], []);
   assert.equal(c.list()[0].parentId, null);
 });
+
+test('a user deletes only what they wrote: moving others\' notes under one\'s own does not let them delete those', async () => {
+  const s = store(A, 'A');
+  const sam: SessionUser = { id: 'u3', username: 'sam', role: 'user' };
+  const mine = await s.create({ title: 'Mine' }, sam);
+  const theirs = await s.create({ title: 'Theirs' }, user);
+  // moving stays open (organising the tree), deleting the subtree does not
+  await s.update(theirs.id, { parentId: mine.id }, sam);
+  assert.equal(s.get(mine.id, sam).canDelete, false);
+  await assert.rejects(s.remove(mine.id, sam), /contains notes by others/);
+  assert.equal(s.list().length, 2);
+  // the writer of the inner note, or an admin, can
+  await assert.rejects(s.remove(mine.id, user), /Only an admin or whoever wrote it/);
+  assert.equal(await s.remove(mine.id, admin), 2);
+});
+
+test('only whoever wrote a note or an admin changes its sharing; anyone edits the text', async () => {
+  const s = store(A, 'A');
+  const sam: SessionUser = { id: 'u3', username: 'sam', role: 'user' };
+  const n = await s.create({ title: 'Private' }, user);
+  assert.equal(s.get(n.id, sam).canShare, false);
+  await assert.rejects(s.update(n.id, { sync: true }, sam), /change who this note is shared with/);
+  assert.equal(s.get(n.id, sam).sync, false);
+  // sending the unchanged value along with an edit is fine
+  assert.equal((await s.update(n.id, { title: 'Edited', sync: false }, sam)).title, 'Edited');
+  assert.equal((await s.update(n.id, { sync: true }, user)).sync, true);
+  assert.equal((await s.update(n.id, { sync: false }, admin)).sync, false);
+});

@@ -91,3 +91,14 @@ test('the map layer lists the waypoints of open missions only', async () => {
   await a.update(done.id, { status: 'done', waypointList: [wp('b1', 'Old')] }, admin);
   assert.deepEqual(a.waypoints().map((w) => [w.missionTitle, w.name, w.index, w.route]), [['Open', 'Camp', 0, true], ['Open', 'Hut', 1, true]]);
 });
+
+test('only the creator or an admin changes who a mission is shared with', async () => {
+  const s = store(A, 'A');
+  const sam: SessionUser = { id: 'u3', username: 'sam', role: 'user' };
+  const m = await s.create({ title: 'Kim\'s mission' }, user);
+  assert.equal(s.get(m.id, sam).canShare, false);
+  await assert.rejects(s.update(m.id, { sync: true }, sam), /change who this mission is shared with/);
+  assert.equal((await s.update(m.id, { title: 'Renamed', sync: false }, sam)).title, 'Renamed');
+  assert.equal((await s.update(m.id, { sync: true }, user)).sync, true);
+  assert.equal(s.get(m.id, admin).canShare, true);
+});

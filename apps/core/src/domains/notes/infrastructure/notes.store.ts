@@ -96,13 +96,32 @@ export class NotesStore implements OnModuleInit {
     };
   }
 
+  /**
+   * Whether USER may delete N or change who it is shared with: an admin or
+   * whoever wrote it. A note from another outpost (createdBy null) is an
+   * admin's. Editing the text stays open to every account.
+   */
+  private owns(n: StoredNote, user: SessionUser | undefined): boolean {
+    return !!user && (user.role === 'admin' || (!!n.createdBy && n.createdBy.id === user.id));
+  }
+
+  /**
+   * Deleting a note deletes every note inside it, so USER must own all of
+   * them: otherwise moving someone else's notes under one's own and
+   * deleting that would delete theirs.
+   */
+  private mayDelete(n: StoredNote, user: SessionUser | undefined): boolean {
+    return !!user && (user.role === 'admin' || this.subtree(n.id).every((x) => this.owns(x, user)));
+  }
+
   private view(n: StoredNote, user: SessionUser | undefined): Note {
     return {
       ...this.summary(n),
       content: n.content as unknown as Record<string, unknown>,
       createdAt: n.createdAt,
       createdBy: n.createdBy?.name ?? null,
-      canDelete: !!user && (user.role === 'admin' || n.createdBy?.id === user.id),
+      canDelete: this.mayDelete(n, user),
+      canShare: this.owns(n, user),
     };
   }
 
@@ -187,6 +206,10 @@ export class NotesStore implements OnModuleInit {
 
   async update(id: string, body: UpdateNoteRequest, user: SessionUser | undefined): Promise<Note> {
     const n = this.find(id);
+    // sharing sends the note to other outposts: the writer's (or an admin's) call
+    if (body.sync !== undefined && body.sync !== n.sync && !this.owns(n, user)) {
+      throw new ForbiddenException('Only an admin or whoever wrote it can change who this note is shared with.');
+    }
     if (body.parentId !== undefined) n.parentId = this.checkParent(body.parentId, id);
     if (body.title !== undefined) n.title = body.title || 'Untitled';
     if (body.content !== undefined) {
@@ -201,10 +224,11 @@ export class NotesStore implements OnModuleInit {
     return this.view(n, user);
   }
 
-  /** Deletes the note and every note inside it (admins, or whoever created it). */
+  /** Deletes the note and every note inside it (admins, or whoever wrote all of them). */
   async remove(id: string, user: SessionUser | undefined): Promise<number> {
     const n = this.find(id);
-    if (!user || (user.role !== 'admin' && n.createdBy?.id !== user.id)) throw new ForbiddenException('Only an admin or whoever wrote it can delete this note.');
+    if (!this.owns(n, user)) throw new ForbiddenException('Only an admin or whoever wrote it can delete this note.');
+    if (!this.mayDelete(n, user)) throw new ForbiddenException('This note contains notes by others. Only an admin can delete it.');
     const gone = this.subtree(id);
     const ids = new Set(gone.map((x) => x.id));
     this.data.notes = this.data.notes.filter((x) => !ids.has(x.id));

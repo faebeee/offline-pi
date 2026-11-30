@@ -41,18 +41,21 @@ Each card has buttons:
 | Button | What it does |
 |---|---|
 | MARK AS MET / TAKEN / OLD / OVER | The need was met, the offer taken, the check-in or notice is out of date. The post stays, crossed out, at the end. Press it again to bring it back. |
-| EDIT | Change the post. |
+| EDIT | Change the post. Whoever posted it, and admins. |
 | PIN / UNPIN | Keep the post at the top, for example the distribution times. Admins only. |
-| Delete | Removes the post for good, after a question. Admins only. |
+| Delete | Removes the post for good, after a question. Whoever posted it, and admins. |
 
 Done posts are hidden until you press SHOW `<N>` DONE POSTS at the end of
 the list.
 
 ## Who can do what
 
-Everyone with an account can post, edit and mark posts done. The name on a
-post is only what its author typed, not the account. Only admins can pin
-and delete posts (see [Users and login](14-users.md#admins-and-users)).
+Everyone with an account can post and mark posts done. Only whoever posted
+a post, and admins, can edit or delete it; a post from another outpost, or
+from before accounts existed, only an admin. The name on a post is what its
+author typed; when the account that posted it has another name, the card
+shows that too (`account <name>`). Only admins can pin posts (see
+[Users and login](14-users.md#admins-and-users)).
 
 ## Where the posts are
 

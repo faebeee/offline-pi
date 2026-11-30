@@ -1641,7 +1641,7 @@
             }
           }
         },
-        "summary": "Change a post, mark it done, or pin it (pinning: admin only).",
+        "summary": "Change a post (whoever posted it, or an admin), mark it done (anyone), or pin it (admin only).",
         "tags": [
           "board"
         ]
@@ -1672,7 +1672,7 @@
             "description": ""
           }
         },
-        "summary": "Delete a post.",
+        "summary": "Delete a post (whoever posted it, or an admin).",
         "tags": [
           "board"
         ]
@@ -5911,7 +5911,16 @@
           "author": {
             "type": "string",
             "nullable": true,
-            "description": "who wrote it, as typed (there are no accounts)"
+            "description": "who wrote it, as typed (it may be a name other than the account's)"
+          },
+          "createdBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "the account that posted it here (null: from another outpost, or from before accounts)"
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "the person asking may change it: admins, and whoever posted it"
           },
           "pinned": {
             "type": "boolean",
@@ -5946,6 +5955,8 @@
           "title",
           "body",
           "author",
+          "createdBy",
+          "canEdit",
           "pinned",
           "done",
           "createdAt",
@@ -7584,7 +7595,11 @@
           },
           "canDelete": {
             "type": "boolean",
-            "description": "the person asking may delete it (admins, and whoever created it)"
+            "description": "the person asking may delete it: admins, and whoever wrote it and every note inside it"
+          },
+          "canShare": {
+            "type": "boolean",
+            "description": "the person asking may switch sharing with other outposts (admins, and whoever wrote it)"
           },
           "id": {
             "type": "string"
@@ -7625,6 +7640,7 @@
           "createdAt",
           "createdBy",
           "canDelete",
+          "canShare",
           "id",
           "parentId",
           "title",
@@ -8104,7 +8120,12 @@
             "nullable": true
           },
           "canDelete": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "the person asking may delete it (admins, and whoever created it)"
+          },
+          "canShare": {
+            "type": "boolean",
+            "description": "the person asking may switch sharing with other outposts (admins, and whoever created it)"
           },
           "id": {
             "type": "string"
@@ -8180,6 +8201,7 @@
           "createdAt",
           "createdBy",
           "canDelete",
+          "canShare",
           "id",
           "title",
           "status",

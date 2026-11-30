@@ -38,7 +38,8 @@ screen (on a computer). They go into the folder you are in. A card shows
 each upload with a progress bar; you can cancel one while it runs.
 
 - If a file with the same name is already there, the upload stops with
-  `EXISTS`. Press REPLACE IT to overwrite it, or rename one of the two.
+  `EXISTS`. Rename one of the two, or (admins only) press REPLACE IT to
+  overwrite it.
 - A file larger than `FILES_MAX_UPLOAD_MB` (4 GB by default) is refused.
 - An upload is also refused when it would leave less than
   `FILES_MIN_FREE_MB` (1 GB by default) free on the disk, so the Pi never
@@ -52,7 +53,8 @@ Press FOLDER to make a new folder in the one you are in.
 ## Who can do what
 
 Everyone with an account can upload, rename and download. Only admins can
-delete files and folders (see
+delete files and folders, or replace a file by uploading one with the same
+name (see
 [Users and login](14-users.md#admins-and-users)). If outpost is reachable
 by people you don't know, for example on an open hotspot, give them a user
 account rather than an admin one, and use [Network](10-network.md) to block

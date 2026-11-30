@@ -70,8 +70,14 @@ Only admins can also do the control actions:
 - start and stop modules: the switches on [Home](01-home.md), START on the
   module gate, the containers card on [System](05-system.md),
 - block, unblock and forget devices on [Network](10-network.md),
-- delete shared files and folders on [Files](11-files.md),
-- pin and delete posts on the [Board](12-board.md),
+- delete or replace shared files and folders on [Files](11-files.md),
+- delete map regions on [Maps](02-maps.md), and remove books from the
+  [Library](03-library.md) selection (adding books and downloading new
+  regions is open to everyone),
+- pin posts on the [Board](12-board.md), and edit or delete other
+  people's posts,
+- delete other people's notes and missions, and switch their sharing with
+  other outposts,
 - delete items on [Supplies](13-supplies.md),
 - manage accounts on the Users screen.
 

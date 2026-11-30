@@ -261,8 +261,8 @@ export class ToolRegistry {
           return {
             label: `Post on the board (${body.kind}): "${body.title}"`,
             details: body.body ? [body.body] : [],
-            run: async () => {
-              await this.board.create(body);
+            run: async (u) => {
+              await this.board.create(body, u);
               return { message: `Posted "${body.title}" on the board.`, path: '/board' };
             },
           };

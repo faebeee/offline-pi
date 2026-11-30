@@ -228,6 +228,19 @@ guide: `docs/03-modules/14-users.md`.
 - **New endpoints are protected by default.** Only add to the public list
   in `auth.middleware.ts` what the login screen needs. A module marked
   `"admin": true` is admin only as a whole (see the manifest).
+- **Ownership.** Records people create (board posts, notes, missions)
+  store `createdBy: { id, name }` from the session (never a typed name;
+  it does not travel with sync). Anyone may read them, and editing content
+  stays as open as the feature intends (notes and missions are edited
+  together, board posts are not). But **deleting, replacing, and switching
+  sharing with other outposts are for the creator or an admin**; a record
+  without `createdBy` (from another outpost, or from before accounts) is an
+  admin's. The check lives in the store (`owns(record, user)`), the view
+  tells the web app (`canEdit`/`canDelete`/`canShare`) so it disables what
+  core would refuse. A delete that takes other records along (a note's
+  subtree) needs the right to delete each of them. Shared data without an
+  owner (files, map regions, library books) is deleted or replaced by
+  admins only.
 - **Guards** in `platform/http/control-guard.ts`: `assertCsrf(piMonitor)`
   (the `X-Pi-Monitor: 1` header on every state-changing call),
   `assertControl(piMonitor, user)` (CSRF + admin, for control actions:

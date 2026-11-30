@@ -414,7 +414,8 @@ function NoteBody({
             role="switch"
             aria-checked={note.sync}
             aria-labelledby={`${titleId}-sync`}
-            disabled={update.isPending}
+            title={note.canShare ? undefined : "Only an admin or whoever wrote it can change this"}
+            disabled={update.isPending || !note.canShare}
             onClick={() => update.mutate({ sync: !note.sync })}
           />
         </div>

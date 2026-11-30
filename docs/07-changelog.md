@@ -16,6 +16,17 @@ under **Unreleased**.
 - Only an admin can delete a map region, replace one, or remove books from
   the Library selection (that deletes them). Users can still download new
   regions and add books.
+- Board: a post can only be edited or deleted by whoever posted it, or an
+  admin (before: anyone edited, only admins deleted). Posts written before
+  this version, and posts from other outposts, are an admin's. Anyone can
+  still mark a post done. When the typed name differs from the account
+  that posted it, the card also shows the account.
+- Notes and missions: only whoever created one, or an admin, can switch
+  its sharing with other outposts. Deleting a note needs the right to
+  delete every note inside it, so nobody can delete other people's notes
+  by moving them into their own.
+- Files: replacing a file by uploading one with the same name is admin
+  only, like deleting.
 - Action needed if you use the hotspot fallback (`host/hotspot-pi`): it no
   longer starts with the example password `hotspotpassword` or one shorter
   than 8 characters. Set your own `HOTSPOT_PASSWORD` in

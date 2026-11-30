@@ -15,10 +15,17 @@ export interface BoardPost {
   title: string;
   body: string;
   /**
-     * who wrote it, as typed (there are no accounts)
+     * who wrote it, as typed (it may be a name other than the account's)
      * @nullable
      */
   author: string | null;
+  /**
+     * the account that posted it here (null: from another outpost, or from before accounts)
+     * @nullable
+     */
+  createdBy: string | null;
+  /** the person asking may change it: admins, and whoever posted it */
+  canEdit: boolean;
   /** shown first */
   pinned: boolean;
   /** a need met, an offer taken: kept, shown last */

@@ -39,8 +39,10 @@ export class Note extends NoteSummary {
   createdAt!: number;
   /** the account that created it (null: unknown or from another outpost) */
   createdBy!: string | null;
-  /** the person asking may delete it (admins, and whoever created it) */
+  /** the person asking may delete it: admins, and whoever wrote it and every note inside it */
   canDelete!: boolean;
+  /** the person asking may switch sharing with other outposts (admins, and whoever wrote it) */
+  canShare!: boolean;
 }
 
 /** Socket.IO /notes "changed": notes changed or deleted (by someone else, or a sync). */

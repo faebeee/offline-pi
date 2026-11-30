@@ -14,6 +14,7 @@ import { ago, toast } from "@outpost/ui/outpost.js";
 import type { StatusState } from "@outpost/ui/outpost.js";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
+import { useMe } from "../../app/auth";
 import { Dialog } from "../../app/Dialog";
 import { Screen } from "../../app/Screen";
 import { Badge, Banner, Icon, Illustration } from "../../ui/outpost";
@@ -196,6 +197,7 @@ function PostCard({ post: p, onEdit, onChanged }: { post: BoardPost; onEdit: () 
     onSettled: onChanged,
   });
   const error = update.error ?? remove.error;
+  const { isAdmin } = useMe();
 
   return (
     <li className={`card board-post${p.done ? " is-done" : ""}${p.pinned ? " is-pinned" : ""}`}>
@@ -212,7 +214,13 @@ function PostCard({ post: p, onEdit, onChanged }: { post: BoardPost; onEdit: () 
           </span>
         )}
         <span className="board-post-meta label">
-          {[p.author, ago(p.createdAt), p.updatedAt - p.createdAt > 60 ? `edited ${ago(p.updatedAt)}` : null]
+          {[
+            p.author,
+            // the typed name may be anyone's: show the account when it differs
+            p.createdBy && p.createdBy !== p.author ? `account ${p.createdBy}` : null,
+            ago(p.createdAt),
+            p.updatedAt - p.createdAt > 60 ? `edited ${ago(p.updatedAt)}` : null,
+          ]
             .filter(Boolean)
             .join(" · ")}
         </span>
@@ -224,14 +232,21 @@ function PostCard({ post: p, onEdit, onChanged }: { post: BoardPost; onEdit: () 
           <Icon name={p.done ? "refresh" : "ok"} />
           {p.done ? k.undo : k.done}
         </button>
-        <button type="button" className="btn btn-sm" onClick={onEdit}>
+        <button
+          type="button"
+          className="btn btn-sm"
+          disabled={!p.canEdit}
+          title={p.canEdit ? undefined : "Only an admin or whoever posted it can change this post"}
+          onClick={onEdit}
+        >
           <Icon name="edit" />
           Edit
         </button>
         <button
           type="button"
           className="btn btn-sm"
-          disabled={update.isPending}
+          disabled={update.isPending || !isAdmin}
+          title={isAdmin ? undefined : "Only an admin can pin posts"}
           aria-pressed={p.pinned}
           onClick={() => update.mutate({ pinned: !p.pinned })}
         >
@@ -242,8 +257,8 @@ function PostCard({ post: p, onEdit, onChanged }: { post: BoardPost; onEdit: () 
           type="button"
           className="btn btn-sm btn-icon"
           aria-label="Delete post"
-          title="Delete"
-          disabled={remove.isPending}
+          title={p.canEdit ? "Delete" : "Only an admin or whoever posted it can delete this post"}
+          disabled={remove.isPending || !p.canEdit}
           onClick={() => window.confirm(`Delete "${p.title}"? This can't be undone.`) && remove.mutate()}
         >
           <Icon name="trash" />

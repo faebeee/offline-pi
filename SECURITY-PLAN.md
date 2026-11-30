@@ -80,20 +80,43 @@ Line numbers are from the audit and may have moved.
 Write one rule into AGENTS.md: only the creator or an admin may edit,
 delete, move or share an item. Then apply it:
 
-- [ ] **Notes** `apps/core/src/domains/notes/infrastructure/notes.store.ts`:
+- [x] **Notes** `apps/core/src/domains/notes/infrastructure/notes.store.ts`:
   - moving (`parentId`) someone else's note, then deleting your own parent,
     deletes theirs (`remove()` checks only the root of the subtree);
   - anyone can set `sync: true` on someone else's private note (shares it
     with peers).
   Re-parent and `sync` only for the owner or an admin; delete only if the
   caller owns every note in the subtree (or is admin).
-- [ ] **Missions** `missions.store.ts`: same `sync` rule.
-- [ ] **Board** `board.store.ts` `update()`, `board.controller.ts`: anyone
+- [x] **Missions** `missions.store.ts`: same `sync` rule.
+- [x] **Board** `board.store.ts` `update()`, `board.controller.ts`: anyone
   edits any post and sets a free-text `author`. Add `createdBy` from the
   session, edits by the creator or an admin, `author` from the account.
-- [ ] **Files** `files.controller.ts` `PUT raw/...?overwrite=true` needs
+- [x] **Files** `files.controller.ts` `PUT raw/...?overwrite=true` needs
   only CSRF, but works as a delete (delete is admin-only). Admin only, or
   the uploader only.
+
+- [x] The rule in AGENTS.md ("Accounts and login", **Ownership**).
+
+### Phase 1 notes (done 2026-11-30, not committed yet)
+
+- The rule as applied: deleting, replacing and switching sharing are for
+  the creator or an admin; editing content stays as open as each feature
+  intends. Notes and missions stay collaborative (anyone edits the text);
+  board posts are edited by whoever posted them (or an admin); anyone may
+  still mark a post done.
+- Notes: moving stays open (organising the tree); instead a delete needs
+  ownership of every note in the subtree, which closes the
+  move-then-delete hole. `canDelete` reflects that, `canShare` is new.
+- Board: `createdBy` is stored from the session and not synced. Posts from
+  before this change and from peers have none: admin only. The typed
+  `author` stays (a check-in can be about someone else); the card also
+  shows the account when it differs. Delete is now creator or admin
+  (before: admin only).
+- Files has no uploader record, so overwrite is admin only (not "uploader
+  only").
+- Still open: maps discard/cancel/pause of unfinished downloads stay open
+  to every account (the maps container records no owner for jobs).
+- Tests: board, notes and missions specs cover the new rules.
 
 ## Phase 2: safe by default (structural)
 

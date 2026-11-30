@@ -356,7 +356,7 @@ export const useBoardCreate = <TError = ErrorType<unknown>,
 }
 
 /**
- * @summary Change a post, mark it done, or pin it (pinning: admin only).
+ * @summary Change a post (whoever posted it, or an admin), mark it done (anyone), or pin it (admin only).
  */
 export const boardUpdate = async (id: number,
     updatePostRequest: UpdatePostRequest, options?: Parameters<typeof apiFetch>[1]): Promise<BoardPost> => {
@@ -422,7 +422,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type BoardUpdateMutationError = ErrorType<unknown>
     export type BoardUpdateMutationVariables = {id: number;data: UpdatePostRequest}
 
-    /** @summary Change a post, mark it done, or pin it (pinning: admin only). */
+    /** @summary Change a post (whoever posted it, or an admin), mark it done (anyone), or pin it (admin only). */
 export const useBoardUpdate = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof boardUpdate>>, TError,BoardUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -442,7 +442,7 @@ export const useBoardUpdate = <TError = ErrorType<unknown>,
 }
 
 /**
- * @summary Delete a post.
+ * @summary Delete a post (whoever posted it, or an admin).
  */
 export const boardRemove = async (id: number, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
 
@@ -493,7 +493,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type BoardRemoveMutationError = ErrorType<unknown>
     export type BoardRemoveMutationVariables = {id: number}
 
-    /** @summary Delete a post. */
+    /** @summary Delete a post (whoever posted it, or an admin). */
 export const useBoardRemove = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof boardRemove>>, TError,BoardRemoveMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<

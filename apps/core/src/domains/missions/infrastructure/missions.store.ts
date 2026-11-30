@@ -87,7 +87,8 @@ export class MissionsStore implements OnModuleInit {
       area: m.area, briefing: m.briefing as unknown as Record<string, unknown>, noteIds: m.noteIds, route: m.route,
       waypointList: m.waypointList, timetable: m.timetable, team: m.team, checklist: m.checklist, comms: m.comms, risks: m.risks,
       createdAt: m.createdAt, createdBy: m.createdBy?.name ?? null,
-      canDelete: !!user && (user.role === 'admin' || m.createdBy?.id === user.id),
+      canDelete: this.owns(m, user),
+      canShare: this.owns(m, user),
     };
   }
 
@@ -150,8 +151,17 @@ export class MissionsStore implements OnModuleInit {
     return this.view(m, user);
   }
 
+  /** An admin or whoever created M (a mission from another outpost: an admin's). */
+  private owns(m: StoredMission, user: SessionUser | undefined): boolean {
+    return !!user && (user.role === 'admin' || (!!m.createdBy && m.createdBy.id === user.id));
+  }
+
   async update(id: string, body: UpdateMissionRequest, user: SessionUser | undefined): Promise<Mission> {
     const m = this.find(id);
+    // sharing sends the mission to other outposts: the creator's (or an admin's) call
+    if (body.sync !== undefined && body.sync !== m.sync && !this.owns(m, user)) {
+      throw new ForbiddenException('Only an admin or whoever created it can change who this mission is shared with.');
+    }
     const c = cleanContent(body as unknown as Record<string, unknown>, content(m));
     if (this.tooBig(c)) throw new BadRequestException('The mission is too big. Shorten the briefing or the lists.');
     Object.assign(m, c);
@@ -165,7 +175,7 @@ export class MissionsStore implements OnModuleInit {
 
   async remove(id: string, user: SessionUser | undefined): Promise<void> {
     const m = this.find(id);
-    if (!user || (user.role !== 'admin' && m.createdBy?.id !== user.id)) throw new ForbiddenException('Only an admin or whoever created it can delete this mission.');
+    if (!this.owns(m, user)) throw new ForbiddenException('Only an admin or whoever created it can delete this mission.');
     this.data.missions = this.data.missions.filter((x) => x !== m);
     if (m.sync) this.data.tombstones.push({ uid: m.id, origin: m.origin, hlc: this.instance.now(), seq: ++this.data.seq, deletedAt: now() });
     await this.save([], [id]);

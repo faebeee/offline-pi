@@ -72,7 +72,8 @@ a short description, the language, an approximate size and a state badge:
 | `NOT DOWNLOADED` | Selected, but not on the Pi yet (for example no internet during the last sync) |
 | `WILL BE DELETED` | Installed, and you have unticked it |
 
-1. Tick the books you want. Untick an installed book to delete it.
+1. Tick the books you want. Untick an installed book to delete it (admins
+   only: for other accounts the books this box keeps can't be unticked).
 2. Check the summary at the bottom: how many books will be downloaded and
    about how much, how many deleted, and the free space on the library
    disk. A `Probably not enough space` banner warns you when the selection

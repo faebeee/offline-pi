@@ -130,6 +130,8 @@ export function Overview({
             role="switch"
             aria-checked={draft.sync}
             aria-labelledby={syncId}
+            title={mission.canShare ? undefined : "Only an admin or whoever created it can change this"}
+            disabled={!mission.canShare}
             onClick={() => m.change({ sync: !draft.sync })}
           />
         </div>

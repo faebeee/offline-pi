@@ -1,4 +1,5 @@
-import { ConflictException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
+import type { SessionUser } from '../../../platform/auth/auth.service';
 import { randomUUID } from 'node:crypto';
 import { hlcFromSeconds, plausibleHlc } from '../../../platform/instance/hlc';
 import { InstanceService } from '../../../platform/instance/instance.service';
@@ -9,8 +10,12 @@ import { POST_KINDS } from '../domain/board.dto';
 
 export const MAX_POSTS = 5000;
 
-/** What is stored per post: the API fields (without origin) and the sync fields. */
-type StoredPost = Omit<BoardPost, 'origin'> & SyncMeta;
+/**
+ * What is stored per post: the API fields (without origin and the
+ * per-account ones) and the sync fields. createdBy is local: it does not
+ * travel with sync (account ids mean nothing on another outpost).
+ */
+type StoredPost = Omit<BoardPost, 'origin' | 'createdBy' | 'canEdit'> & SyncMeta & { createdBy?: { id: string; name: string } | null };
 type Stored = { nextId: number; seq: number; posts: StoredPost[]; tombstones: Tombstone[] };
 
 /** A post as another instance gets it: the content and its sync fields, no local id or pin. */
@@ -23,7 +28,7 @@ const now = () => Math.floor(Date.now() / 1000);
 const UID = /^[0-9a-f-]{8,64}$/;
 
 /** pinned first, done last, newest change first */
-const order = (a: Omit<BoardPost, 'origin'>, b: Omit<BoardPost, 'origin'>) =>
+const order = (a: StoredPost, b: StoredPost) =>
   Number(b.pinned) - Number(a.pinned) || Number(a.done) - Number(b.done) || b.updatedAt - a.updatedAt || b.id - a.id;
 
 /** A post from another instance, checked like a request body (it is untrusted input). */
@@ -105,16 +110,30 @@ export class BoardStore implements OnModuleInit {
     if (posts.length) this.logger.log(`Loaded ${posts.length} posts from ${this.file.path}`);
   }
 
-  private view(p: StoredPost): BoardPost {
-    const { uid: _uid, origin, originName, hlc: _hlc, seq: _seq, ...post } = p;
-    return { ...post, origin: origin === this.instance.id ? null : { id: origin, name: originName } };
+  /**
+   * Whether USER may change P's content or delete it: an admin or whoever
+   * posted it. A post from another outpost or from before accounts
+   * (createdBy null) is an admin's.
+   */
+  private owns(p: StoredPost, user: SessionUser | undefined): boolean {
+    return !!user && (user.role === 'admin' || (!!p.createdBy && p.createdBy.id === user.id));
   }
 
-  list(kind?: PostKind, includeDone = true): BoardPost[] {
+  private view(p: StoredPost, user?: SessionUser): BoardPost {
+    const { uid: _uid, origin, originName, hlc: _hlc, seq: _seq, createdBy, ...post } = p;
+    return {
+      ...post,
+      createdBy: createdBy?.name ?? null,
+      canEdit: this.owns(p, user),
+      origin: origin === this.instance.id ? null : { id: origin, name: originName },
+    };
+  }
+
+  list(kind?: PostKind, includeDone = true, user?: SessionUser): BoardPost[] {
     return this.data.posts
       .filter((p) => (!kind || p.kind === kind) && (includeDone || !p.done))
       .sort(order)
-      .map((p) => this.view(p));
+      .map((p) => this.view(p, user));
   }
 
   status(): BoardStatus {
@@ -127,7 +146,7 @@ export class BoardStore implements OnModuleInit {
     return { kinds, total: this.data.posts.length, updatedAt };
   }
 
-  async create(body: CreatePostRequest): Promise<BoardPost> {
+  async create(body: CreatePostRequest, user: SessionUser | undefined): Promise<BoardPost> {
     if (this.data.posts.length >= MAX_POSTS) {
       throw new ConflictException(`The board is full (${MAX_POSTS} posts). Delete old ones first.`);
     }
@@ -138,6 +157,7 @@ export class BoardStore implements OnModuleInit {
       title: body.title,
       body: body.body ?? '',
       author: body.author || null,
+      createdBy: user ? { id: user.id, name: user.username } : null,
       pinned: false,
       done: false,
       createdAt: t,
@@ -150,11 +170,14 @@ export class BoardStore implements OnModuleInit {
     };
     this.data.posts.push(post);
     await this.save();
-    return this.view(post);
+    return this.view(post, user);
   }
 
-  async update(id: number, body: UpdatePostRequest): Promise<BoardPost> {
+  /** Pinning is checked by the controller (admin only); marking done is open to anyone. */
+  async update(id: number, body: UpdatePostRequest, user: SessionUser | undefined): Promise<BoardPost> {
     const post = this.find(id);
+    const edits = [body.kind, body.title, body.body, body.author].some((v) => v !== undefined);
+    if (edits && !this.owns(post, user)) throw new ForbiddenException('Only an admin or whoever posted it can change this post.');
     if (body.kind !== undefined) post.kind = body.kind;
     if (body.title !== undefined) post.title = body.title;
     if (body.body !== undefined) post.body = body.body;
@@ -169,11 +192,12 @@ export class BoardStore implements OnModuleInit {
       post.seq = ++this.data.seq;
     }
     await this.save();
-    return this.view(post);
+    return this.view(post, user);
   }
 
-  async remove(id: number): Promise<void> {
+  async remove(id: number, user: SessionUser | undefined): Promise<void> {
     const post = this.find(id);
+    if (!this.owns(post, user)) throw new ForbiddenException('Only an admin or whoever posted it can delete this post.');
     this.data.posts = this.data.posts.filter((p) => p.id !== id);
     this.data.tombstones.push({ uid: post.uid, origin: post.origin, hlc: this.instance.now(), seq: ++this.data.seq, deletedAt: now() });
     await this.save();

@@ -110,7 +110,7 @@ size. Tap a row to zoom the map to that region.
 - **Delete** (bin icon): opens a confirmation that says how much space it
   frees. Hold DELETE `<REGION>` for 3 seconds (or hold Space or Enter).
   Release early to cancel. The area stops working offline. Saved places
-  are kept.
+  are kept. Admins only: for other accounts the button is disabled.
 
 To update a region to newer map data, delete it and download it again.
 

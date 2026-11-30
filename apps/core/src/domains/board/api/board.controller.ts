@@ -10,8 +10,8 @@ import { BoardStore } from '../infrastructure/board.store';
  * Domain "board": the notice board of everyone on the Pi's network
  * (notices, needs, offers, check-ins). Core keeps it itself
  * (CORE_DATA_DIR/board.json), there is no container.
- * Anyone may post, edit and mark done; pinning and deleting are control
- * actions (admin only).
+ * Anyone may post and mark done; changing or deleting a post is for whoever
+ * posted it or an admin; pinning is a control action (admin only).
  */
 @ApiTags('board')
 @Controller('api/board')
@@ -28,20 +28,28 @@ export class BoardController {
   @Get('posts')
   @ApiQuery({ name: 'kind', required: false, enum: POST_KINDS })
   @ApiQuery({ name: 'includeDone', required: false, type: Boolean })
-  posts(@Query('kind') kind?: string, @Query('includeDone') includeDone?: string): BoardPost[] {
+  posts(
+    @Query('kind') kind?: string,
+    @Query('includeDone') includeDone?: string,
+    @CurrentUser() user?: SessionUser,
+  ): BoardPost[] {
     if (kind && !POST_KINDS.includes(kind as PostKind)) throw new BadRequestException(`unknown kind "${kind}"`);
-    return this.board.list((kind || undefined) as PostKind | undefined, includeDone !== 'false');
+    return this.board.list((kind || undefined) as PostKind | undefined, includeDone !== 'false', user);
   }
 
   /** Add a post. */
   @Post('posts')
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  create(@Body() body: CreatePostRequest, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<BoardPost> {
+  create(
+    @Body() body: CreatePostRequest,
+    @Headers('x-pi-monitor') piMonitor: string | undefined,
+    @CurrentUser() user: SessionUser | undefined,
+  ): Promise<BoardPost> {
     assertCsrf(piMonitor);
-    return this.board.create(body);
+    return this.board.create(body, user);
   }
 
-  /** Change a post, mark it done, or pin it (pinning: admin only). */
+  /** Change a post (whoever posted it, or an admin), mark it done (anyone), or pin it (admin only). */
   @Patch('posts/:id')
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
   update(
@@ -52,10 +60,10 @@ export class BoardController {
   ): Promise<BoardPost> {
     if (body.pinned !== undefined) assertControl(piMonitor, user);
     else assertCsrf(piMonitor);
-    return this.board.update(id, body);
+    return this.board.update(id, body, user);
   }
 
-  /** Delete a post. */
+  /** Delete a post (whoever posted it, or an admin). */
   @Delete('posts/:id')
   @HttpCode(204)
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
@@ -64,7 +72,7 @@ export class BoardController {
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
   ): Promise<void> {
-    assertControl(piMonitor, user);
-    return this.board.remove(id);
+    assertCsrf(piMonitor);
+    return this.board.remove(id, user);
   }
 }

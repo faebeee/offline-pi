@@ -22,8 +22,12 @@ export class BoardPost {
   kind!: 'notice' | 'need' | 'offer' | 'checkin';
   title!: string;
   body!: string;
-  /** who wrote it, as typed (there are no accounts) */
+  /** who wrote it, as typed (it may be a name other than the account's) */
   author!: string | null;
+  /** the account that posted it here (null: from another outpost, or from before accounts) */
+  createdBy!: string | null;
+  /** the person asking may change it: admins, and whoever posted it */
+  canEdit!: boolean;
   /** shown first */
   pinned!: boolean;
   /** a need met, an offer taken: kept, shown last */
@@ -78,7 +82,7 @@ export class CreatePostRequest {
   author?: string;
 }
 
-/** Only the fields given change. Pinning is for admins. */
+/** Only the fields given change. Pinning is for admins; changing the content is for whoever posted it or an admin; anyone may mark it done. */
 export class UpdatePostRequest {
   @IsOptional()
   @IsIn(POST_KINDS)

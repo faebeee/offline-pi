@@ -18,8 +18,10 @@ export interface Note {
      * @nullable
      */
   createdBy: string | null;
-  /** the person asking may delete it (admins, and whoever created it) */
+  /** the person asking may delete it: admins, and whoever wrote it and every note inside it */
   canDelete: boolean;
+  /** the person asking may switch sharing with other outposts (admins, and whoever wrote it) */
+  canShare: boolean;
   id: string;
   /**
      * the note it is inside; null: at the top
