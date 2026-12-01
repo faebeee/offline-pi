@@ -206,7 +206,10 @@ guide: `docs/03-modules/14-users.md`.
 
 - **Kernel** `src/platform/auth/`: `UsersStore` (`CORE_DATA_DIR/users.json`,
   scrypt hashes in `password.ts`), `SessionsStore` (`sessions.json`, only
-  the SHA-256 of each token; 30 days), `AuthService.resolve()` (session
+  the SHA-256 of each token; 30 days; per login also the device summary
+  from the User-Agent, the last address and last use, written at most
+  every 5 minutes; admins list and end them by a `ref` derived from the
+  hash, `/api/users/:id/sessions`), `AuthService.resolve()` (session
   cookie `outpost_session` over HTTP, `__Secure-outpost_session` (Secure)
   over HTTPS, both httpOnly and SameSite=Strict, or the bearer token;
   `sessionTokens()` reads them, the HTTPS one first. Two names because a
@@ -552,7 +555,7 @@ then sources `lib/common.sh` (and what else it needs).
   scripts parse their config with an allow-list of keys
   (`read_config` in `hotspot-fallback.sh`). Core writes to `CORE_DATA_DIR` (`modules.json`, `history.json`,
   `board.json`, `supplies.json`, `users.json`, `sessions.json`,
-  `cli.token`, `update.json`, `instance.json`, `sync/`, `notes.json`, `missions.json`, `tls/`, `connect.json`) and the Files folder (`FILES_DATA_DIR`).
+  `cli.token`, `update.json`, `instance.json`, `sync/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `device-names.json`) and the Files folder (`FILES_DATA_DIR`).
 - Every compose call goes through `compose` in `lib/common.sh`, which adds
   `-p outpost -f compose.yml --env-file .env` and prefers `podman compose`
   over `podman-compose`. On macOS it always uses `podman-compose` (`podman

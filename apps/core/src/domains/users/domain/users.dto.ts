@@ -92,3 +92,19 @@ export class UpdateUserRequest {
   @MaxLength(200)
   password?: string;
 }
+
+/** One login of an account: a browser or device that is logged in. */
+export class LoginSession {
+  /** a handle for this login (not its token) */
+  ref!: string;
+  /** browser and system, e.g. "Chrome on Android" */
+  device!: string;
+  /** the address it was last used from */
+  ip!: string | null;
+  /** when it logged in (unix seconds); null for logins from before this list */
+  createdAt!: number | null;
+  /** when it was last used (unix seconds, to the minute) */
+  lastSeen!: number | null;
+  /** the login of the browser asking */
+  current!: boolean;
+}

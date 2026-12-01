@@ -112,7 +112,7 @@ export class AuthController {
 
   /** Over HTTPS the Secure cookie (SECURE_SESSION_COOKIE), over HTTP the plain one. */
   private async startSession(req: Request, res: Response, userId: string): Promise<void> {
-    const token = await this.auth.sessions.create(userId);
+    const token = await this.auth.sessions.create(userId, { userAgent: req.headers['user-agent'], ip: req.socket.remoteAddress });
     res.cookie(req.secure ? SECURE_SESSION_COOKIE : SESSION_COOKIE, token, {
       httpOnly: true,
       sameSite: 'strict',

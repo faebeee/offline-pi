@@ -39,6 +39,11 @@ host (root):  outpost-network-guard.path ── watches DATA_DIR/blocked.macs
                                                  DATA_DIR/hotspot.json
 ```
 
+Device names ("Anna's phone") are core's, not the container's: core keeps
+them by MAC address in `CORE_DATA_DIR/device-names.json`
+(`DeviceNamesStore`, `PUT /api/network/clients/:mac/name`, admins) and adds
+them to every device it returns.
+
 - The container uses host networking. Reading the station list needs no
   privileges, so it runs unprivileged like every module.
 - Changing the firewall needs root, which a rootless container doesn't

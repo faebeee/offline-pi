@@ -27,7 +27,8 @@ import type {
 import type {
   BlockRequest,
   HotspotClient,
-  NetworkStatus
+  NetworkStatus,
+  SetDeviceNameRequest
 } from '../model';
 
 import { apiFetch } from '../../fetcher';
@@ -480,4 +481,96 @@ export const useNetworkForget = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getNetworkForgetMutationOptions(options), queryClient);
+    }
+    export const getNetworkSetNameUrl = (mac: string,) => {
+
+
+
+
+  return `/api/network/clients/${mac}/name`
+}
+
+/**
+ * @summary Give a device a name ("Anna's phone"), shown instead of its hostname or
+vendor; an empty name removes it. Kept by core, by MAC address, also
+for devices not seen right now.
+ */
+export const networkSetName = async (mac: string,
+    setDeviceNameRequest: SetDeviceNameRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<void>(getNetworkSetNameUrl(mac),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setDeviceNameRequest)
+  }
+);}
+
+
+
+
+
+export const getNetworkSetNameMutationKey = () => ['networkSetName'] as const;
+
+export const getNetworkSetNameMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkSetName>>, TError,NetworkSetNameMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof networkSetName>>, TError,NetworkSetNameMutationVariables, TContext> => {
+
+const mutationKey = getNetworkSetNameMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof networkSetName>>, NetworkSetNameMutationVariables> = (props) => {
+          const {mac,data} = props ?? {};
+
+          return  networkSetName(mac,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type NetworkSetNameMutationResult = NonNullable<Awaited<ReturnType<typeof networkSetName>>>
+    export type NetworkSetNameMutationBody = SetDeviceNameRequest
+    export type NetworkSetNameMutationError = ErrorType<unknown>
+    export type NetworkSetNameMutationVariables = {mac: string;data: SetDeviceNameRequest}
+
+    /**
+ * @summary Give a device a name ("Anna's phone"), shown instead of its hostname or
+vendor; an empty name removes it. Kept by core, by MAC address, also
+for devices not seen right now.
+ */
+export const useNetworkSetName = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof networkSetName>>, TError,NetworkSetNameMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof networkSetName>>,
+        TError,
+        NetworkSetNameMutationVariables,
+        TContext
+      > => {
+      return useMutation(getNetworkSetNameMutationOptions(options), queryClient);
     }

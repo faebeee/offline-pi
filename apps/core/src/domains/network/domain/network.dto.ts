@@ -77,6 +77,8 @@ export class StationInfo {
 export class HotspotClient {
   /** lower case, colon separated */
   mac!: string;
+  /** the name an admin gave the device (Network screen); null if none */
+  name!: string | null;
   ip!: string | null;
   /** the name the device sent with its DHCP request */
   hostname!: string | null;
@@ -110,4 +112,12 @@ export class BlockRequest {
   @IsString()
   @MaxLength(100)
   note?: string;
+}
+
+export class SetDeviceNameRequest {
+  /** the device's name, up to 40 characters; null or empty removes it */
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  name?: string | null;
 }

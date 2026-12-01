@@ -1,9 +1,10 @@
-import { Body, Controller, Delete, Get, Headers, HttpCode, Ip, Param, Post } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Headers, HttpCode, Ip, Param, Post, Put } from '@nestjs/common';
 import { ApiHeader, ApiParam, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
 import type { SessionUser } from '../../../platform/auth/auth.service';
 import { assertControl } from '../../../platform/http/control-guard';
-import { BlockRequest, HotspotClient, NetworkStatus } from '../domain/network.dto';
+import { BlockRequest, HotspotClient, NetworkStatus, SetDeviceNameRequest } from '../domain/network.dto';
+import { DeviceNamesStore, MAX_DEVICE_NAMES, normalizeMac } from '../infrastructure/device-names.store';
 import { NetworkClient } from '../infrastructure/network.client';
 
 /** "::ffff:10.42.0.5" -> "10.42.0.5" */
@@ -20,7 +21,13 @@ const plainIp = (ip: string | undefined) => ip?.replace(/^::ffff:/, '');
 @ApiTags('network')
 @Controller('api/network')
 export class NetworkController {
-  constructor(private readonly network: NetworkClient) {}
+  constructor(
+    private readonly network: NetworkClient,
+    private readonly names: DeviceNamesStore,
+  ) {}
+
+  /** A device with the name an admin gave it. */
+  private named = (c: HotspotClient): HotspotClient => ({ ...c, name: this.names.get(c.mac) });
 
   /** The hotspot interface, counts and whether blocking is enforced. */
   @Get('status')
@@ -30,8 +37,8 @@ export class NetworkController {
 
   /** Every device connected now, blocked, or seen in the last 30 days; connected first. */
   @Get('clients')
-  clients(@Ip() ip: string): Promise<HotspotClient[]> {
-    return this.network.clients(plainIp(ip));
+  async clients(@Ip() ip: string): Promise<HotspotClient[]> {
+    return (await this.network.clients(plainIp(ip))).map(this.named);
   }
 
   /** Block a device by MAC: it gets disconnected and no traffic through the Pi. */
@@ -39,7 +46,7 @@ export class NetworkController {
   @HttpCode(200)
   @ApiParam({ name: 'mac', example: 'b8:27:eb:11:22:33' })
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  block(
+  async block(
     @Param('mac') mac: string,
     @Body() body: BlockRequest,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
@@ -47,21 +54,21 @@ export class NetworkController {
     @Ip() ip: string,
   ): Promise<HotspotClient> {
     assertControl(piMonitor, user);
-    return this.network.block(mac, body.note, plainIp(ip));
+    return this.named(await this.network.block(mac, body.note, plainIp(ip)));
   }
 
   /** Let a blocked device back in. */
   @Delete('clients/:mac/block')
   @ApiParam({ name: 'mac', example: 'b8:27:eb:11:22:33' })
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  unblock(
+  async unblock(
     @Param('mac') mac: string,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
     @Ip() ip: string,
   ): Promise<HotspotClient> {
     assertControl(piMonitor, user);
-    return this.network.unblock(mac, plainIp(ip));
+    return this.named(await this.network.unblock(mac, plainIp(ip)));
   }
 
   /** Remove a device that is gone from the list (blocked devices: unblock first). */
@@ -69,12 +76,35 @@ export class NetworkController {
   @HttpCode(204)
   @ApiParam({ name: 'mac', example: 'b8:27:eb:11:22:33' })
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  forget(
+  async forget(
     @Param('mac') mac: string,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
   ): Promise<void> {
     assertControl(piMonitor, user);
-    return this.network.forget(mac);
+    await this.network.forget(mac);
+    const m = normalizeMac(mac);
+    if (m) await this.names.set(m, null);
+  }
+
+  /**
+   * Give a device a name ("Anna's phone"), shown instead of its hostname or
+   * vendor; an empty name removes it. Kept by core, by MAC address, also
+   * for devices not seen right now.
+   */
+  @Put('clients/:mac/name')
+  @HttpCode(204)
+  @ApiParam({ name: 'mac', example: 'b8:27:eb:11:22:33' })
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  async setName(
+    @Param('mac') mac: string,
+    @Body() body: SetDeviceNameRequest,
+    @Headers('x-pi-monitor') piMonitor: string | undefined,
+    @CurrentUser() user: SessionUser | undefined,
+  ): Promise<void> {
+    assertControl(piMonitor, user);
+    const m = normalizeMac(mac);
+    if (!m) throw new BadRequestException('Not a MAC address.');
+    if (!(await this.names.set(m, body.name ?? null))) throw new BadRequestException(`At most ${MAX_DEVICE_NAMES} devices can have a name.`);
   }
 }

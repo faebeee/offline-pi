@@ -1,11 +1,12 @@
-import { Body, ConflictException, Controller, Delete, Get, Headers, HttpCode, NotFoundException, Param, Patch, Post } from '@nestjs/common';
+import { Body, ConflictException, Controller, Delete, Get, Headers, HttpCode, NotFoundException, Param, Patch, Post, Req } from '@nestjs/common';
+import type { Request } from 'express';
 import { ApiHeader, ApiTags } from '@nestjs/swagger';
-import type { SessionUser } from '../../../platform/auth/auth.service';
+import { parseCookies, type SessionUser } from '../../../platform/auth/auth.service';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
-import { SessionsStore } from '../../../platform/auth/sessions.store';
+import { SessionsStore, sessionTokens } from '../../../platform/auth/sessions.store';
 import { UsersStore } from '../../../platform/auth/users.store';
 import { assertAdmin, assertControl } from '../../../platform/http/control-guard';
-import { Account, CreateUserRequest, UpdateUserRequest } from '../domain/users.dto';
+import { Account, CreateUserRequest, LoginSession, UpdateUserRequest } from '../domain/users.dto';
 import { toAccount } from './auth.controller';
 
 /** The accounts: admins only. */
@@ -68,5 +69,49 @@ export class UsersController {
     if (user?.id === id) throw new ConflictException("You can't delete your own account.");
     await this.users.remove(id);
     await this.sessions.revokeUser(id);
+  }
+
+  /** Where an account is logged in: one entry per browser or device, the last used first. */
+  @Get(':id/sessions')
+  logins(@Param('id') id: string, @CurrentUser() user: SessionUser | undefined, @Req() req: Request): LoginSession[] {
+    assertAdmin(user);
+    if (!this.users.byId(id)) throw new NotFoundException('No such account.');
+    return this.sessions.list(id, sessionTokens(parseCookies(req.headers.cookie))).map((s) => ({
+      ref: s.ref,
+      device: s.device,
+      ip: s.ip,
+      createdAt: s.created,
+      lastSeen: s.seen,
+      current: s.current,
+    }));
+  }
+
+  /** Log out one login of an account (a lost phone, a shared computer). */
+  @Delete(':id/sessions/:ref')
+  @HttpCode(204)
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  async endLogin(
+    @Param('id') id: string,
+    @Param('ref') ref: string,
+    @Headers('x-pi-monitor') piMonitor: string | undefined,
+    @CurrentUser() user: SessionUser | undefined,
+  ): Promise<void> {
+    assertControl(piMonitor, user);
+    if (!(await this.sessions.revokeRef(id, ref))) throw new NotFoundException('That login has already ended.');
+  }
+
+  /** Log an account out everywhere, except the browser asking (when it is its own). */
+  @Delete(':id/sessions')
+  @HttpCode(204)
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  async endLogins(
+    @Param('id') id: string,
+    @Headers('x-pi-monitor') piMonitor: string | undefined,
+    @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
+  ): Promise<void> {
+    assertControl(piMonitor, user);
+    if (!this.users.byId(id)) throw new NotFoundException('No such account.');
+    await this.sessions.revokeUser(id, user?.id === id ? sessionTokens(parseCookies(req.headers.cookie))[0] : undefined);
   }
 }

@@ -121,3 +121,9 @@
   width: 32px;
   height: 32px;
 }
+
+/* the file a link or QR code points at */
+.files-list > li.is-target {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}

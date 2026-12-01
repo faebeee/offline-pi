@@ -3,15 +3,17 @@ import {
   getNetworkStatusQueryKey,
   networkBlock,
   networkForget,
+  networkSetName,
   networkUnblock,
   useNetworkClients,
   useNetworkStatus,
   type HotspotClient,
   type NetworkStatus,
 } from "@outpost/api-client";
-import { ago, bytes } from "@outpost/ui/outpost.js";
+import { ago, bytes, toast } from "@outpost/ui/outpost.js";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useState, type ReactNode } from "react";
+import { useMe } from "../../app/auth";
 import { Screen } from "../../app/Screen";
 import { Badge, Banner, Icon, Illustration } from "../../ui/outpost";
 import { ModuleGate } from "../modules/ModuleGate";
@@ -161,6 +163,7 @@ function DeviceRow({ c, open, onToggle }: { c: HotspotClient; open: boolean; onT
   const add = (k: string, v: ReactNode | null | undefined) => {
     if (v != null && v !== "") rows.push([k, v]);
   };
+  add("Name", c.name);
   add("MAC address", <span className="mono">{c.mac}</span>);
   add(
     "Vendor",
@@ -236,9 +239,16 @@ function DeviceRow({ c, open, onToggle }: { c: HotspotClient; open: boolean; onT
   );
 }
 
-/** Block / unblock / forget (admins only, like module start/stop). */
+/** Name / block / unblock / forget (admins only, like module start/stop). */
 function DeviceActions({ c }: { c: HotspotClient }) {
   const qc = useQueryClient();
+  const { isAdmin } = useMe();
+  const [name, setName] = useState(c.name ?? "");
+  const rename = useMutation({
+    mutationFn: () => networkSetName(c.mac, { name: name.trim() || null }),
+    onSuccess: () => toast(name.trim() ? `Named "${name.trim()}".` : "Name removed."),
+    onSettled: () => void qc.invalidateQueries({ queryKey: getNetworkClientsQueryKey() }),
+  });
   const [note, setNote] = useState("");
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: getNetworkClientsQueryKey() });
@@ -264,6 +274,32 @@ function DeviceActions({ c }: { c: HotspotClient }) {
 
   return (
     <div className="net-actions vstack">
+      <form
+        className="net-buttons"
+        onSubmit={(e) => {
+          e.preventDefault();
+          rename.mutate();
+        }}
+      >
+        <div className="field net-note">
+          <label className="label" htmlFor={`name-${c.mac}`}>
+            Name
+          </label>
+          <input
+            id={`name-${c.mac}`}
+            className="input"
+            maxLength={40}
+            placeholder={c.hostname ?? "Anna's phone"}
+            value={name}
+            disabled={!isAdmin}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </div>
+        <button type="submit" className="btn" disabled={!isAdmin || rename.isPending || name.trim() === (c.name ?? "")}>
+          <Icon name="edit" />
+          {name.trim() || !c.name ? "Save name" : "Remove name"}
+        </button>
+      </form>
       {c.blocked ? (
         <div className="net-buttons">
           <button type="button" className="btn" disabled={action.isPending} onClick={() => action.mutate("unblock")}>
@@ -297,6 +333,11 @@ function DeviceActions({ c }: { c: HotspotClient }) {
             </button>
           )}
         </div>
+      )}
+      {rename.error && (
+        <Banner tone="crit" title="Name not saved">
+          {rename.error.message}
+        </Banner>
       )}
       {action.error && (
         <Banner tone="crit" title="Did not work">

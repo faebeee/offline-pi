@@ -97,6 +97,7 @@ has:
 | Control | What it does |
 |---|---|
 | Role | `User` or `Admin`. |
+| Logins | Where the account is logged in, see below. |
 | New password | Sets a new password for the account. |
 | Delete | Deletes the account, after a question. |
 
@@ -115,6 +116,21 @@ Some changes are refused, so outpost always keeps an admin:
 
 Setting a new password for an account or deleting it logs that account out
 on every device.
+
+### Logins
+
+The Logins button lists every browser or device logged in with the
+account: browser and system (`Chrome on Android`), the address it was
+last used from, when it was last active and when it logged in. Yours is
+marked THIS BROWSER. The log out button next to a login ends it at once
+(a lost phone, a shared computer): it needs the password to come back.
+LOG OUT EVERYWHERE ends all of them (for your own account, all but this
+browser).
+
+Logins from before this list show as `Unknown device` until they log in
+again. An account keeps at most 50 logins; a new one ends the least
+recently used. "Last active" is saved to the disk at most every 5
+minutes.
 
 ## Forgot the password
 

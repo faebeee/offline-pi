@@ -1,10 +1,15 @@
 import {
   getUsersListQueryKey,
+  getUsersLoginsQueryKey,
   usersCreate,
+  usersEndLogin,
+  usersEndLogins,
+  useUsersLogins,
   usersRemove,
   usersUpdate,
   useUsersList,
   type Account,
+  type LoginSession,
 } from "@outpost/api-client";
 import { ago, toast } from "@outpost/ui/outpost.js";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -31,7 +36,7 @@ export function UsersScreen() {
   );
 }
 
-type Editing = { kind: "add" } | { kind: "password"; account: Account } | null;
+type Editing = { kind: "add" } | { kind: "password"; account: Account } | { kind: "logins"; account: Account } | null;
 
 function Accounts() {
   const qc = useQueryClient();
@@ -108,6 +113,15 @@ function Accounts() {
               <button
                 type="button"
                 className="btn btn-icon"
+                aria-label={`Where ${a.username} is logged in`}
+                title="Logins"
+                onClick={() => setEditing({ kind: "logins", account: a })}
+              >
+                <Icon name="list" />
+              </button>
+              <button
+                type="button"
+                className="btn btn-icon"
                 aria-label={`New password for ${a.username}`}
                 title="New password"
                 onClick={() => setEditing({ kind: "password", account: a })}
@@ -131,6 +145,7 @@ function Accounts() {
 
       {editing?.kind === "add" && <AddDialog onClose={() => setEditing(null)} onSaved={refresh} />}
       {editing?.kind === "password" && <PasswordDialog account={editing.account} onClose={() => setEditing(null)} />}
+      {editing?.kind === "logins" && <LoginsDialog account={editing.account} onClose={() => setEditing(null)} />}
     </div>
   );
 }
@@ -231,6 +246,96 @@ function PasswordDialog({ account, onClose }: { account: Account; onClose: () =>
         <Banner tone="crit" title="Not set">
           {save.error.message}
         </Banner>
+      )}
+    </Dialog>
+  );
+}
+
+/** Where an account is logged in, with a log out per browser or device and for all of them. */
+function LoginsDialog({ account, onClose }: { account: Account; onClose: () => void }) {
+  const qc = useQueryClient();
+  const { user: me } = useMe();
+  const own = account.id === me.id;
+  const logins = useUsersLogins(account.id, { query: { refetchInterval: 30_000 } });
+  const refresh = () => void qc.invalidateQueries({ queryKey: getUsersLoginsQueryKey(account.id) });
+  const end = useMutation({
+    mutationFn: (l: LoginSession) => usersEndLogin(account.id, l.ref),
+    onSuccess: (_, l) => toast(`${l.device} is logged out.`),
+    onSettled: refresh,
+  });
+  const endAll = useMutation({
+    mutationFn: () => usersEndLogins(account.id),
+    onSuccess: () => toast(own ? "Logged out everywhere else." : `${account.username} is logged out everywhere.`),
+    onSettled: refresh,
+  });
+  const list = logins.data ?? [];
+  const others = list.filter((l) => !l.current);
+  const error = logins.error ?? end.error ?? endAll.error;
+  return (
+    <Dialog
+      title={`Logins of ${account.username}`}
+      scroll
+      onClose={onClose}
+      actions={
+        <>
+          <button
+            type="button"
+            className="btn btn-crit"
+            disabled={endAll.isPending || others.length === 0}
+            onClick={() => endAll.mutate()}
+          >
+            <Icon name="power" />
+            {own ? "Log out everywhere else" : "Log out everywhere"}
+          </button>
+          <button type="button" className="btn" onClick={onClose}>
+            Close
+          </button>
+        </>
+      }
+    >
+      <p className="body-sm fg2">
+        Every browser or device logged in with this account. Log out one you don't know, or a lost phone; it needs the
+        password to come back.
+      </p>
+      {error && (
+        <Banner tone="crit" title="Did not work">
+          {error.message}
+        </Banner>
+      )}
+      {logins.isSuccess && list.length === 0 ? (
+        <p className="help">Not logged in anywhere.</p>
+      ) : (
+        <ul className="list users-logins">
+          {list.map((l) => (
+            <li key={l.ref}>
+              <div className="row-actions">
+                <div className="row static">
+                  <span className="row-main">
+                    <span className="row-title">
+                      {l.device}
+                      {l.current && <span className="users-you label"> · this browser</span>}
+                    </span>
+                    <span className="row-meta">
+                      {[l.ip, l.lastSeen ? `active ${ago(l.lastSeen)}` : null, l.createdAt ? `logged in ${ago(l.createdAt)}` : null]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-icon"
+                  aria-label={`Log out ${l.device}`}
+                  title={l.current ? "Use Log out in the account button for this browser" : "Log out"}
+                  disabled={l.current || end.isPending}
+                  onClick={() => end.mutate(l)}
+                >
+                  <Icon name="power" />
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
     </Dialog>
   );

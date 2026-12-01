@@ -3,6 +3,20 @@ import { coords } from "@outpost/ui/outpost.js";
 import type { CreatePoiRequest, Poi } from "@outpost/api-client";
 import { DEFAULT_POI_EMOJI, POI_NAME_MAX } from "@outpost/maps-shared";
 import { HoldButton, Icon } from "../../ui/outpost";
+import { QrCode } from "../connect/qr";
+import "../connect/connect.css";
+
+/**
+ * A geo: link (RFC 5870) phones understand: scanning it opens the place in
+ * the phone's own map app (an offline one such as Organic Maps or OsmAnd
+ * works without internet). The name goes in q=...(name).
+ */
+export function geoUri(lat: number, lon: number, name: string): string {
+  const la = Number(lat.toFixed(6));
+  const lo = Number(lon.toFixed(6));
+  const label = name.trim() ? `(${encodeURIComponent(name.trim())})` : "";
+  return `geo:${la},${lo}?q=${la},${lo}${label}`;
+}
 
 /** What the dialog is editing: a brand-new pin, or an existing POI. */
 export type PoiDraft = { kind: "create"; lat: number; lon: number } | { kind: "edit"; poi: Poi };
@@ -28,6 +42,7 @@ export function PoiDialog({ draft, onSave, onDelete, onClose }: Props) {
   const [lon, setLon] = useState(String(draft.kind === "edit" ? draft.poi.lon : draft.lon));
   const [error, setError] = useState<FieldError | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showQr, setShowQr] = useState(false);
   const ref = useRef<HTMLDialogElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -158,6 +173,35 @@ export function PoiDialog({ draft, onSave, onDelete, onClose }: Props) {
             </Field>
           </div>
           <p className="help">Drag the marker on the map to fine-tune the position.</p>
+
+          {(() => {
+            const la = Number(lat);
+            const lo = Number(lon);
+            const valid = lat.trim() !== "" && lon.trim() !== "" && Math.abs(la) <= 90 && Math.abs(lo) <= 180;
+            return (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-sm poi-qr-toggle"
+                  aria-expanded={showQr}
+                  disabled={!valid}
+                  onClick={() => setShowQr(!showQr)}
+                >
+                  <Icon name="qr" />
+                  {showQr ? "Hide QR code" : "QR code for a phone"}
+                </button>
+                {showQr && valid && (
+                  <>
+                    <QrCode text={geoUri(la, lo, name)} label={`QR code: the place ${name || coords(la, lo)}`} className="qr-dialog-code" />
+                    <p className="help">
+                      Scan it with a phone camera: the place opens in the phone's map app. An offline map app (Organic
+                      Maps, OsmAnd) works without internet.
+                    </p>
+                  </>
+                )}
+              </>
+            );
+          })()}
 
           {invalid("form") && (
             <p className="field-error" role="alert">

@@ -33,3 +33,7 @@
   width: auto;
   flex: none;
 }
+
+.users-logins .row-main {
+  min-width: 0;
+}

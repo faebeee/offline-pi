@@ -127,6 +127,11 @@ point. They are stored on the Pi and work offline.
   The dialog lets you rename it or change its coordinates. Hold
   DELETE PLACE to remove it.
 
+**QR code for a phone** in the place's dialog shows a code with the place
+(a `geo:` link with its name). Scanned with a phone camera, it opens the
+place in the phone's own map app; an offline map app such as Organic Maps
+or OsmAnd shows it without internet.
+
 The PLACES tab lists only the places in the current map view and says how
 many more are saved elsewhere. Places do not belong to a region: deleting
 a region keeps them. At most 20000 places can be saved.
@@ -152,6 +157,23 @@ can be (`151.2, -33.9`), they are swapped and the field says so. A place
 outside the downloaded regions is shown without detail. **Save as place**
 saves the spot as a [saved place](#saved-places), **Clear** removes the
 mark. Escape closes the field.
+
+## Measure distance
+
+The ruler button in the map controls starts measuring: tap or click the
+map to add points (up to 100), drag a point to move it. The panel at the
+top shows:
+
+- the **total length** of the line through the points,
+- the **last leg**: its length and bearing (`060°`, from north,
+  clockwise),
+- **from your position** to the last point, with its bearing, while the
+  map shows your position (the locate button; needs HTTPS on a phone).
+
+Distances are along the earth's surface in a straight line (great
+circle), not along roads or paths. **Undo** removes the last point,
+**Clear** all of them; the ruler button or the close button ends
+measuring. Nothing is saved.
 
 ## Mission waypoints
 

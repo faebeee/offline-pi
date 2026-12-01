@@ -10,6 +10,11 @@ import type { StationInfo } from './stationInfo';
 export interface HotspotClient {
   /** lower case, colon separated */
   mac: string;
+  /**
+     * the name an admin gave the device (Network screen); null if none
+     * @nullable
+     */
+  name: string | null;
   /** @nullable */
   ip: string | null;
   /**

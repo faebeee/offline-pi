@@ -1,5 +1,5 @@
 import type { GeoPolygon, Poi, Region } from "@outpost/api-client";
-import { bearing as fmtBearing, coords, toast } from "@outpost/ui/outpost.js";
+import { bearing as fmtBearing, coords, distance as fmtDistance, toast } from "@outpost/ui/outpost.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AttributionControl,
@@ -13,9 +13,14 @@ import type { MissionWaypoint } from "@outpost/api-client";
 import { MissionLayer } from "./missionLayer";
 import { parseCoords } from "./parseCoords";
 import { Icon } from "../../ui/outpost";
-import { allStyleUrl, polygonBounds, regionsKey as toRegionsKey, toBbox, unionBbox, type Bbox } from "./lib";
+import { allStyleUrl, bearingTo, metres, pathMetres, polygonBounds, regionsKey as toRegionsKey, toBbox, unionBbox, type Bbox } from "./lib";
 
 const PREVIEW_SOURCE = "preview";
+const MEASURE_SOURCE = "measure";
+/** At most this many points in one measurement. */
+const MEASURE_MAX = 100;
+
+type LonLat = [number, number];
 
 /** Touch equivalent of a right-click, in milliseconds. */
 const LONG_PRESS_MS = 500;
@@ -113,6 +118,13 @@ export function MapView({
   const openMission = useRef(onOpenMission);
   openMission.current = onOpenMission;
   const missionLayer = useRef<MissionLayer | null>(null);
+  // Measure distance: points tapped on the map, drawn as a line
+  const [measuring, setMeasuring] = useState(false);
+  const [measure, setMeasure] = useState<LonLat[]>([]);
+  const measuringRef = useRef(false);
+  measuringRef.current = measuring;
+  const measureMarkers = useRef<Marker[]>([]);
+  const [ownFix, setOwnFix] = useState<LonLat | null>(null);
 
   // Identity of the region set: changes when one is added, removed or rebuilt.
   const regionsKey = toRegionsKey(regions);
@@ -163,6 +175,12 @@ export function MapView({
       setReady(true);
       report();
       settle();
+    });
+
+    // Measuring: every click or tap on the map adds a point.
+    instance.on("click", (e: MapMouseEvent) => {
+      if (!measuringRef.current) return;
+      setMeasure((m) => (m.length >= MEASURE_MAX ? m : [...m, [e.lngLat.lng, e.lngLat.lat]]));
     });
 
     // Right-click to drop a POI. The browser menu is suppressed by MapLibre.
@@ -229,6 +247,8 @@ export function MapView({
       missionLayer.current = null;
       targetMarker.current?.remove();
       targetMarker.current = null;
+      for (const m of measureMarkers.current) m.remove();
+      measureMarkers.current = [];
       instance.remove();
       map.current = null;
     };
@@ -460,6 +480,7 @@ export function MapView({
       (pos) => {
         const { latitude: lat, longitude: lon, accuracy } = pos.coords;
         handlers.current.onFix({ lat, lon, accuracy, at: pos.timestamp });
+        setOwnFix([lon, lat]);
         if (!own.current) {
           const element = document.createElement("div");
           element.className = "mk mk-own";
@@ -478,6 +499,7 @@ export function MapView({
       },
       (err) => {
         handlers.current.onFix(null);
+        setOwnFix(null);
         if (watch.current !== null) navigator.geolocation.clearWatch(watch.current);
         watch.current = null;
         toast(
@@ -489,6 +511,83 @@ export function MapView({
       { enableHighAccuracy: true, maximumAge: 10_000 },
     );
   }
+
+  // Measure: one draggable square per point, and the line through them in
+  // --acc (a GeoJSON layer, attached again after every style change).
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !ready) return;
+    const list = measureMarkers.current;
+    while (list.length > measure.length) list.pop()!.remove();
+    measure.forEach((p, i) => {
+      let marker = list[i];
+      if (!marker) {
+        const element = document.createElement("div");
+        element.className = "mk mk-measure";
+        element.setAttribute("role", "img");
+        const shape = document.createElement("span");
+        shape.className = "mk-shape";
+        element.append(shape);
+        // a tap or the end of a drag on a point isn't a new point
+        element.addEventListener("click", (event) => event.stopPropagation());
+        marker = new Marker({ element, anchor: "center", draggable: true }).setLngLat(p).addTo(instance);
+        const index = i;
+        marker.on("dragend", () => {
+          const { lng, lat } = marker!.getLngLat();
+          setMeasure((m) => m.map((q, j) => (j === index ? [lng, lat] : q)));
+        });
+        list.push(marker);
+      } else {
+        marker.setLngLat(p);
+      }
+      marker.getElement().setAttribute("aria-label", `Measuring point ${i + 1}: ${coords(p[1], p[0])}`);
+    });
+
+    const attach = () => {
+      if (!instance.isStyleLoaded()) return;
+      const data = { type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: measure } };
+      const source = instance.getSource(MEASURE_SOURCE) as GeoJSONSource | undefined;
+      if (measure.length < 2) {
+        if (instance.getLayer(`${MEASURE_SOURCE}-line`)) instance.removeLayer(`${MEASURE_SOURCE}-line`);
+        if (source) instance.removeSource(MEASURE_SOURCE);
+        return;
+      }
+      if (source) {
+        source.setData(data);
+        return;
+      }
+      instance.addSource(MEASURE_SOURCE, { type: "geojson", data });
+      instance.addLayer({
+        id: `${MEASURE_SOURCE}-line`,
+        type: "line",
+        source: MEASURE_SOURCE,
+        paint: { "line-color": token("--acc"), "line-width": 3, "line-dasharray": [2, 1] },
+      });
+    };
+    attach();
+    instance.on("styledata", attach);
+    instance.on("idle", attach);
+    return () => {
+      instance.off("styledata", attach);
+      instance.off("idle", attach);
+    };
+  }, [measure, ready]);
+
+  // A crosshair while measuring: a tap adds a point instead of doing nothing.
+  useEffect(() => {
+    const canvas = map.current?.getCanvas();
+    if (canvas) canvas.style.cursor = measuring ? "crosshair" : "";
+  }, [measuring, ready]);
+
+  const toggleMeasure = () => {
+    if (measuring) {
+      setMeasuring(false);
+      setMeasure([]);
+    } else {
+      setGotoOpen(false);
+      setMeasuring(true);
+    }
+  };
 
   // Cache badge: which downloaded region the map centre falls in.
   const cached = useMemo(() => {
@@ -576,6 +675,16 @@ export function MapView({
         </form>
       )}
 
+      {measuring && (
+        <MeasurePanel
+          points={measure}
+          own={ownFix}
+          onUndo={() => setMeasure((m) => m.slice(0, -1))}
+          onClear={() => setMeasure([])}
+          onClose={toggleMeasure}
+        />
+      )}
+
       <div className="map-ctrls">
         <button
           type="button"
@@ -584,9 +693,25 @@ export function MapView({
           title="Go to coordinates"
           aria-pressed={gotoOpen}
           aria-expanded={gotoOpen}
-          onClick={() => setGotoOpen(!gotoOpen)}
+          onClick={() => {
+            if (!gotoOpen) {
+              setMeasuring(false);
+              setMeasure([]);
+            }
+            setGotoOpen(!gotoOpen);
+          }}
         >
           <Icon name="search" />
+        </button>
+        <button
+          type="button"
+          className="btn btn-icon"
+          aria-label={measuring ? "Stop measuring" : "Measure distance"}
+          title="Measure distance"
+          aria-pressed={measuring}
+          onClick={toggleMeasure}
+        >
+          <Icon name="ruler" />
         </button>
         <button
           type="button"
@@ -641,6 +766,61 @@ export function MapView({
       <button type="button" className="map-locate" aria-label="Show my position" onClick={locate}>
         <Icon name="locate" />
       </button>
+    </div>
+  );
+}
+
+/** The measurement: total length, the last leg with its bearing, and the distance from your position. */
+function MeasurePanel({
+  points,
+  own,
+  onUndo,
+  onClear,
+  onClose,
+}: {
+  points: LonLat[];
+  own: LonLat | null;
+  onUndo: () => void;
+  onClear: () => void;
+  onClose: () => void;
+}) {
+  const last = points.at(-1);
+  const prev = points.at(-2);
+  return (
+    <div className="map-goto map-measure" role="region" aria-label="Measure distance">
+      <div className="map-measure-head">
+        <span className="label">Measure distance</span>
+        <button type="button" className="btn btn-icon" aria-label="Stop measuring" onClick={onClose}>
+          <Icon name="close" />
+        </button>
+      </div>
+      {points.length === 0 ? (
+        <p className="map-goto-msg fg2">Tap the map to add points. Drag a point to move it.</p>
+      ) : (
+        <div className="map-goto-msg" aria-live="polite">
+          <span className="data map-measure-total">{points.length < 2 ? "0 m" : fmtDistance(pathMetres(points))}</span>
+          <span className="fg2">
+            {points.length} {points.length === 1 ? "point" : "points"}
+            {last && prev ? ` · last leg ${fmtDistance(metres(prev, last))} at ${fmtBearing(bearingTo(prev, last))}` : ""}
+          </span>
+          {own && last && (
+            <span className="fg2">
+              From your position: {fmtDistance(metres(own, last))} at {fmtBearing(bearingTo(own, last))}
+            </span>
+          )}
+        </div>
+      )}
+      {points.length > 0 && (
+        <span className="map-goto-actions">
+          <button type="button" className="btn btn-sm" onClick={onUndo}>
+            <Icon name="back" />
+            Undo
+          </button>
+          <button type="button" className="btn btn-sm btn-ghost" onClick={onClear}>
+            Clear
+          </button>
+        </span>
+      )}
     </div>
   );
 }

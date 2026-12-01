@@ -22,14 +22,15 @@ The devices are listed in three groups:
 - **Blocked**: blocked devices that are not connected.
 - **Seen before**: devices that were on the hotspot in the last 30 days.
 
-Each row shows the device's name (the hostname it sent, else its vendor,
-else its MAC address), the MAC address, the IP address and the signal or
+Each row shows the device's name (the name an admin gave it, else the
+hostname it sent, else its vendor, else its MAC address), the MAC address, the IP address and the signal or
 when it was last seen. The device you are using is marked YOU.
 
 Tap a row to inspect the device:
 
 | Field | Meaning |
 |---|---|
+| Name | The name an admin gave it (see below). |
 | MAC address | The hardware address the device uses on this network. |
 | Vendor | The manufacturer, looked up offline in the IEEE registry. |
 | IP address | The address the Pi gave it. |
@@ -46,6 +47,19 @@ randomized MAC address. Such an address belongs to no manufacturer, so the
 vendor shows as **Private address (randomized)**. The address stays the
 same for this hotspot, so you can still recognise and block the device,
 unless its owner resets the private address.
+
+## Naming a device
+
+`Annas-iPhone` is easy, `Private address (randomized)` is not: an admin can
+give any device a name, such as `Anna's phone` or `Kitchen tablet`. Open
+the device, type the name (up to 40 characters) and press SAVE NAME. The
+list shows it instead of the hostname or vendor, for everyone; an empty
+name and SAVE (REMOVE NAME) takes it away again. FORGET removes the name
+too.
+
+Names are kept by core by MAC address (`CORE_DATA_DIR/device-names.json`),
+also while the device is away. A phone that resets its private address
+gets a new MAC and appears without its name.
 
 ## Blocking a device
 

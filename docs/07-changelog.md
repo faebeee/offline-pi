@@ -34,6 +34,18 @@ under **Unreleased**.
   (with a banner saying since when). Logging out removes them from the
   phone. A new version shows "A new version of outpost is ready" with
   Reload. Works once the phone trusts outpost's certificate (see Connect).
+- **Maps: measure distance**: the ruler button; tap points on the map for
+  the total length, the last leg with its bearing, and the distance from
+  your position.
+- **Maps: a place as a QR code**: in a place's dialog; a phone that scans
+  it opens the place in its own map app.
+- **Files: a QR code per file**: scanned with a phone, it opens outpost on
+  that folder with the file ready to download.
+- **Users: logins**: where each account is logged in (device, address,
+  last active), with a log out per login and for all of them. Logins
+  from before this version show as "Unknown device".
+- **Network: names for devices**: admins give a device a name ("Anna's
+  phone"), shown instead of its hostname or vendor.
 
 - `update.sh` checks a release's signature: release tags are signed, and
   once the installed version lists the release keys

@@ -184,3 +184,17 @@
     font-size: 10pt;
   }
 }
+
+/* a QR code in a dialog (Files, Maps: QrDialog) */
+.qr-dialog-code {
+  align-self: center;
+  width: min(100%, 260px);
+  min-width: 200px;
+}
+
+.qr-dialog-text {
+  margin: 0;
+  font-size: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}

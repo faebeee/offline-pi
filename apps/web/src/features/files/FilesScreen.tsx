@@ -18,11 +18,12 @@ import { Screen } from "../../app/Screen";
 import { Badge, Banner, Icon, Illustration, Progress } from "../../ui/outpost";
 import { ModuleGate } from "../modules/ModuleGate";
 import { isRunning, useModule } from "../modules/useModules";
+import { QrDialog, useShareOrigin } from "../connect/share";
 import { joinPath, useUploads, type Upload } from "./upload";
 import "./files.css";
 
 /** Files: a shared folder on the Pi for everyone on its network. */
-export function FilesScreen({ path }: { path: string }) {
+export function FilesScreen({ path, file }: { path: string; file?: string }) {
   const running = isRunning(useModule("files"));
   const status = useFilesStatus({ query: { enabled: running, refetchInterval: 30_000 } }).data;
   const context = status
@@ -38,15 +39,16 @@ export function FilesScreen({ path }: { path: string }) {
   return (
     <Screen module="files" title="Shared files" context={running ? context : undefined}>
       <ModuleGate id="files">
-        <Folder path={path} maxUpload={status?.maxUploadBytes ?? null} />
+        <Folder path={path} file={file} maxUpload={status?.maxUploadBytes ?? null} />
       </ModuleGate>
     </Screen>
   );
 }
 
-type Dialog = { kind: "folder" } | { kind: "rename"; entry: FileEntry } | null;
+type Dialog = { kind: "folder" } | { kind: "rename"; entry: FileEntry } | { kind: "qr"; entry: FileEntry } | null;
 
-function Folder({ path, maxUpload }: { path: string; maxUpload: number | null }) {
+function Folder({ path, file, maxUpload }: { path: string; file?: string; maxUpload: number | null }) {
+  const origin = useShareOrigin();
   const qc = useQueryClient();
   const listing = useFilesList({ path: path || undefined }, { query: { refetchInterval: 15_000 } });
   const refresh = () => {
@@ -102,6 +104,8 @@ function Folder({ path, maxUpload }: { path: string; maxUpload: number | null })
   };
 
   const entries = listing.data?.entries ?? [];
+  // the file a link or QR code points at
+  const target = file ? entries.find((e) => e.kind === "file" && e.name === file) : undefined;
 
   return (
     <div
@@ -116,6 +120,25 @@ function Folder({ path, maxUpload }: { path: string; maxUpload: number | null })
       }}
       onDrop={onDrop}
     >
+      {target?.url && (
+        <Banner
+          tone="info"
+          title={target.name}
+          action={
+            <a className="btn btn-primary" href={`${target.url}?download=true`} download={target.name}>
+              <Icon name="download" />
+              Download
+            </a>
+          }
+        >
+          {bytes(target.size)} · the file the link or QR code points at.
+        </Banner>
+      )}
+      {file && listing.isSuccess && !target && (
+        <Banner tone="info" title="File not found">
+          {file} is no longer in this folder: renamed, moved or deleted.
+        </Banner>
+      )}
       <div className="files-bar">
         <Crumbs path={path} />
         <div className="files-buttons">
@@ -173,13 +196,24 @@ function Folder({ path, maxUpload }: { path: string; maxUpload: number | null })
       ) : (
         <ul className="list files-list" aria-busy={listing.isFetching}>
           {entries.map((e) => (
-            <li key={e.path}>
+            <li key={e.path} className={e === target ? "is-target" : undefined}>
               <div className="row-actions">
                 <EntryLink e={e} />
                 {e.url && (
                   <a className="btn btn-icon" href={`${e.url}?download=true`} download={e.name} aria-label={`Download ${e.name}`} title="Download">
                     <Icon name="download" />
                   </a>
+                )}
+                {e.kind === "file" && (
+                  <button
+                    type="button"
+                    className="btn btn-icon"
+                    aria-label={`QR code for ${e.name}`}
+                    title="QR code: open it on a phone"
+                    onClick={() => setDialog({ kind: "qr", entry: e })}
+                  >
+                    <Icon name="qr" />
+                  </button>
                 )}
                 <button
                   type="button"
@@ -237,6 +271,17 @@ function Folder({ path, maxUpload }: { path: string; maxUpload: number | null })
             name ? change.mutate({ kind: "rename", entry: dialog.entry, name }) : (setDialog(null), change.reset())
           }
         />
+      )}
+      {dialog?.kind === "qr" && (
+        <QrDialog
+          title={dialog.entry.name}
+          text={`${origin}/files?${new URLSearchParams({ ...(path ? { path } : {}), file: dialog.entry.name })}`}
+          label={`QR code: open ${dialog.entry.name} in outpost`}
+          onClose={() => setDialog(null)}
+        >
+          Scan it with a phone on the Pi's network: outpost opens this folder with the file ready to download, after
+          logging in.
+        </QrDialog>
       )}
     </div>
   );

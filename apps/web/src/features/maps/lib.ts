@@ -70,3 +70,28 @@ export function polygonBounds(polygon: GeoPolygon): Bbox | undefined {
   visit(polygon.coordinates);
   return maxLon > minLon ? [minLon, minLat, maxLon, maxLat] : undefined;
 }
+
+const EARTH_M = 6_371_008.8;
+const rad = (d: number) => (d * Math.PI) / 180;
+
+/** Great-circle distance in metres between two [lon, lat] points (haversine). */
+export function metres(a: readonly [number, number], b: readonly [number, number]): number {
+  const dLat = rad(b[1] - a[1]);
+  const dLon = rad(b[0] - a[0]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[1])) * Math.cos(rad(b[1])) * Math.sin(dLon / 2) ** 2;
+  return 2 * EARTH_M * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/** Initial bearing in degrees (0 = north, clockwise) from A to B, both [lon, lat]. */
+export function bearingTo(a: readonly [number, number], b: readonly [number, number]): number {
+  const y = Math.sin(rad(b[0] - a[0])) * Math.cos(rad(b[1]));
+  const x = Math.cos(rad(a[1])) * Math.sin(rad(b[1])) - Math.sin(rad(a[1])) * Math.cos(rad(b[1])) * Math.cos(rad(b[0] - a[0]));
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
+
+/** The length of a line through POINTS ([lon, lat]), in metres. */
+export function pathMetres(points: readonly (readonly [number, number])[]): number {
+  let m = 0;
+  for (let i = 1; i < points.length; i++) m += metres(points[i - 1]!, points[i]!);
+  return m;
+}

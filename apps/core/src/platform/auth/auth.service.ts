@@ -136,7 +136,10 @@ export class AuthService implements OnModuleInit {
     for (const token of sessionTokens(parseCookies(cookie))) {
       const userId = this.sessions.userOf(token);
       const user = userId ? this.users.byId(userId) : undefined;
-      if (user) return { id: user.id, username: user.username, role: user.role };
+      if (user) {
+        this.sessions.touch(token, peer);
+        return { id: user.id, username: user.username, role: user.role };
+      }
     }
     return null;
   }

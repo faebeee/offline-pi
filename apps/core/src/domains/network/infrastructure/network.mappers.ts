@@ -27,5 +27,7 @@ export function toClient(raw: Raw, clientIp?: string): HotspotClient {
   const c = camelize<HotspotClient>(raw);
   c.station = raw.station ? camelize<StationInfo>(raw.station as Raw) : null;
   c.you = !!clientIp && c.ip === clientIp;
+  // set by core (DeviceNamesStore), not by the container
+  c.name = null;
   return c;
 }

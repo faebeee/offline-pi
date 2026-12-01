@@ -19,14 +19,14 @@ export function duration(seconds: number | null | undefined): string {
   return `${seconds} s`;
 }
 
-/** The row title: what the device calls itself, else its vendor, else the MAC. */
+/** The row title: the name an admin gave it, what the device calls itself, its vendor, or the MAC. */
 export function title(c: HotspotClient): string {
-  return c.hostname || c.vendor || c.mac;
+  return c.name || c.hostname || c.vendor || c.mac;
 }
 
 /** Two letters for the monogram: hostname or vendor initials, else the MAC's end. */
 export function monogram(c: HotspotClient): string {
-  const name = c.hostname || c.vendor;
+  const name = c.name || c.hostname || c.vendor;
   if (name) {
     const words = name.replace(/[^A-Za-z0-9 ]+/g, " ").trim().split(/\s+/).filter(Boolean);
     const [a = "", b = ""] = words;

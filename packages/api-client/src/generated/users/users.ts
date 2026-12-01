@@ -27,6 +27,7 @@ import type {
 import type {
   Account,
   CreateUserRequest,
+  LoginSession,
   UpdateUserRequest
 } from '../model';
 
@@ -394,4 +395,248 @@ export const useUsersRemove = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getUsersRemoveMutationOptions(options), queryClient);
+    }
+    export const getUsersLoginsUrl = (id: string,) => {
+
+
+
+
+  return `/api/users/${id}/sessions`
+}
+
+/**
+ * @summary Where an account is logged in: one entry per browser or device, the last used first.
+ */
+export const usersLogins = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<LoginSession[]> => {
+
+  return apiFetch<LoginSession[]>(getUsersLoginsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getUsersLoginsQueryKey = (id: string,) => {
+    return [
+    `/api/users/${id}/sessions`
+    ] as const;
+    }
+
+
+export const getUsersLoginsQueryOptions = <TData = Awaited<ReturnType<typeof usersLogins>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersLogins>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getUsersLoginsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof usersLogins>>> = ({ signal }) => usersLogins(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof usersLogins>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type UsersLoginsQueryResult = NonNullable<Awaited<ReturnType<typeof usersLogins>>>
+export type UsersLoginsQueryError = ErrorType<unknown>
+
+
+/** @summary Where an account is logged in: one entry per browser or device, the last used first. */
+export function useUsersLogins<TData = Awaited<ReturnType<typeof usersLogins>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersLogins>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof usersLogins>>,
+          TError,
+          Awaited<ReturnType<typeof usersLogins>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Where an account is logged in: one entry per browser or device, the last used first. */
+export function useUsersLogins<TData = Awaited<ReturnType<typeof usersLogins>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersLogins>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof usersLogins>>,
+          TError,
+          Awaited<ReturnType<typeof usersLogins>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Where an account is logged in: one entry per browser or device, the last used first. */
+export function useUsersLogins<TData = Awaited<ReturnType<typeof usersLogins>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersLogins>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Where an account is logged in: one entry per browser or device, the last used first. */
+export function useUsersLogins<TData = Awaited<ReturnType<typeof usersLogins>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersLogins>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getUsersLoginsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getUsersEndLoginsUrl = (id: string,) => {
+
+
+
+
+  return `/api/users/${id}/sessions`
+}
+
+/**
+ * @summary Log an account out everywhere, except the browser asking (when it is its own).
+ */
+export const usersEndLogins = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getUsersEndLoginsUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getUsersEndLoginsMutationKey = () => ['usersEndLogins'] as const;
+
+export const getUsersEndLoginsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof usersEndLogins>>, TError,UsersEndLoginsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof usersEndLogins>>, TError,UsersEndLoginsMutationVariables, TContext> => {
+
+const mutationKey = getUsersEndLoginsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof usersEndLogins>>, UsersEndLoginsMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  usersEndLogins(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UsersEndLoginsMutationResult = NonNullable<Awaited<ReturnType<typeof usersEndLogins>>>
+
+    export type UsersEndLoginsMutationError = ErrorType<unknown>
+    export type UsersEndLoginsMutationVariables = {id: string}
+
+    /** @summary Log an account out everywhere, except the browser asking (when it is its own). */
+export const useUsersEndLogins = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof usersEndLogins>>, TError,UsersEndLoginsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof usersEndLogins>>,
+        TError,
+        UsersEndLoginsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUsersEndLoginsMutationOptions(options), queryClient);
+    }
+    export const getUsersEndLoginUrl = (id: string,
+    ref: string,) => {
+
+
+
+
+  return `/api/users/${id}/sessions/${ref}`
+}
+
+/**
+ * @summary Log out one login of an account (a lost phone, a shared computer).
+ */
+export const usersEndLogin = async (id: string,
+    ref: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getUsersEndLoginUrl(id,ref),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getUsersEndLoginMutationKey = () => ['usersEndLogin'] as const;
+
+export const getUsersEndLoginMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof usersEndLogin>>, TError,UsersEndLoginMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof usersEndLogin>>, TError,UsersEndLoginMutationVariables, TContext> => {
+
+const mutationKey = getUsersEndLoginMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof usersEndLogin>>, UsersEndLoginMutationVariables> = (props) => {
+          const {id,ref} = props ?? {};
+
+          return  usersEndLogin(id,ref,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UsersEndLoginMutationResult = NonNullable<Awaited<ReturnType<typeof usersEndLogin>>>
+
+    export type UsersEndLoginMutationError = ErrorType<unknown>
+    export type UsersEndLoginMutationVariables = {id: string;ref: string}
+
+    /** @summary Log out one login of an account (a lost phone, a shared computer). */
+export const useUsersEndLogin = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof usersEndLogin>>, TError,UsersEndLoginMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof usersEndLogin>>,
+        TError,
+        UsersEndLoginMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUsersEndLoginMutationOptions(options), queryClient);
     }
