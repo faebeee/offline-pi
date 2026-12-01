@@ -31,6 +31,24 @@ async function pull(from: InstanceType<typeof NotesStore>, to: InstanceType<type
   }
 }
 
+test('checklists keep their items and only a true or false tick', () => {
+  const item = (checked: unknown, text: string) => ({ type: 'taskItem', attrs: { checked, onclick: 'x' }, content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] });
+  const d = cleanDoc({ type: 'doc', content: [{ type: 'taskList', attrs: { x: 1 }, content: [item(true, 'water'), item('yes', 'fuel'), item(undefined, 'map')] }] });
+  assert.deepEqual(d, {
+    type: 'doc',
+    content: [
+      {
+        type: 'taskList',
+        content: [
+          { type: 'taskItem', attrs: { checked: true }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'water' }] }] },
+          { type: 'taskItem', attrs: { checked: false }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'fuel' }] }] },
+          { type: 'taskItem', attrs: { checked: false }, content: [{ type: 'paragraph', content: [{ type: 'text', text: 'map' }] }] },
+        ],
+      },
+    ],
+  });
+});
+
 test('the document is reduced to what the editor knows', () => {
   const d = cleanDoc({
     type: 'doc',

@@ -10,8 +10,13 @@ than a board post.
 - **New note** adds a note at the top; **+** next to a note adds one
   inside it. Notes can be nested 16 levels deep.
 - The toolbar formats the text: bold, italic, underline, strikethrough,
-  code, headings, bulleted and numbered lists, quotes, code blocks, a
-  line, and links (http, https or email).
+  code, headings, bulleted and numbered lists, checklists, quotes, code
+  blocks, a line, and links (http, https or email).
+- **To-do** makes a checklist: tick an item when it is done (it is struck
+  through and saved like any other change, so everyone sees it). Enter adds
+  the next item, Tab moves an item into the one above (a sub-list), and
+  To-do again turns the list back into text. Mission briefings use the same
+  editor, so they can have checklists too.
 - Everything is saved as you type; the editor shows when it was saved.
   If saving fails (the Pi was out of reach), it says so and tries again
   with **Retry**.

@@ -1,4 +1,5 @@
 import { useEditorState, type Editor } from "@tiptap/react";
+import { TaskItem, TaskList } from "@tiptap/extension-list";
 import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useId, useRef, useState } from "react";
 import { Dialog } from "../../app/Dialog";
@@ -6,8 +7,8 @@ import { Dialog } from "../../app/Dialog";
 const SAFE_HREF = /^(https?:\/\/|mailto:)/i;
 
 /**
- * The editor's schema: Tiptap's StarterKit only, the same nodes and marks
- * core keeps (infrastructure/note-doc.ts). Links: http(s) and mailto only,
+ * The editor's schema: Tiptap's StarterKit and checklists (TaskList,
+ * TaskItem), the same nodes and marks core keeps (infrastructure/note-doc.ts). Links: http(s) and mailto only,
  * opened in a new tab, never by a click while editing.
  */
 export const EXTENSIONS = [
@@ -22,6 +23,9 @@ export const EXTENSIONS = [
       HTMLAttributes: { rel: "noopener noreferrer", target: "_blank" },
     },
   }),
+  TaskList,
+  // items may hold lists of their own; a tick is an edit like any other
+  TaskItem.configure({ nested: true }),
 ];
 
 type Tool = {
@@ -50,6 +54,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
       h3: e.isActive("heading", { level: 3 }),
       bullet: e.isActive("bulletList"),
       ordered: e.isActive("orderedList"),
+      task: e.isActive("taskList"),
       quote: e.isActive("blockquote"),
       codeBlock: e.isActive("codeBlock"),
       link: e.isActive("link"),
@@ -75,6 +80,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
     [
       { key: "ul", label: "List", name: "Bullet list", active: s.bullet, run: () => chain().toggleBulletList().run() },
       { key: "ol", label: "1.2.", name: "Numbered list", active: s.ordered, run: () => chain().toggleOrderedList().run() },
+      { key: "task", label: "To-do", name: "Checklist", active: s.task, run: () => chain().toggleTaskList().run() },
       { key: "quote", label: "Quote", name: "Quote", active: s.quote, run: () => chain().toggleBlockquote().run() },
       { key: "pre", label: "Block", name: "Code block", active: s.codeBlock, run: () => chain().toggleCodeBlock().run() },
       { key: "hr", label: "Rule", name: "Horizontal rule", run: () => chain().setHorizontalRule().run() },

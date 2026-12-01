@@ -541,6 +541,10 @@
   padding-left: 2em;
 }
 
+.mission-print .doc ul[data-type="taskList"] {
+  padding-left: 0;
+}
+
 /* paper, not the dark theme's page colour, around the sheet (also with
    "background graphics" on) */
 @media print {

@@ -2046,6 +2046,52 @@ a {
   accent-color: var(--acc);
 }
 
+/* checklists of the rich-text editor (Tiptap: li[data-checked] > label > input, div) */
+.doc ul[data-type="taskList"] {
+  padding-left: 0;
+  list-style: none;
+}
+
+.doc ul[data-type="taskList"] ul[data-type="taskList"] {
+  padding-left: var(--space-5);
+}
+
+.doc li[data-checked] {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.doc li[data-checked] > label {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 1.5em;
+  user-select: none;
+}
+
+.doc li[data-checked] > label > input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.doc li[data-checked] > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.doc li[data-checked="true"] > div {
+  color: var(--fg3);
+  text-decoration: line-through;
+  text-decoration-color: var(--fg3);
+}
+
+.doc li[data-checked] > div > p {
+  margin: 0;
+}
+
 .doc code {
   padding: 1px 5px;
   border: 1px solid var(--line);

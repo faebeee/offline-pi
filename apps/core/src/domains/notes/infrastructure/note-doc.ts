@@ -4,10 +4,11 @@
  * outpost) ever reaches the page. Still, everything is checked here and
  * reduced to what the editor knows (Tiptap's StarterKit): unknown nodes,
  * marks and attributes are dropped, links must be http(s) or mailto.
+ * Plus checklists (Tiptap's TaskList / TaskItem, `checked` true or false).
  */
 export type DocNode = { type: string; content?: DocNode[]; text?: string; marks?: { type: string; attrs?: Record<string, unknown> }[]; attrs?: Record<string, unknown> };
 
-const BLOCKS = new Set(['paragraph', 'heading', 'bulletList', 'orderedList', 'listItem', 'blockquote', 'codeBlock', 'hardBreak', 'horizontalRule', 'text']);
+const BLOCKS = new Set(['paragraph', 'heading', 'bulletList', 'orderedList', 'listItem', 'taskList', 'taskItem', 'blockquote', 'codeBlock', 'hardBreak', 'horizontalRule', 'text']);
 const MARKS = new Set(['bold', 'italic', 'strike', 'code', 'underline', 'link']);
 export const MAX_DOC_BYTES = 200_000;
 const MAX_DEPTH = 40;
@@ -24,6 +25,7 @@ function cleanAttrs(type: string, attrs: unknown): Record<string, unknown> | und
     const start = Number(a.start);
     return { start: Number.isInteger(start) && start >= 0 && start <= 100_000 ? start : 1 };
   }
+  if (type === 'taskItem') return { checked: a.checked === true };
   if (type === 'codeBlock') {
     return typeof a.language === 'string' && /^[a-z0-9+#-]{1,32}$/i.test(a.language) ? { language: a.language } : undefined;
   }

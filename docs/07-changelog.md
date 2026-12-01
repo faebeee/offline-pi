@@ -46,6 +46,10 @@ under **Unreleased**.
   from before this version show as "Unknown device".
 - **Network: names for devices**: admins give a device a name ("Anna's
   phone"), shown instead of its hostname or vendor.
+- **Notes: checklists**: the To-do button in the toolbar (also in mission
+  briefings); ticks are saved and seen by everyone. A paired outpost on an
+  older version drops checklists from shared notes it receives (the text
+  of the items too), so update both before sharing notes with checklists.
 
 - `update.sh` checks a release's signature: release tags are signed, and
   once the installed version lists the release keys
