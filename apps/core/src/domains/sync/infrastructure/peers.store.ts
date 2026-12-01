@@ -60,7 +60,7 @@ export function cleanProfile(raw: unknown): SyncProfile {
  */
 @Injectable()
 export class PeersStore implements OnModuleInit {
-  private readonly file = new JsonFile<{ peers?: StoredPeer[] }>(join(SYNC_DIR, 'peers.json'), () => ({}), 0o600);
+  private readonly file = new JsonFile<{ peers?: StoredPeer[] }>(join(SYNC_DIR, 'peers.json'), () => ({}), { mode: 0o600, critical: true });
   private peers: StoredPeer[] = [];
 
   async onModuleInit(): Promise<void> {

@@ -44,7 +44,10 @@ each upload with a progress bar; you can cancel one while it runs.
 - An upload is also refused when it would leave less than
   `FILES_MIN_FREE_MB` (1 GB by default) free on the disk, so the Pi never
   runs out of space. Free some space or move `FILES_DATA_DIR` to a larger
-  drive.
+  drive. Uploads running at the same time count with what they still
+  bring.
+- One account can run 3 uploads at once (8 in all); more are refused with
+  "Too many uploads at once". The Files screen sends one at a time anyway.
 - Keep the page open until the upload is done. An upload that was cut off
   leaves nothing behind.
 

@@ -68,7 +68,8 @@ show on the other outpost's map only where it has the region.
   [Backup and restore](../04-operations/03-backup-and-restore.md)).
 - Limits per mission: 200 waypoints, 300 timetable steps, 100 team members,
   500 checklist items, 50 channels, 100 risks, 50 linked notes, about
-  500 KB in all; at most 500 missions.
+  500 KB in all; at most 500 missions, and all of them together at most
+  32 MB (`MISSIONS_MAX_MB`).
 
 ## See also
 

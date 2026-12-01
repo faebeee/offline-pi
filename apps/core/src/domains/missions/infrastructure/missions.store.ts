@@ -4,13 +4,19 @@ import { Subject } from 'rxjs';
 import type { SessionUser } from '../../../platform/auth/auth.service';
 import { hlcFromSeconds, plausibleHlc } from '../../../platform/instance/hlc';
 import { InstanceService } from '../../../platform/instance/instance.service';
+import { ByteBudget } from '../../../platform/storage/byte-budget';
 import { JsonFile } from '../../../platform/storage/json-file';
-import { remoteWins, tombstoneMaxAgeSeconds, type SyncMeta, type Tombstone } from '../../../platform/sync/record-merge';
+import { jsonSize, pruneTombstones, remoteDeletedAt, remoteWins, type SyncMeta, type Tombstone } from '../../../platform/sync/record-merge';
 import type { CreateMissionRequest, Mission, MissionsChanged, MissionSummary, MissionWaypoint, UpdateMissionRequest } from '../domain/missions.dto';
 import { cleanContent, emptyContent, type MissionContent } from './missions.model';
 
 export const MAX_MISSIONS = 500;
 const MAX_BYTES = 500_000;
+/** all missions together (MISSIONS_MAX_MB): 500 at their own limit would not fit in one JSON file */
+const DEFAULT_MAX_MB = 32;
+const FULL = 'The missions are full (MISSIONS_MAX_MB). Delete or shorten old ones first.';
+/** a mission's share of missions.json besides its content */
+const OVERHEAD = 400;
 
 type StoredMission = MissionContent & {
   id: string;
@@ -52,6 +58,7 @@ export class MissionsStore implements OnModuleInit {
   private readonly file = JsonFile.inDataDir<Partial<Stored>>('missions.json', () => ({}));
   private data: Stored = { seq: 0, missions: [], tombstones: [] };
   readonly changes$ = new Subject<MissionsChanged>();
+  private readonly budget = ByteBudget.fromEnv('MISSIONS_MAX_MB', DEFAULT_MAX_MB);
 
   constructor(private readonly instance: InstanceService) {}
 
@@ -68,6 +75,8 @@ export class MissionsStore implements OnModuleInit {
     }
     const seq = Math.max(Number(raw.seq) || 0, ...missions.map((m) => m.seq || 0), ...tombstones.map((t) => t.seq || 0));
     this.data = { seq, missions, tombstones };
+    this.budget.clear();
+    for (const m of missions) this.budget.set(m.id, jsonSize(content(m)) + OVERHEAD);
     if (missions.length) this.logger.log(`Loaded ${missions.length} missions from ${this.file.path}`);
   }
 
@@ -113,18 +122,22 @@ export class MissionsStore implements OnModuleInit {
   }
 
   private tooBig(c: MissionContent): boolean {
-    return JSON.stringify(c).length > MAX_BYTES;
+    return jsonSize(c) > MAX_BYTES;
   }
 
   private add(c: MissionContent, sync: boolean, user: SessionUser | undefined): StoredMission {
     if (this.data.missions.length >= MAX_MISSIONS) throw new ConflictException(`There are ${MAX_MISSIONS} missions already. Delete old ones first.`);
+    const size = jsonSize(c) + OVERHEAD;
+    const id = randomUUID();
+    if (!this.budget.fits(id, size)) throw new ConflictException(FULL);
     const t = now();
     const m: StoredMission = {
-      ...c, id: randomUUID(), sync,
+      ...c, id, sync,
       createdBy: user ? { id: user.id, name: user.username } : null, createdAt: t, updatedAt: t,
       origin: this.instance.id, originName: this.instance.name, hlc: this.instance.now(), seq: ++this.data.seq,
     };
     this.data.missions.push(m);
+    this.budget.set(id, size);
     return m;
   }
 
@@ -164,7 +177,10 @@ export class MissionsStore implements OnModuleInit {
     }
     const c = cleanContent(body as unknown as Record<string, unknown>, content(m));
     if (this.tooBig(c)) throw new BadRequestException('The mission is too big. Shorten the briefing or the lists.');
+    const size = jsonSize(c) + OVERHEAD;
+    if (!this.budget.fits(m.id, size)) throw new ConflictException(FULL);
     Object.assign(m, c);
+    this.budget.set(m.id, size);
     if (body.sync !== undefined) m.sync = body.sync;
     m.updatedAt = now();
     m.hlc = this.instance.now();
@@ -177,6 +193,7 @@ export class MissionsStore implements OnModuleInit {
     const m = this.find(id);
     if (!this.owns(m, user)) throw new ForbiddenException('Only an admin or whoever created it can delete this mission.');
     this.data.missions = this.data.missions.filter((x) => x !== m);
+    this.budget.delete(m.id);
     if (m.sync) this.data.tombstones.push({ uid: m.id, origin: m.origin, hlc: this.instance.now(), seq: ++this.data.seq, deletedAt: now() });
     await this.save([], [id]);
   }
@@ -205,6 +222,9 @@ export class MissionsStore implements OnModuleInit {
     const changed: string[] = [];
     const deleted: string[] = [];
     const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : now());
+    // looked up by id (a page or bundle may hold thousands), written back at the end
+    const missions = new Map(this.data.missions.map((m) => [m.id, m]));
+    const tombs = new Map(this.data.tombstones.map((t) => [t.uid, t]));
     for (const raw of raws) {
       const r = raw as Partial<SyncMission> | null;
       if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !ID.test(r.id) || typeof r.origin !== 'string' || !ID.test(r.origin) || !plausibleHlc(r.hlc)) {
@@ -217,21 +237,23 @@ export class MissionsStore implements OnModuleInit {
         continue;
       }
       this.instance.receive(r.hlc);
-      const local = this.data.missions.find((m) => m.id === r.id);
+      const local = missions.get(r.id);
       if (local && !local.sync) continue;
-      const tomb = this.data.tombstones.find((t) => t.uid === r.id);
+      const tomb = tombs.get(r.id);
       if (!remoteWins(local ?? tomb, { hlc: r.hlc })) continue;
+      const size = jsonSize(c) + OVERHEAD;
+      if (!this.budget.fits(r.id, size) || (!local && missions.size >= MAX_MISSIONS)) {
+        result.skipped += 1;
+        continue;
+      }
+      this.budget.set(r.id, size);
       const meta = { updatedAt: num(r.updatedAt), originName: typeof r.originName === 'string' ? r.originName.slice(0, 40) : 'another outpost', hlc: r.hlc, seq: ++this.data.seq };
       if (local) {
         Object.assign(local, c, meta);
         result.updated += 1;
       } else {
-        if (this.data.missions.length >= MAX_MISSIONS) {
-          result.skipped += 1;
-          continue;
-        }
-        if (tomb) this.data.tombstones = this.data.tombstones.filter((t) => t !== tomb);
-        this.data.missions.push({ ...c, ...meta, id: r.id, sync: true, createdBy: null, createdAt: num(r.createdAt), origin: r.origin });
+        tombs.delete(r.id);
+        missions.set(r.id, { ...c, ...meta, id: r.id, sync: true, createdBy: null, createdAt: num(r.createdAt), origin: r.origin });
         result.added += 1;
       }
       changed.push(r.id);
@@ -243,22 +265,24 @@ export class MissionsStore implements OnModuleInit {
         continue;
       }
       this.instance.receive(t.hlc);
-      const local = this.data.missions.find((m) => m.id === t.uid);
+      const local = missions.get(t.uid);
       if (local && !local.sync) continue;
-      const tomb = this.data.tombstones.find((x) => x.uid === t.uid);
+      const tomb = tombs.get(t.uid);
       if (!remoteWins(local ?? tomb, { hlc: t.hlc })) continue;
       if (local) {
-        this.data.missions = this.data.missions.filter((m) => m !== local);
+        missions.delete(t.uid);
+        this.budget.delete(local.id);
         result.deleted += 1;
         deleted.push(local.id);
       }
-      const deletedAt = typeof t.deletedAt === 'number' && Number.isFinite(t.deletedAt) ? Math.floor(t.deletedAt) : now();
+      const deletedAt = remoteDeletedAt(t.deletedAt, now());
       const origin = typeof t.origin === 'string' && ID.test(t.origin) ? t.origin : '';
       if (tomb) Object.assign(tomb, { hlc: t.hlc, deletedAt, seq: ++this.data.seq });
-      else this.data.tombstones.push({ uid: t.uid, origin, hlc: t.hlc, deletedAt, seq: ++this.data.seq });
+      else tombs.set(t.uid, { uid: t.uid, origin, hlc: t.hlc, deletedAt, seq: ++this.data.seq });
     }
-    const cutoff = now() - tombstoneMaxAgeSeconds();
-    this.data.tombstones = this.data.tombstones.filter((t) => t.deletedAt >= cutoff);
+    this.data.missions = [...missions.values()];
+    this.data.tombstones = [...tombs.values()];
+    this.data.tombstones = pruneTombstones(this.data.tombstones, now());
     await this.save(changed, deleted);
     return result;
   }

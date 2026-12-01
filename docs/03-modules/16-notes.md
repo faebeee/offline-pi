@@ -48,7 +48,9 @@ inside a shared note is shared too, unless you switch it off.
 
 - Notes are kept in `CORE_DATA_DIR/notes.json`; back it up (see
   [Backup and restore](../04-operations/03-backup-and-restore.md)).
-- A note can be about 200 KB of text; at most 5000 notes.
+- A note can be about 200 KB of text; at most 5000 notes, and all of them
+  together at most 32 MB (`NOTES_MAX_MB`). Past that, new and longer notes
+  are refused until old ones are deleted or shortened.
 - Pictures and files can't be put into a note; keep them in
   [Files](11-files.md) and write where they are.
 

@@ -24,7 +24,7 @@ const now = () => Math.floor(Date.now() / 1000);
  */
 @Injectable()
 export class SessionsStore implements OnModuleInit {
-  private readonly file = JsonFile.inDataDir<{ sessions?: Session[] }>('sessions.json', () => ({}), 0o600);
+  private readonly file = JsonFile.inDataDir<{ sessions?: Session[] }>('sessions.json', () => ({}), { mode: 0o600 });
   private sessions = new Map<string, Session>();
 
   async onModuleInit(): Promise<void> {

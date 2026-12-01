@@ -204,7 +204,7 @@ guide: `docs/03-modules/14-users.md`.
   token), `authMiddleware` (401 for `/api/` and `/svc/` without a session;
   a `/svc/` page load redirects to `/`), `AuthIoAdapter` (Socket.IO),
   `@CurrentUser()` param decorator. The three files (with `cli.token`) are
-  mode 600 (`JsonFile` takes an optional file mode).
+  mode 600 (`JsonFile` takes `{ mode }`).
 - **Domain** `src/domains/users/`: `AuthController` (`/api/auth`: state,
   setup, login, logout, password) and `UsersController` (`/api/users`,
   admins only).
@@ -410,6 +410,19 @@ domain of core, not a container: `apps/<name>/module.json` with
 (`src/platform/storage/json-file.ts`), or a `*_DIR` of its own mounted into
 core when it grows (Files: `FILES_DATA_DIR`). Steps 1 (manifest only), 6 and
 7 apply. Fewer containers make installs faster and simpler; prefer this.
+
+**Limits on what grows.** Every store and every input from outside has an
+upper bound, so a full disk, a hostile peer or a script can't take the Pi
+down: a count per store (`MAX_NOTES`, ...), a total size for a store saved
+as one JSON file (`ByteBudget`, `platform/storage/byte-budget.ts`; notes
+and missions), tombstones through `pruneTombstones` and remote deletion
+times through `remoteDeletedAt` (`platform/sync/record-merge.ts`), answers
+from peers through `PeerClient` (byte limit, idle timeout) and pages
+through `checkPage` (`sources.ts`). `applyRemote` looks records up in a
+`Map`, never with `find` per item. `JsonFile` fsyncs each save; a broken
+file is moved aside as `<name>.broken-<time>`, and a file that must never
+start over (accounts, instance id, peers) is `{ critical: true }`: core
+stops instead.
 
 ## Scripts
 

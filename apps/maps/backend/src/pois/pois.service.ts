@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import {
   POI_EMOJI_MAX,
@@ -30,6 +30,19 @@ const plausibleHlc = (hlc: unknown): hlc is string =>
 const ID = /^[0-9a-f-]{36}$/;
 /** tombstones older than this are dropped (core's SYNC_TOMBSTONE_DAYS default) */
 const TOMBSTONE_DAYS = Number(process.env.SYNC_TOMBSTONE_DAYS) || 180;
+/** places on the map, in all */
+export const MAX_POIS = 20_000;
+/** remembered deletions; beyond it the oldest go first (core's MAX_TOMBSTONES) */
+export const MAX_POI_TOMBSTONES = 20_000;
+/** entries one apply() takes (a bundle holds everything at once) */
+const MAX_APPLY = 50_000;
+
+/** A remote deletion time, never in the future (it would never be purged). */
+function remoteDeletedAt(v: unknown): string {
+  const now = Date.now();
+  const ms = typeof v === "string" ? Date.parse(v) : NaN;
+  return new Date(Number.isNaN(ms) ? now : Math.min(ms, now)).toISOString();
+}
 
 const hlcFromMs = (ms: number, node: string) => `${String(Math.max(0, Math.floor(ms))).padStart(13, "0")}-0000-${node}`;
 
@@ -82,6 +95,7 @@ export class PoisService {
   }
 
   async create(body: CreatePoiRequest): Promise<Poi> {
+    if ((await this.repo.count()) >= MAX_POIS) throw new ConflictException(`There are ${MAX_POIS} places on the map already. Delete old ones first.`);
     const stamp = cleanStamp(body?.stamp);
     const entity = this.repo.create({
       id: randomUUID(),
@@ -167,7 +181,11 @@ export class PoisService {
   async apply(rawPois: unknown, rawTombs: unknown): Promise<ApplyPoisResult> {
     const result: ApplyPoisResult = { added: 0, updated: 0, deleted: 0, skipped: 0 };
     const later = (local: { hlc: string | null } | null, remote: string) => !local || !local.hlc || remote > local.hlc;
-    for (const raw of Array.isArray(rawPois) ? rawPois : []) {
+    const pois = Array.isArray(rawPois) ? rawPois : [];
+    const tombs = Array.isArray(rawTombs) ? rawTombs : [];
+    if (pois.length + tombs.length > MAX_APPLY) throw new BadRequestException(`At most ${MAX_APPLY} places and deletions at once.`);
+    let count = await this.repo.count();
+    for (const raw of pois) {
       const r = cleanSyncPoi(raw);
       if (!r) {
         result.skipped += 1;
@@ -182,13 +200,18 @@ export class PoisService {
         await this.repo.save(poi);
         result.updated += 1;
       } else {
+        if (count >= MAX_POIS) {
+          result.skipped += 1;
+          continue;
+        }
+        count += 1;
         if (tomb) await this.tombs.delete({ id: r.id });
         const created = new Date(r.createdAt);
         await this.repo.save(this.repo.create({ id: r.id, ...fields, ...(Number.isNaN(created.getTime()) ? {} : { createdAt: created }) }));
         result.added += 1;
       }
     }
-    for (const raw of Array.isArray(rawTombs) ? rawTombs : []) {
+    for (const raw of tombs) {
       const t = raw as Partial<PoiTombstone> | null;
       if (!t || typeof t.id !== "string" || !ID.test(t.id) || !plausibleHlc(t.hlc)) {
         result.skipped += 1;
@@ -199,13 +222,17 @@ export class PoisService {
       if (!later(poi ?? tomb, t.hlc)) continue;
       if (poi) {
         await this.repo.delete({ id: t.id });
+        count -= 1;
         result.deleted += 1;
       }
-      const deletedAt = typeof t.deletedAt === "string" && !Number.isNaN(Date.parse(t.deletedAt)) ? t.deletedAt.slice(0, 32) : new Date().toISOString();
+      const deletedAt = remoteDeletedAt(t.deletedAt);
       const origin = typeof t.origin === "string" && ID.test(t.origin) ? t.origin : null;
       await this.tombs.save(this.tombs.create({ id: t.id, origin, hlc: t.hlc, seq: await this.nextSeq(), deletedAt }));
     }
     await this.tombs.delete({ deletedAt: LessThan(new Date(Date.now() - TOMBSTONE_DAYS * 86_400_000).toISOString()) });
+    // at most MAX_POI_TOMBSTONES: the oldest go
+    const extra = await this.tombs.find({ select: { id: true }, order: { deletedAt: "DESC" }, skip: MAX_POI_TOMBSTONES });
+    if (extra.length) await this.tombs.delete(extra.map((t) => t.id));
     return result;
   }
 

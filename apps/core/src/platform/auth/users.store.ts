@@ -31,7 +31,7 @@ export function checkPassword(password: string): void {
 @Injectable()
 export class UsersStore implements OnModuleInit {
   private readonly logger = new Logger('Users');
-  private readonly file = JsonFile.inDataDir<{ users?: StoredUser[] }>('users.json', () => ({}), 0o600);
+  private readonly file = JsonFile.inDataDir<{ users?: StoredUser[] }>('users.json', () => ({}), { mode: 0o600, critical: true });
   private users: StoredUser[] = [];
   private loading: Promise<void> | null = null;
 

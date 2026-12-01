@@ -24,7 +24,7 @@ function defaultName(): string {
 @Injectable()
 export class InstanceService implements OnModuleInit {
   private readonly log = new Logger('Instance');
-  private readonly file = JsonFile.inDataDir<Partial<Stored>>('instance.json', () => ({}));
+  private readonly file = JsonFile.inDataDir<Partial<Stored>>('instance.json', () => ({}), { critical: true });
   private data: Stored = { id: randomUUID(), name: defaultName() };
   private clock = new HybridClock(this.data.id);
 

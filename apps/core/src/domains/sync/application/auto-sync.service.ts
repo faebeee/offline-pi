@@ -11,6 +11,12 @@ const PROBE_MS = 60_000;
 const ENCOUNTER_GAP_MS = 5 * 60_000;
 /** While they stay in reach, sync again this often (SYNC_AUTO_MINUTES). */
 const REPEAT_MS = Math.max(1, Number(process.env.SYNC_AUTO_MINUTES) || 15) * 60_000;
+/**
+ * A device's requests to fetch back start a run at most this often: each
+ * one is a whole sync here, so a paired device asking in a loop would keep
+ * this one busy for good.
+ */
+export const PULL_GAP_MS = 2 * 60_000;
 
 /**
  * Automatic sync, per paired device and off by default: nothing syncs unless
@@ -29,6 +35,7 @@ export class AutoSyncService implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger('AutoSync');
   private readonly seen = new Map<string, number>();
   private readonly lastAuto = new Map<string, number>();
+  private readonly lastPull = new Map<string, number>();
   private timer?: NodeJS.Timeout;
   private probing = false;
 
@@ -124,7 +131,12 @@ export class AutoSyncService implements OnModuleInit, OnModuleDestroy {
     if (!peer.auto) return { started: false, message: `${name} syncs only by hand: press Sync now there to give it this device's data.` };
     if (!DATASETS.some((d) => peer.profile[d].receive)) return { started: false, message: `${name} takes nothing from this device (its sharing settings).` };
     if (this.runs.busy()) return { started: false, message: `${name} is busy with another sync; it tries again later.` };
-    this.lastAuto.set(peer.id, Date.now());
+    const now = Date.now();
+    if (now - (this.lastPull.get(peer.id) ?? 0) < PULL_GAP_MS) {
+      return { started: false, message: `${name} fetched from this device a moment ago; it syncs again on its own later.` };
+    }
+    this.lastPull.set(peer.id, now);
+    this.lastAuto.set(peer.id, now);
     this.runs.startPeer(peer.id, [], false, true);
     return { started: true, message: `${name} is fetching from this device now (automatic sync).` };
   }

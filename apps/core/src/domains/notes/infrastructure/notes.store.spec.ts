@@ -127,3 +127,22 @@ test('only whoever wrote a note or an admin changes its sharing; anyone edits th
   assert.equal((await s.update(n.id, { sync: true }, user)).sync, true);
   assert.equal((await s.update(n.id, { sync: false }, admin)).sync, false);
 });
+
+test('notes: all together stay within NOTES_MAX_MB', async () => {
+  process.env.NOTES_MAX_MB = '1';
+  const s = store(A, 'alpha');
+  delete process.env.NOTES_MAX_MB;
+  const big = doc('x'.repeat(150_000));
+  const made = [];
+  for (let i = 0; i < 3; i++) made.push(await s.create({ title: `n${i}`, content: big }, admin));
+  await assert.rejects(s.create({ title: 'one more', content: big }, admin), /notes are full/);
+  // shrinking is always allowed, and makes room
+  await s.update(made[0].id, { content: doc('short') }, admin);
+  await s.create({ title: 'fits now', content: big }, admin);
+  // another outpost's notes are skipped once full, not refused as a whole
+  const other = store(B, 'bravo');
+  await other.create({ title: 'remote', content: big, sync: true }, admin);
+  const c = other.changes(0);
+  const r = await s.applyRemote(c.notes, c.tombstones);
+  assert.equal(r.skipped, 1);
+});

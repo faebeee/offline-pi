@@ -82,7 +82,8 @@ two meet, turn on **Sync automatically** on its card. Then this device:
 - syncs again every 15 minutes while they stay in reach
   (`SYNC_AUTO_MINUTES`);
 - after its own sync, asks the other device to fetch back. The other device
-  only does when it has automatic sync on as well.
+  only does when it has automatic sync on as well, and at most every
+  2 minutes.
 
 The setting is per device and per side: turn it on on both devices for
 data to flow both ways by itself. The card shows when the device was last
@@ -125,9 +126,14 @@ refused.
 - **Unencrypted on the network:** the data itself travels as is on your
   hotspot or LAN; only the pairing secret is protected. Every request is
   signed, so nobody else can fetch or change anything.
-- **Deleted posts and places** are remembered for 180 days
-  (`SYNC_TOMBSTONE_DAYS`), so a sync doesn't bring them back. A device that
-  hasn't synced for longer may bring old ones back.
+- **Deleted posts, notes, missions and places** are remembered for 180 days
+  (`SYNC_TOMBSTONE_DAYS`, at most 20000 of each), so a sync doesn't bring
+  them back. A device that hasn't synced for longer may bring old ones back.
+- **Limits:** a device's answer may be at most 48 MB and a page at most 1000
+  entries; a transfer that gets no data for a minute is given up (a large
+  file may take as long as it needs). Notes and missions that would go past
+  this device's `NOTES_MAX_MB`/`MISSIONS_MAX_MB`, or places past 20000, are
+  skipped and counted as such.
 - **Free space:** a sync skips data that doesn't fit, and says so.
 
 ## See also

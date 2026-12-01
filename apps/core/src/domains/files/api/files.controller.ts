@@ -128,6 +128,6 @@ export class FilesController {
     // core parses JSON bodies; a file must come as raw bytes
     if (type?.includes('json')) throw new UnsupportedMediaTypeException('Send the file as application/octet-stream.');
     const n = length && /^\d+$/.test(length) ? Number(length) : null;
-    return this.files.upload(rawPath(req), req, { overwrite: overwrite === 'true', length: n });
+    return this.files.upload(rawPath(req), req, { overwrite: overwrite === 'true', length: n, user: user?.id ?? 'anonymous' });
   }
 }

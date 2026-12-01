@@ -15,7 +15,34 @@ import type { PeersStore, StoredPeer } from '../infrastructure/peers.store';
 import type { Staging } from '../infrastructure/staging';
 
 /** Blob links for a peer's container are valid this long. */
-const BLOB_LINK_MS = 12 * 3600_000;
+export const BLOB_LINK_MS = 12 * 3600_000;
+
+/**
+ * Entries (records plus tombstones) one page from a peer may hold: the
+ * sender pages by 50 to 500, so more is a broken or hostile peer.
+ */
+export const MAX_PAGE_ITEMS = 1000;
+/** A bundle holds everything at once: a store's full size plus its tombstones. */
+export const MAX_BUNDLE_ITEMS = 50_000;
+/** The largest records file of a bundle read into memory. */
+const MAX_RECORD_BYTES = 128 * 1024 ** 2;
+
+/**
+ * Checks a page of changes: every list in KEYS an array (a missing one
+ * empty) and all together at most MAX entries.
+ */
+export function checkPage<T extends object>(from: string, what: string, page: T, keys: (keyof T)[], max: number): T {
+  if (!page || typeof page !== 'object') throw new BadRequestException(`${from} sent no ${what}.`);
+  let n = 0;
+  for (const k of keys) {
+    const v = page[k];
+    if (v === undefined || v === null) (page as Record<keyof T, unknown>)[k] = [];
+    else if (!Array.isArray(v)) throw new BadRequestException(`${from} sent damaged ${what}.`);
+    else n += v.length;
+  }
+  if (n > max) throw new BadRequestException(`${from} sent ${n} ${what} at once, more than the ${max} allowed.`);
+  return page;
+}
 
 /**
  * Where a sync takes data from: a paired instance over the network, or a
@@ -68,17 +95,20 @@ export class PeerSource implements Source {
     return new PeerSource(peer, offered, selfId, client, peers);
   }
 
-  boardChanges(since: number) {
-    return this.client.json<BoardChanges>(this.peer, `/api/sync/peer/board?since=${Math.max(0, Math.floor(since))}`);
+  async boardChanges(since: number) {
+    const c = await this.client.json<BoardChanges>(this.peer, `/api/sync/peer/board?since=${Math.max(0, Math.floor(since))}`);
+    return checkPage(this.peer.name, 'board posts', c, ['posts', 'tombstones'], MAX_PAGE_ITEMS);
   }
   supplies() {
     return this.client.json<SuppliesSnapshot>(this.peer, '/api/sync/peer/supplies');
   }
-  notesChanges(since: number) {
-    return this.client.json<NoteChanges>(this.peer, `/api/sync/peer/notes?since=${Math.max(0, Math.floor(since))}`);
+  async notesChanges(since: number) {
+    const c = await this.client.json<NoteChanges>(this.peer, `/api/sync/peer/notes?since=${Math.max(0, Math.floor(since))}`);
+    return checkPage(this.peer.name, 'notes', c, ['notes', 'tombstones'], MAX_PAGE_ITEMS);
   }
-  missionsChanges(since: number) {
-    return this.client.json<MissionChanges>(this.peer, `/api/sync/peer/missions?since=${Math.max(0, Math.floor(since))}`);
+  async missionsChanges(since: number) {
+    const c = await this.client.json<MissionChanges>(this.peer, `/api/sync/peer/missions?since=${Math.max(0, Math.floor(since))}`);
+    return checkPage(this.peer.name, 'missions', c, ['missions', 'tombstones'], MAX_PAGE_ITEMS);
   }
   files() {
     return this.client.json<FileEntryWire[]>(this.peer, '/api/sync/peer/files', 'GET', 300_000);
@@ -89,8 +119,9 @@ export class PeerSource implements Source {
   regions() {
     return this.client.json<RegionWire[]>(this.peer, '/api/sync/peer/regions');
   }
-  poiChanges(since: number) {
-    return this.client.json<PoiChangesWire>(this.peer, `/api/sync/peer/pois?since=${Math.max(0, Math.floor(since))}`);
+  async poiChanges(since: number) {
+    const c = await this.client.json<PoiChangesWire>(this.peer, `/api/sync/peer/pois?since=${Math.max(0, Math.floor(since))}`);
+    return checkPage(this.peer.name, 'places', c, ['pois', 'tombstones'], MAX_PAGE_ITEMS);
   }
   books() {
     return this.client.json<BookWire[]>(this.peer, '/api/sync/peer/books');
@@ -179,14 +210,17 @@ export class BundleSource implements Source {
   }
 
   private async records<T>(name: 'board' | 'supplies' | 'pois' | 'notes' | 'missions'): Promise<T> {
-    const raw = await readFile(inside(this.dir, 'records', `${name}.json`));
+    const path = inside(this.dir, 'records', `${name}.json`);
+    const st = await stat(path).catch(() => null);
+    if (st && st.size > MAX_RECORD_BYTES) throw new BadRequestException(`The bundle's ${name} records are too large.`);
+    const raw = await readFile(path);
     const want = this.manifest.records[name];
     if (!want || sha256(raw) !== want) throw new BadRequestException(`The bundle's ${name} records are damaged.`);
     return JSON.parse(raw.toString('utf8')) as T;
   }
 
   async boardChanges(): Promise<BoardChanges> {
-    const r = await this.records<{ posts?: unknown[]; tombstones?: unknown[] }>('board');
+    const r = checkPage('The bundle', 'board posts', await this.records<{ posts?: unknown[]; tombstones?: unknown[] }>('board'), ['posts', 'tombstones'], MAX_BUNDLE_ITEMS);
     return { posts: (r.posts ?? []) as BoardChanges['posts'], tombstones: (r.tombstones ?? []) as BoardChanges['tombstones'], next: 0, more: false };
   }
   supplies() {
@@ -194,12 +228,12 @@ export class BundleSource implements Source {
   }
   async missionsChanges(): Promise<MissionChanges> {
     if (!this.manifest.records.missions) return { missions: [], tombstones: [], next: 0, more: false };
-    const r = await this.records<{ missions?: unknown[]; tombstones?: unknown[] }>('missions');
+    const r = checkPage('The bundle', 'missions', await this.records<{ missions?: unknown[]; tombstones?: unknown[] }>('missions'), ['missions', 'tombstones'], MAX_BUNDLE_ITEMS);
     return { missions: (r.missions ?? []) as MissionChanges['missions'], tombstones: (r.tombstones ?? []) as MissionChanges['tombstones'], next: 0, more: false };
   }
   async notesChanges(): Promise<NoteChanges> {
     if (!this.manifest.records.notes) return { notes: [], tombstones: [], next: 0, more: false };
-    const r = await this.records<{ notes?: unknown[]; tombstones?: unknown[] }>('notes');
+    const r = checkPage('The bundle', 'notes', await this.records<{ notes?: unknown[]; tombstones?: unknown[] }>('notes'), ['notes', 'tombstones'], MAX_BUNDLE_ITEMS);
     return { notes: (r.notes ?? []) as NoteChanges['notes'], tombstones: (r.tombstones ?? []) as NoteChanges['tombstones'], next: 0, more: false };
   }
   async files() {
@@ -214,7 +248,7 @@ export class BundleSource implements Source {
   async poiChanges(): Promise<PoiChangesWire> {
     // bundles from before places were synced have none
     if (!this.manifest.records.pois) return { pois: [], tombstones: [], next: 0, more: false };
-    const r = await this.records<{ pois?: unknown[]; tombstones?: unknown[] }>('pois');
+    const r = checkPage('The bundle', 'places', await this.records<{ pois?: unknown[]; tombstones?: unknown[] }>('pois'), ['pois', 'tombstones'], MAX_BUNDLE_ITEMS);
     return { pois: (r.pois ?? []) as PoiChangesWire['pois'], tombstones: (r.tombstones ?? []) as PoiChangesWire['tombstones'], next: 0, more: false };
   }
   async books() {

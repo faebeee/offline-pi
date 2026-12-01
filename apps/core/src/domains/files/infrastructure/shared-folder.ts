@@ -12,6 +12,11 @@ const MAX_DEPTH = 16;
 const UPLOAD_PREFIX = '.upload-';
 const STALE_UPLOAD_MS = 24 * 3600_000;
 const USAGE_TTL_MS = 30_000;
+/** uploads at the same time, per account and in all */
+export const MAX_UPLOADS_PER_USER = 3;
+export const MAX_UPLOADS = 8;
+/** a chunked upload (no length) checks the free space again after each such step */
+const RECHECK_BYTES = 32 * MB;
 
 /** The public URL of a file's bytes, served by core (FilesController). */
 export const RAW_PREFIX = '/api/files/raw/';
@@ -82,6 +87,12 @@ export class SharedFolder implements OnModuleInit {
   readonly minFreeBytes = (Number(process.env.FILES_MIN_FREE_MB) || 1024) * MB;
   private rootReal = this.root;
   private usageCache: { at: number; value: { bytes: number; files: number; folders: number } } | null = null;
+  /**
+   * Uploads in flight: the account and the bytes still to come (announced
+   * length minus written). The disk's free space doesn't count them yet, so
+   * two large uploads at once can't both pass the check for the same room.
+   */
+  private readonly inFlight = new Map<symbol, { user: string; pending: number }>();
 
   async onModuleInit(): Promise<void> {
     try {
@@ -212,9 +223,12 @@ export class SharedFolder implements OnModuleInit {
 
   /**
    * Stream an upload into a temp file next to the target, then rename it
-   * into place: a cut-off upload leaves nothing visible.
+   * into place: a cut-off upload leaves nothing visible. The free space is
+   * checked before (announced length, minus what other uploads still bring)
+   * and, for a chunked upload without a length, again while it streams.
+   * USER (the account's id) may run MAX_UPLOADS_PER_USER at once.
    */
-  async upload(path: string, body: Readable, opts: { overwrite: boolean; length: number | null }): Promise<FileEntry> {
+  async upload(path: string, body: Readable, opts: { overwrite: boolean; length: number | null; user: string }): Promise<FileEntry> {
     const [full, rel] = await this.resolve(path);
     if (!rel) throw new BadRequestException('Give the file a name.');
     if (!(await stat(dirname(full)).then((s) => s.isDirectory(), () => false))) {
@@ -223,35 +237,56 @@ export class SharedFolder implements OnModuleInit {
     const existing = await stat(full).catch(() => null);
     if (existing?.isDirectory()) throw new ConflictException(`'${basename(full)}' is a folder.`);
     if (existing && !opts.overwrite) throw new ConflictException(`'${basename(full)}' exists already.`);
-    if (opts.length !== null) await this.checkRoom(opts.length);
+    if (opts.length !== null && opts.length > this.maxUploadBytes) throw this.tooLarge();
 
+    // counted and reserved before the first await of the check, so parallel requests see each other
+    const mine = [...this.inFlight.values()].filter((u) => u.user === opts.user).length;
+    if (mine >= MAX_UPLOADS_PER_USER || this.inFlight.size >= MAX_UPLOADS) {
+      throw new HttpException('Too many uploads at once. Wait until one is done.', 429);
+    }
+    const id = Symbol('upload');
+    const slot = { user: opts.user, pending: opts.length ?? 0 };
+    this.inFlight.set(id, slot);
     const tmp = join(dirname(full), `${UPLOAD_PREFIX}${randomUUID()}`);
     let written = 0;
     try {
+      await this.checkRoom(slot.pending, id);
       await new Promise<void>((resolve, reject) => {
         const out = createWriteStream(tmp);
+        let failed = false;
+        let checkedAt = 0;
         const fail = (err: Error) => {
+          if (failed) return;
+          failed = true;
           body.unpipe(out);
+          body.resume();
           out.destroy();
           reject(err);
         };
         body.on('data', (chunk: Buffer) => {
           written += chunk.length;
-          if (written > this.maxUploadBytes) fail(this.tooLarge());
+          if (opts.length !== null) slot.pending = Math.max(0, opts.length - written);
+          if (written > this.maxUploadBytes || (opts.length !== null && written > opts.length)) return fail(this.tooLarge());
+          if (opts.length === null && written - checkedAt >= RECHECK_BYTES) {
+            checkedAt = written;
+            this.checkRoom(0, id).catch(fail);
+          }
         });
         body.on('aborted', () => fail(new BadRequestException('The upload was cut off. Try again.')));
         body.on('error', fail);
         out.on('error', fail);
-        out.on('finish', resolve);
+        out.on('finish', () => (failed ? undefined : resolve()));
         body.pipe(out);
       });
       if (opts.length !== null && written !== opts.length) throw new BadRequestException('The upload was cut off. Try again.');
-      if (opts.length === null) await this.checkRoom(0);
+      if (opts.length === null) await this.checkRoom(0, id);
       if (!opts.overwrite && (await exists(full))) throw new ConflictException(`'${basename(full)}' exists already.`);
       await rename(tmp, full);
     } catch (err) {
       await unlink(tmp).catch(() => undefined);
       throw err;
+    } finally {
+      this.inFlight.delete(id);
     }
     this.usageCache = null;
     return this.entry(full, rel);
@@ -261,10 +296,14 @@ export class SharedFolder implements OnModuleInit {
     return new PayloadTooLargeException(`The file is larger than the limit of ${Math.round(this.maxUploadBytes / MB)} MB.`);
   }
 
-  private async checkRoom(length: number): Promise<void> {
+  /** Whether LENGTH more bytes fit, keeping FILES_MIN_FREE_MB and what the other uploads (not SELF) still bring. */
+  private async checkRoom(length: number, self?: symbol): Promise<void> {
     if (length > this.maxUploadBytes) throw this.tooLarge();
     const free = await this.freeBytes();
-    if (free !== null && free - length < this.minFreeBytes) {
+    if (free === null) return;
+    let others = 0;
+    for (const [k, u] of this.inFlight) if (k !== self) others += u.pending;
+    if (free - others - length < this.minFreeBytes) {
       throw new HttpException('Not enough free space on the disk for this file.', 507);
     }
   }

@@ -129,7 +129,7 @@ point. They are stored on the Pi and work offline.
 
 The PLACES tab lists only the places in the current map view and says how
 many more are saved elsewhere. Places do not belong to a region: deleting
-a region keeps them.
+a region keeps them. At most 20000 places can be saved.
 
 ## Go to coordinates
 

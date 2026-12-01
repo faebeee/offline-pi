@@ -151,6 +151,22 @@ when your last session (for example SSH) ends.
 **Fix:** `sudo loginctl enable-linger $USER`. `install.sh` does this and
 warns if it could not.
 
+## Core stops: "exists but can't be read"
+
+**Cause:** one of core's files in `CORE_DATA_DIR` that it must not lose
+(`users.json`, `instance.json`, `sync/peers.json`) is damaged, for example
+by a drive that dropped out. Core stops rather than start over without it:
+that would open the first-run setup again, give this device a new identity
+or forget the paired devices. `./manage.sh logs core` shows the file.
+**Fix:** restore the file from a backup (see
+[Backup and restore](03-backup-and-restore.md)) and run `./start.sh`. With
+no backup, move the file away and start again: the accounts are created
+anew (first-run setup), or the devices are paired again.
+
+Other damaged files (notes, missions, the board, ...) don't stop core: the
+file is kept as `<name>.broken-<time>` next to it and core starts with an
+empty one. Its content may still be rescued from that copy by hand.
+
 ## Under-voltage, throttling, SSD drops out
 
 **Cause:** the power supply is too weak for the Pi and its USB devices. The

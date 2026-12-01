@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { hlcFromSeconds, plausibleHlc } from '../../../platform/instance/hlc';
 import { InstanceService } from '../../../platform/instance/instance.service';
 import { JsonFile } from '../../../platform/storage/json-file';
-import { remoteWins, tombstoneMaxAgeSeconds, type SyncMeta, type Tombstone } from '../../../platform/sync/record-merge';
+import { pruneTombstones, remoteDeletedAt, remoteWins, type SyncMeta, type Tombstone } from '../../../platform/sync/record-merge';
 import type { BoardPost, BoardStatus, CreatePostRequest, PostKind, UpdatePostRequest } from '../domain/board.dto';
 import { POST_KINDS } from '../domain/board.dto';
 
@@ -64,7 +64,7 @@ function cleanRemoteTombstone(t: unknown): SyncTombstone | null {
   if (!r || typeof r !== 'object') return null;
   if (typeof r.uid !== 'string' || !UID.test(r.uid) || typeof r.origin !== 'string' || !UID.test(r.origin)) return null;
   if (!plausibleHlc(r.hlc)) return null;
-  const deletedAt = typeof r.deletedAt === 'number' && Number.isFinite(r.deletedAt) ? Math.floor(r.deletedAt) : now();
+  const deletedAt = remoteDeletedAt(r.deletedAt, now());
   return { uid: r.uid, origin: r.origin, hlc: r.hlc, deletedAt };
 }
 
@@ -244,6 +244,9 @@ export class BoardStore implements OnModuleInit {
    */
   async applyRemote(rawPosts: unknown[], rawTombstones: unknown[]): Promise<ApplyResult> {
     const result: ApplyResult = { added: 0, updated: 0, deleted: 0, skipped: 0 };
+    // looked up by uid (a page or bundle may hold thousands), written back at the end
+    const posts = new Map(this.data.posts.map((p) => [p.uid, p]));
+    const tombs = new Map(this.data.tombstones.map((t) => [t.uid, t]));
     for (const raw of rawPosts) {
       const r = cleanRemotePost(raw);
       if (!r) {
@@ -251,20 +254,20 @@ export class BoardStore implements OnModuleInit {
         continue;
       }
       this.instance.receive(r.hlc);
-      const post = this.data.posts.find((p) => p.uid === r.uid);
-      const tomb = this.data.tombstones.find((t) => t.uid === r.uid);
+      const post = posts.get(r.uid);
+      const tomb = tombs.get(r.uid);
       if (!remoteWins(post ?? tomb, r)) continue;
       if (post) {
         Object.assign(post, { kind: r.kind, title: r.title, body: r.body, author: r.author, done: r.done, updatedAt: r.updatedAt, originName: r.originName, hlc: r.hlc, seq: ++this.data.seq });
         result.updated += 1;
         continue;
       }
-      if (this.data.posts.length >= MAX_POSTS) {
+      if (posts.size >= MAX_POSTS) {
         result.skipped += 1;
         continue;
       }
-      if (tomb) this.data.tombstones = this.data.tombstones.filter((t) => t !== tomb);
-      this.data.posts.push({ ...r, id: this.data.nextId++, pinned: false, seq: ++this.data.seq });
+      tombs.delete(r.uid);
+      posts.set(r.uid, { ...r, id: this.data.nextId++, pinned: false, seq: ++this.data.seq });
       result.added += 1;
     }
     for (const raw of rawTombstones) {
@@ -274,24 +277,25 @@ export class BoardStore implements OnModuleInit {
         continue;
       }
       this.instance.receive(r.hlc);
-      const post = this.data.posts.find((p) => p.uid === r.uid);
-      const tomb = this.data.tombstones.find((t) => t.uid === r.uid);
+      const post = posts.get(r.uid);
+      const tomb = tombs.get(r.uid);
       if (!remoteWins(post ?? tomb, r)) continue;
       if (post) {
-        this.data.posts = this.data.posts.filter((p) => p !== post);
+        posts.delete(r.uid);
         result.deleted += 1;
       }
       if (tomb) Object.assign(tomb, { hlc: r.hlc, deletedAt: r.deletedAt, seq: ++this.data.seq });
-      else this.data.tombstones.push({ ...r, seq: ++this.data.seq });
+      else tombs.set(r.uid, { ...r, seq: ++this.data.seq });
     }
+    this.data.posts = [...posts.values()];
+    this.data.tombstones = [...tombs.values()];
     this.purgeTombstones();
     await this.save();
     return result;
   }
 
   private purgeTombstones(): void {
-    const cutoff = now() - tombstoneMaxAgeSeconds();
-    this.data.tombstones = this.data.tombstones.filter((t) => t.deletedAt >= cutoff);
+    this.data.tombstones = pruneTombstones(this.data.tombstones, now());
   }
 
   private find(id: number): StoredPost {

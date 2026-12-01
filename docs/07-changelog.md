@@ -11,7 +11,34 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Changed
+
+- Notes and missions have a total size limit, 32 MB each by default
+  (`NOTES_MAX_MB`, `MISSIONS_MAX_MB`, new in `.env.example`). Past it, new
+  and longer ones are refused until old ones are deleted or shortened; a
+  sync skips what doesn't fit.
+- Files: one account can run 3 uploads at once (8 in all), and uploads
+  running at the same time count with what they still bring when the free
+  space is checked. An upload without a known size is checked again while
+  it streams.
+- Sync limits what another device can send: answers up to 48 MB, pages up
+  to 1000 entries, at most 20000 remembered deletions per kind and 20000
+  places on the map. A device asks to fetch back at most every 2 minutes,
+  and download links from a device can't be valid for longer than they
+  are made for.
+
+### Fixed
+
+- Sync: a file transfer that took longer than a minute was cut off. Now
+  only a transfer that gets no data for a minute is given up.
+- Core's files (accounts, notes, missions, ...) are flushed to the disk on
+  every save, so a power cut right after a change can't leave an empty
+  file. A file that can't be read is kept as `<name>.broken-<time>`
+  instead of being overwritten. If the accounts, this device's identity or
+  the paired devices can't be read, core stops with a message instead of
+  starting over (which would open the first-run setup again).
+- A deletion from another device dated in the future is no longer kept
+  forever.
 
 ## 0.5.0 (2026-11-30)
 

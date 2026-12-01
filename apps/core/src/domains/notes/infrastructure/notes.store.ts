@@ -4,13 +4,17 @@ import { Subject } from 'rxjs';
 import type { SessionUser } from '../../../platform/auth/auth.service';
 import { hlcFromSeconds, plausibleHlc } from '../../../platform/instance/hlc';
 import { InstanceService } from '../../../platform/instance/instance.service';
+import { ByteBudget } from '../../../platform/storage/byte-budget';
 import { JsonFile } from '../../../platform/storage/json-file';
-import { remoteWins, tombstoneMaxAgeSeconds, type SyncMeta, type Tombstone } from '../../../platform/sync/record-merge';
+import { jsonSize, pruneTombstones, remoteDeletedAt, remoteWins, type SyncMeta, type Tombstone } from '../../../platform/sync/record-merge';
 import type { CreateNoteRequest, Note, NotesChanged, NoteSummary, UpdateNoteRequest } from '../domain/notes.dto';
 import { cleanDoc, docText, emptyDoc, type DocNode } from './note-doc';
 
 export const MAX_NOTES = 5000;
 export const MAX_DEPTH = 16;
+/** all notes together (NOTES_MAX_MB): 5000 notes at their 200 KB limit would not fit in one JSON file */
+const DEFAULT_MAX_MB = 32;
+const FULL = 'The notes are full (NOTES_MAX_MB). Delete or shorten old ones first.';
 const EXCERPT = 160;
 
 type StoredNote = {
@@ -37,6 +41,11 @@ export type ApplyResult = { added: number; updated: number; deleted: number; ski
 const now = () => Math.floor(Date.now() / 1000);
 const ID = /^[0-9a-f-]{36}$/;
 
+/** A note's share of notes.json, in bytes (JSON length, plus its other fields). */
+function noteSize(n: { title: string; content: unknown; text: string }): number {
+  return jsonSize(n.content) + n.text.length + n.title.length + 400;
+}
+
 /**
  * The notes, kept by core in CORE_DATA_DIR/notes.json: a tree (parentId),
  * each with a title and a rich-text body (Tiptap JSON, checked by
@@ -55,6 +64,7 @@ export class NotesStore implements OnModuleInit {
   private readonly file = JsonFile.inDataDir<Partial<Stored>>('notes.json', () => ({}));
   private data: Stored = { seq: 0, notes: [], tombstones: [] };
   readonly changes$ = new Subject<NotesChanged>();
+  private readonly budget = ByteBudget.fromEnv('NOTES_MAX_MB', DEFAULT_MAX_MB);
 
   constructor(private readonly instance: InstanceService) {}
 
@@ -72,6 +82,8 @@ export class NotesStore implements OnModuleInit {
       this.instance.receive(n.hlc);
     }
     this.data = { seq, notes, tombstones };
+    this.budget.clear();
+    for (const n of notes) this.budget.set(n.id, noteSize(n));
     if (notes.length) this.logger.log(`Loaded ${notes.length} notes from ${this.file.path}`);
   }
 
@@ -199,7 +211,9 @@ export class NotesStore implements OnModuleInit {
       hlc: this.instance.now(),
       seq: ++this.data.seq,
     };
+    if (!this.budget.fits(note.id, noteSize(note))) throw new ConflictException(FULL);
     this.data.notes.push(note);
+    this.budget.set(note.id, noteSize(note));
     await this.save([note.id]);
     return this.view(note, user);
   }
@@ -210,14 +224,19 @@ export class NotesStore implements OnModuleInit {
     if (body.sync !== undefined && body.sync !== n.sync && !this.owns(n, user)) {
       throw new ForbiddenException('Only an admin or whoever wrote it can change who this note is shared with.');
     }
-    if (body.parentId !== undefined) n.parentId = this.checkParent(body.parentId, id);
-    if (body.title !== undefined) n.title = body.title || 'Untitled';
+    const parentId = body.parentId !== undefined ? this.checkParent(body.parentId, id) : n.parentId;
+    const title = body.title !== undefined ? body.title || 'Untitled' : n.title;
+    let content = n.content;
     if (body.content !== undefined) {
-      const content = cleanDoc(body.content);
-      if (!content) throw new BadRequestException('The note is too long or not a valid document.');
-      n.content = content;
-      n.text = docText(content);
+      const c = cleanDoc(body.content);
+      if (!c) throw new BadRequestException('The note is too long or not a valid document.');
+      content = c;
     }
+    const text = content === n.content ? n.text : docText(content);
+    const size = noteSize({ title, content, text });
+    if (!this.budget.fits(n.id, size)) throw new ConflictException(FULL);
+    Object.assign(n, { parentId, title, content, text });
+    this.budget.set(n.id, size);
     if (body.sync !== undefined) n.sync = body.sync;
     this.stamp(n);
     await this.save([n.id]);
@@ -232,6 +251,7 @@ export class NotesStore implements OnModuleInit {
     const gone = this.subtree(id);
     const ids = new Set(gone.map((x) => x.id));
     this.data.notes = this.data.notes.filter((x) => !ids.has(x.id));
+    for (const x of ids) this.budget.delete(x);
     for (const g of gone) {
       // only shared notes need to be remembered: the others never left here
       if (g.sync) this.data.tombstones.push({ uid: g.id, origin: g.origin, hlc: this.instance.now(), seq: ++this.data.seq, deletedAt: now() });
@@ -271,6 +291,9 @@ export class NotesStore implements OnModuleInit {
     const changed: string[] = [];
     const deleted: string[] = [];
     const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+    // looked up by id (a page or bundle may hold thousands), written back at the end
+    const notes = new Map(this.data.notes.map((n) => [n.id, n]));
+    const tombs = new Map(this.data.tombstones.map((t) => [t.uid, t]));
     for (const raw of rawNotes) {
       const r = raw as Partial<SyncNote> | null;
       const content = r ? cleanDoc(r.content) : null;
@@ -279,23 +302,26 @@ export class NotesStore implements OnModuleInit {
         continue;
       }
       this.instance.receive(r.hlc);
-      const local = this.data.notes.find((n) => n.id === r.id);
+      const local = notes.get(r.id);
       if (local && !local.sync) continue;
-      const tomb = this.data.tombstones.find((t) => t.uid === r.id);
+      const tomb = tombs.get(r.id);
       if (!remoteWins(local ?? tomb, { hlc: r.hlc })) continue;
       const parentId = typeof r.parentId === 'string' && ID.test(r.parentId) && r.parentId !== r.id ? r.parentId : null;
       const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : now());
-      const fields = { parentId, title: str(r.title, 200) || 'Untitled', content, text: docText(content), updatedAt: num(r.updatedAt), originName: str(r.originName, 40) || 'another outpost', hlc: r.hlc, seq: ++this.data.seq };
+      const fields = { parentId, title: str(r.title, 200) || 'Untitled', content, text: docText(content), updatedAt: num(r.updatedAt), originName: str(r.originName, 40) || 'another outpost', hlc: r.hlc, seq: 0 };
+      const size = noteSize(fields);
+      if (!this.budget.fits(r.id, size) || (!local && notes.size >= MAX_NOTES)) {
+        result.skipped += 1;
+        continue;
+      }
+      fields.seq = ++this.data.seq;
+      this.budget.set(r.id, size);
       if (local) {
         Object.assign(local, fields);
         result.updated += 1;
       } else {
-        if (this.data.notes.length >= MAX_NOTES) {
-          result.skipped += 1;
-          continue;
-        }
-        if (tomb) this.data.tombstones = this.data.tombstones.filter((t) => t !== tomb);
-        this.data.notes.push({ id: r.id, ...fields, sync: true, createdBy: null, createdAt: num(r.createdAt), origin: r.origin });
+        tombs.delete(r.id);
+        notes.set(r.id, { id: r.id, ...fields, sync: true, createdBy: null, createdAt: num(r.createdAt), origin: r.origin });
         result.added += 1;
       }
       changed.push(r.id);
@@ -307,23 +333,25 @@ export class NotesStore implements OnModuleInit {
         continue;
       }
       this.instance.receive(t.hlc);
-      const local = this.data.notes.find((n) => n.id === t.uid);
+      const local = notes.get(t.uid);
       if (local && !local.sync) continue;
-      const tomb = this.data.tombstones.find((x) => x.uid === t.uid);
+      const tomb = tombs.get(t.uid);
       if (!remoteWins(local ?? tomb, { hlc: t.hlc })) continue;
       if (local) {
         // its children stay: they show at the top until their own deletion arrives
-        this.data.notes = this.data.notes.filter((n) => n !== local);
+        notes.delete(t.uid);
+        this.budget.delete(local.id);
         result.deleted += 1;
         deleted.push(local.id);
       }
-      const deletedAt = typeof t.deletedAt === 'number' && Number.isFinite(t.deletedAt) ? Math.floor(t.deletedAt) : now();
+      const deletedAt = remoteDeletedAt(t.deletedAt, now());
       const origin = typeof t.origin === 'string' && ID.test(t.origin) ? t.origin : '';
       if (tomb) Object.assign(tomb, { hlc: t.hlc, deletedAt, seq: ++this.data.seq });
-      else this.data.tombstones.push({ uid: t.uid, origin, hlc: t.hlc, deletedAt, seq: ++this.data.seq });
+      else tombs.set(t.uid, { uid: t.uid, origin, hlc: t.hlc, deletedAt, seq: ++this.data.seq });
     }
-    const cutoff = now() - tombstoneMaxAgeSeconds();
-    this.data.tombstones = this.data.tombstones.filter((t) => t.deletedAt >= cutoff);
+    this.data.notes = [...notes.values()];
+    this.data.tombstones = [...tombs.values()];
+    this.data.tombstones = pruneTombstones(this.data.tombstones, now());
     await this.save(changed, deleted);
     return result;
   }

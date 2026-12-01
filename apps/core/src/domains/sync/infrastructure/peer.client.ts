@@ -30,10 +30,18 @@ export function peerError(name: string, err: unknown): Error {
   return e instanceof BadGatewayException ? e : new BadGatewayException(`${name}: ${e.message}`);
 }
 
+/** The largest JSON answer read from a peer (a page of notes or missions at their own limits fits well). */
+export const MAX_ANSWER_BYTES = 48 * 1024 ** 2;
+/** A transfer that gets no data for this long is given up (a file of any size may take as long as it needs). */
+const IDLE_MS = 60_000;
+
+const timeout = (what: string) => new DOMException(`${what} timed out`, 'TimeoutError');
+
 /**
  * Signed HTTP to a paired instance's /api/sync/peer/* (see peer-auth.ts).
  * Every answer is checked: a non-2xx becomes an error with the peer's
- * message.
+ * message. The peer is untrusted: a JSON answer is read up to
+ * MAX_ANSWER_BYTES, and a body that stalls for IDLE_MS is cut off.
  */
 @Injectable()
 export class PeerClient {
@@ -42,37 +50,91 @@ export class PeerClient {
     private readonly peers: PeersStore,
   ) {}
 
-  private async request(peer: StoredPeer, method: 'GET' | 'POST', pathWithQuery: string, timeoutMs: number): Promise<Response> {
+  /**
+   * The answer's headers within TIMEOUT_MS; then `touch` restarts the idle
+   * timer (call it on every chunk) and `done` stops it.
+   */
+  private async request(peer: StoredPeer, method: 'GET' | 'POST', pathWithQuery: string, timeoutMs: number): Promise<{ res: Response; touch: () => void; done: () => void }> {
     const headers = signedHeaders(this.instance.id, this.peers.secret(peer), method, pathWithQuery);
+    const ctrl = new AbortController();
+    let timer = setTimeout(() => ctrl.abort(timeout('answer')), timeoutMs);
+    const done = () => clearTimeout(timer);
+    const touch = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => ctrl.abort(timeout('transfer')), IDLE_MS);
+    };
     let res: Response;
     try {
-      res = await fetch(peer.url + pathWithQuery, { method, headers, redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
+      res = await fetch(peer.url + pathWithQuery, { method, headers, redirect: 'error', signal: ctrl.signal });
     } catch (err) {
+      done();
       throw peerError(peer.name, err);
     }
+    touch();
     if (!res.ok) {
       let message = `answered ${res.status}`;
       try {
-        const body = (await res.json()) as { message?: unknown };
-        if (typeof body.message === 'string') message = body.message;
+        const body = (await readLimited(res, 64 * 1024, touch)) as { message?: unknown };
+        if (typeof body.message === 'string') message = body.message.slice(0, 300);
       } catch {
         // not JSON
+      } finally {
+        done();
       }
       if (res.status === 401) message = `${message} (pair the devices again if this keeps happening)`;
       throw new BadGatewayException(`${peer.name}: ${message}`);
     }
-    return res;
+    return { res, touch, done };
   }
 
   async json<T>(peer: StoredPeer, path: string, method: 'GET' | 'POST' = 'GET', timeoutMs = 30_000): Promise<T> {
-    const res = await this.request(peer, method, path, timeoutMs);
-    return (await res.json()) as T;
+    const { res, touch, done } = await this.request(peer, method, path, timeoutMs);
+    try {
+      return (await readLimited(res, MAX_ANSWER_BYTES, touch)) as T;
+    } catch (err) {
+      throw err instanceof BadGatewayException ? new BadGatewayException(`${peer.name}: ${err.message}`) : peerError(peer.name, err);
+    } finally {
+      done();
+    }
   }
 
-  /** A file's bytes as a stream (Files). */
+  /** A file's bytes as a stream (Files); no limit on the time, only on a stall. */
   async stream(peer: StoredPeer, path: string): Promise<Readable> {
-    const res = await this.request(peer, 'GET', path, 60_000);
-    if (!res.body) throw new BadGatewayException(`${peer.name} sent no data.`);
-    return Readable.fromWeb(res.body as import('node:stream/web').ReadableStream);
+    const { res, touch, done } = await this.request(peer, 'GET', path, 60_000);
+    if (!res.body) {
+      done();
+      throw new BadGatewayException(`${peer.name} sent no data.`);
+    }
+    const out = Readable.fromWeb(res.body as import('node:stream/web').ReadableStream);
+    out.on('data', touch);
+    out.once('end', done);
+    out.once('close', done);
+    out.once('error', done);
+    return out;
   }
+}
+
+/** The body as JSON, refused when it is larger than MAX bytes. */
+export async function readLimited(res: Response, max: number, onChunk: () => void = () => undefined): Promise<unknown> {
+  const declared = Number(res.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > max) {
+    await res.body?.cancel().catch(() => undefined);
+    throw new BadGatewayException(`sent ${Math.round(declared / 1024 ** 2)} MB at once, more than the ${Math.round(max / 1024 ** 2)} MB allowed`);
+  }
+  if (!res.body) return JSON.parse('');
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    onChunk();
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel().catch(() => undefined);
+      throw new BadGatewayException(`sent more than the ${Math.round(max / 1024 ** 2)} MB allowed at once`);
+    }
+    chunks.push(value);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }

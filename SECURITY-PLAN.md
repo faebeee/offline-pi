@@ -55,7 +55,7 @@ Line numbers are from the audit and may have moved.
   answering `more: true` forever keeps the run busy and Cancel does nothing.
   Require `next > since`, cap pages, check `cancelled` in every loop.
 
-### Phase 0 notes (done 2026-11-30, not committed yet)
+### Phase 0 notes (done 2026-11-30, committed)
 
 - Library: a selection that drops a selected or installed book needs an
   admin; adding needs the CSRF header only. The web app locks the
@@ -97,7 +97,7 @@ delete, move or share an item. Then apply it:
 
 - [x] The rule in AGENTS.md ("Accounts and login", **Ownership**).
 
-### Phase 1 notes (done 2026-11-30, not committed yet)
+### Phase 1 notes (done 2026-11-30, committed)
 
 - The rule as applied: deleting, replacing and switching sharing are for
   the creator or an admin; editing content stays as open as each feature
@@ -140,7 +140,7 @@ delete, move or share an item. Then apply it:
   `isPeerPath`), passthrough, `AuthService.resolve`, `SessionsStore`, the
   login brake.
 
-### Phase 2 notes (done 2026-11-30, not committed yet)
+### Phase 2 notes (done 2026-11-30, committed)
 
 - `SecurityGuard` (global, `platform/http/security.guard.ts`): CSRF on
   every non-GET unless `@NoCsrf()` (only `PeerController`), `@AdminOnly()`.
@@ -189,20 +189,57 @@ the Pi.)
 
 ## Phase 4: resource limits and durability
 
-- [ ] **Files uploads** (`shared-folder.ts`): count free space while
+- [x] **Files uploads** (`shared-folder.ts`): count free space while
   streaming (chunked uploads skip the check), reserve bytes of uploads in
   flight, limit concurrent uploads per user.
-- [ ] **Notes/missions**: a total byte budget per store (5000 x 200 KB of
+- [x] **Notes/missions**: a total byte budget per store (5000 x 200 KB of
   notes breaks `JSON.stringify`).
-- [ ] **Sync limits**: byte-limited reader for peer answers
+- [x] **Sync limits**: byte-limited reader for peer answers
   (`peer.client.ts`), caps on items per page, tombstones and POIs, clamp
   `deletedAt` to now, `REPEAT_MS` for peer `pull-request`
   (`auto-sync.service.ts`), upper bound on blob link `exp`
   (`peer-guard.service.ts`).
-- [ ] **`JsonFile`** (`platform/storage/json-file.ts`): fsync file and
+- [x] **`JsonFile`** (`platform/storage/json-file.ts`): fsync file and
   directory around the rename, unique tmp name; fail loudly instead of
   falling back when `users.json` exists but can't be parsed (else a power
   cut reopens first-run setup).
+
+### Phase 4 notes (done 2026-12-01, not committed yet)
+
+- `JsonFile` (`platform/storage/json-file.ts`): options `{ mode, critical }`;
+  save writes `<name>.<random>.tmp`, fsyncs, renames, fsyncs the folder. A
+  broken file is renamed `<name>.broken-<time>` (the next save can't
+  destroy it); `critical` (users.json, instance.json, sync/peers.json)
+  throws at init instead, so core stops with a message. Troubleshooting
+  page has the way out.
+- Files (`shared-folder.ts`): `inFlight` map of uploads with the bytes
+  still to come; `checkRoom` subtracts the others' pending bytes; a chunked
+  upload rechecks every 32 MB; `MAX_UPLOADS_PER_USER` 3, `MAX_UPLOADS` 8
+  (429). The web app uploads one at a time, so no UI change.
+- Notes/missions: `ByteBudget` (`platform/storage/byte-budget.ts`),
+  `NOTES_MAX_MB`/`MISSIONS_MAX_MB` (32). Growth past it 409, shrinking
+  always allowed; `applyRemote` skips what doesn't fit.
+- Sync:
+  - `PeerClient`: `readLimited` (48 MB, also the declared length), idle
+    timeout of 60 s per chunk instead of a total timeout. That also fixes
+    the "Files transfer over 60 s aborted" bug from Code quality.
+  - `checkPage` in `sources.ts`: arrays checked, 1000 entries per peer
+    page, 50000 per bundle record, bundle record files up to 128 MB.
+  - `pruneTombstones` (age plus `MAX_TOMBSTONES` 20000, newest kept) and
+    `remoteDeletedAt` (clamped to now) in board, notes, missions; maps POIs
+    the same (`MAX_POI_TOMBSTONES`), plus `MAX_POIS` 20000 and at most
+    50000 entries per `apply`.
+  - `applyRemote` in board/notes/missions works on `Map`s by id and writes
+    the arrays back at the end (was `find`/`filter` per item, quadratic on
+    a big bundle).
+  - Pull-request: `PULL_GAP_MS` 2 min per peer (not `REPEAT_MS`: that would
+    refuse the legitimate fetch-back after an automatic sync).
+  - Blob links: `exp` at most `BLOB_LINK_MS` + 1 h + the peer's known
+    clock offset ahead.
+- Tests: json-file, record-merge (incl. ByteBudget), shared-folder,
+  peer.client, notes budget. 56 pass.
+- Not tested on a Pi: a real sync with a large file (idle timeout path)
+  and a bundle import.
 
 ## Phase 5: supply chain and CI
 
@@ -247,7 +284,7 @@ the Pi.)
 
 ## Code quality alongside
 
-- [ ] **Bug**: `peer.client.ts` `AbortSignal.timeout(60_000)` covers the
+- [x] **Bug** (fixed in phase 4): `peer.client.ts` `AbortSignal.timeout(60_000)` covers the
   whole body, so any Files transfer over 60 s is aborted. Idle timeout
   instead.
 - [ ] `run.service.ts` (850 lines): one generic `pullRecords()` for the six

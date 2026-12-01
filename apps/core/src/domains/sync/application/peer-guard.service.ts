@@ -2,6 +2,10 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import type { Request } from 'express';
 import { blobSignature, canonical, HEADER_NONCE, HEADER_PEER, HEADER_SIG, HEADER_TS, MAX_SKEW_MS, NonceCache, safeEqualHex, sign } from '../infrastructure/peer-auth';
 import { PeersStore, type StoredPeer } from '../infrastructure/peers.store';
+import { BLOB_LINK_MS } from './sources';
+
+/** clock differences between the two devices a blob link's expiry may show */
+const BLOB_LINK_SLACK_MS = 3600_000;
 
 const header = (req: Request, name: string) => {
   const v = req.headers[name];
@@ -45,6 +49,8 @@ export class PeerGuard {
     const exp = Number(query.exp);
     if (!peer || !Number.isFinite(exp) || typeof query.sig !== 'string') throw new UnauthorizedException('Invalid link.');
     if (exp < Date.now() - Math.abs(peer.offsetMs)) throw new UnauthorizedException('The link has expired.');
+    // links are made for BLOB_LINK_MS: one valid for longer is not one of ours (a leaked link must run out)
+    if (exp > Date.now() + BLOB_LINK_MS + BLOB_LINK_SLACK_MS + Math.abs(peer.offsetMs)) throw new UnauthorizedException('Invalid link.');
     if (!safeEqualHex(query.sig, blobSignature(this.peers.secret(peer), kind, name, peer.id, exp))) throw new UnauthorizedException('Invalid link.');
     return peer;
   }
