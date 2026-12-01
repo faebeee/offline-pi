@@ -59,6 +59,7 @@ apps/sync/               # sync with other outposts, served by core (domain sync
 apps/notes/              # nested rich-text notes, served by core (domain notes; Tiptap editor)
 apps/missions/           # mission planning, served by core (domain missions)
 apps/web/                # the web app: every screen of every module
+apps/web/sw/sw.js        # its service worker (installed app, offline shell)
 apps/landing/            # the project's landing page (static, not on the Pi)
 apps/maps/backend/       # a module's container code (API, data, jobs)
 apps/assistant/          # questions to the host's Ollama, served by core (domain assistant)
@@ -703,6 +704,14 @@ apps/web/src/
   it; a screen's own state (its data source, counts, progress) goes in its
   context line or a banner.
 - No runtime network requests: no CDNs, web fonts or remote icons.
+- **Installed app and offline** (`src/app/pwa.ts`, `sw/sw.js`,
+  `public/manifest.webmanifest`): on a secure connection the service
+  worker keeps every built file (a page loads from it at once) and saves
+  the GET answers listed in `KEEP` (auth state, modules, board, notes),
+  used when the Pi doesn't answer; `Screen` then shows the offline banner.
+  Add a screen's GET endpoints to `KEEP` only for data every account may
+  read; saved data is dropped on login, logout and a new version. The
+  worker's file list and version are written at build time (`vite.config.ts`).
 - Dev: `npm run dev:core` (API on :8080) and `npm run dev:web` (Vite on
   :5173, proxies `/api`, `/socket.io`, `/svc`, `/ui` to core).
 

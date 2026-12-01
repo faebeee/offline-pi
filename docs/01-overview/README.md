@@ -54,7 +54,7 @@ on the home page.
 | Settings | `/settings` | Every setting of the Pi, the data folders and their size. Read only. |
 | Diagnostics | `/diagnostics` | What works and what does not: modules, folder permissions, free space, the USB drive, power. With a fix for each problem. |
 | Users | `/users` | The accounts that can log in, and who is an admin. Admins only. |
-| Connect | `/connect` | QR codes to join the Wi-Fi and open outpost, a poster to print, and the secure connection (HTTPS). |
+| Connect | `/connect` | QR codes to join the Wi-Fi and open outpost, a poster to print, the secure connection (HTTPS), and installing outpost as an app. |
 | Assistant | `/assistant` | Questions to a language model through the Ollama installed on the Pi, without internet. Shown when Ollama is set up. |
 | Notes | `/notes` | Notes in a tree, with simple formatting. Single notes can be shared with other outposts. |
 | Missions | `/missions` | Plan a trip or an operation: briefing, waypoints on the map, timetable, team, checklist, comms, risks. Printable. |

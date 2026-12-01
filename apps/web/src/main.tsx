@@ -7,11 +7,14 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@ta
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { startPwa } from "./app/pwa";
 import { routeTree } from "./routeTree.gen";
 import "./styles.css";
 
 // before the first paint, so a stored day theme does not flash dark
 initTheme();
+// install as an app, the offline shell (src/app/pwa.ts)
+startPwa();
 
 /** A 401 means the session ended (logged out elsewhere, account deleted): show the login. */
 const onError = (err: unknown) => {

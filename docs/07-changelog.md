@@ -27,6 +27,13 @@ under **Unreleased**.
   filled in by itself once the Network module's host helper reports it
   (run `./manage.sh network install-guard` once more on an existing
   install); otherwise an admin enters the Wi-Fi.
+- **Install as an app**: on the secure connection, outpost can be put on
+  a phone's home screen and opens full screen, with its own icon. It
+  opens at once, even before the phone is back on the Pi's Wi-Fi, and the
+  board and the notes the phone saw last stay readable without the Pi
+  (with a banner saying since when). Logging out removes them from the
+  phone. A new version shows "A new version of outpost is ready" with
+  Reload. Works once the phone trusts outpost's certificate (see Connect).
 
 - `update.sh` checks a release's signature: release tags are signed, and
   once the installed version lists the release keys

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- outpost's app icon: a beacon mast on the terminal ground, amber signal (DESIGN.md tokens) -->
+  <rect width="512" height="512" fill="#0A0E0D"/>
+  <g fill="none" stroke="#FFB020" stroke-width="24" stroke-linecap="square" stroke-linejoin="miter">
+    <!-- corner brackets -->
+    <path d="M84 148V84h64M364 84h64v64M428 364v64h-64M148 428H84v-64"/>
+    <!-- mast: legs and cross braces -->
+    <path d="M256 236 196 384M256 236l60 148M216 334h80"/>
+    <!-- signal arcs -->
+    <path d="M210 168a64 64 0 0 0 0 76M302 168a64 64 0 0 1 0 76" />
+    <path d="M176 136a110 110 0 0 0 0 140M336 136a110 110 0 0 1 0 140" />
+  </g>
+  <rect x="236" y="186" width="40" height="40" fill="#FFB020"/>
+</svg>

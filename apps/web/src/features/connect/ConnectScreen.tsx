@@ -13,6 +13,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useId, useMemo, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { Dialog } from "../../app/Dialog";
+import { promptInstall, usePwa } from "../../app/pwa";
 import { Screen } from "../../app/Screen";
 import { Banner, Icon } from "../../ui/outpost";
 import { QrCode, wifiQrText } from "./qr";
@@ -97,6 +98,7 @@ export function ConnectScreen() {
               </section>
             </div>
             <SecureSection info={data} />
+            <InstallSection info={data} />
           </>
         )}
       </div>
@@ -339,6 +341,85 @@ function SecureSection({ info }: { info: ConnectInfo }) {
             can't affect any website. Check on the phone that its SHA-256 fingerprint is{" "}
             <span className="mono connect-fp">{s.fingerprint}</span>.
           </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Install as an app: the browser's dialog where there is one, the steps otherwise (src/app/pwa.ts). */
+function InstallSection({ info }: { info: ConnectInfo }) {
+  const pwa = usePwa();
+  const secure = window.location.protocol === "https:" || /^(localhost|127\.|\[::1\])/.test(window.location.hostname);
+  const ready = secure && (pwa.worker || pwa.installed);
+  return (
+    <section className="card connect-secure" aria-labelledby="connect-app">
+      <h2 id="connect-app" className="connect-step-title">
+        <Icon name={ready ? "ok" : "caution"} /> Install as an app
+      </h2>
+      <p className="body-sm fg2">
+        On the home screen, outpost opens full screen and at once, even before the phone is back on the Wi-Fi, and the
+        board and the notes this device saw last stay readable without the Pi.
+      </p>
+      {pwa.installed ? (
+        <Banner tone="ok" title="outpost runs as an app on this device" />
+      ) : !secure ? (
+        <Banner tone="info" title="Needs the secure connection">
+          {info.secure.enabled
+            ? "Open outpost on its https:// address (see Secure connection) and install it from there."
+            : "This outpost runs without HTTPS (TLS=false), so it can't be installed as an app."}
+        </Banner>
+      ) : pwa.workerFailed ? (
+        <Banner tone="cau" title="This device doesn't trust the certificate yet">
+          Browsers only keep the app for offline use when the certificate is installed (see Secure connection). Without it,
+          an icon on the home screen is just a link.
+        </Banner>
+      ) : null}
+      {secure && !pwa.installed && (
+        <>
+          {pwa.canInstall && (
+            <div className="connect-actions">
+              <button type="button" className="btn btn-primary" onClick={() => void promptInstall()}>
+                <Icon name="download" />
+                Install outpost
+              </button>
+            </div>
+          )}
+          <details className="connect-how">
+            <summary className="label">
+              <Icon name="chevron" className="connect-how-icon" />
+              Android
+            </summary>
+            <ol className="body-sm">
+              <li>In Chrome, open the menu (<b>⋮</b>).</li>
+              <li>
+                Choose <b>Add to Home screen</b> (or <b>Install app</b>), then <b>Install</b>.
+              </li>
+            </ol>
+          </details>
+          <details className="connect-how">
+            <summary className="label">
+              <Icon name="chevron" className="connect-how-icon" />
+              iPhone and iPad
+            </summary>
+            <ol className="body-sm">
+              <li>In Safari, tap the share button.</li>
+              <li>
+                Choose <b>Add to Home Screen</b>, then <b>Add</b>.
+              </li>
+            </ol>
+          </details>
+          <details className="connect-how">
+            <summary className="label">
+              <Icon name="chevron" className="connect-how-icon" />
+              Computer
+            </summary>
+            <ol className="body-sm">
+              <li>
+                Chrome or Edge: the install icon at the right end of the address bar, or the menu, <b>Install outpost</b>.
+              </li>
+            </ol>
+          </details>
         </>
       )}
     </section>

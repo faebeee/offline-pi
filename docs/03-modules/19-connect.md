@@ -1,7 +1,8 @@
 # Connect
 
 Connect (`/connect`, in the bottom group of the nav) gets a phone onto
-outpost: two QR codes to scan, the secure connection, and a poster to print.
+outpost: two QR codes to scan, the secure connection, installing outpost
+as an app, and a poster to print.
 Every account can open it.
 
 ## Getting someone onto outpost
@@ -116,6 +117,39 @@ to the `https://` address if not.
   logged in on one is asked to log in on the other.
 - Back up `CORE_DATA_DIR/tls/` with the rest of `CORE_DATA_DIR`: with a
   new authority every device has to install the certificate again.
+
+## Install as an app
+
+On the secure connection, outpost can go on the home screen like an app:
+its own icon, full screen without the browser's bar. Connect shows
+**Install outpost** where the browser has its own dialog (Chrome, Edge,
+Android), and the steps otherwise:
+
+- **Android** (Chrome): the menu (**⋮**), **Add to Home screen** or
+  **Install app**, then **Install**.
+- **iPhone and iPad** (Safari): the share button, **Add to Home Screen**,
+  then **Add**.
+- **Computer** (Chrome, Edge): the install icon at the right end of the
+  address bar.
+
+What the app does without the Pi:
+
+- It opens at once, even before the phone is back on the Wi-Fi: the app
+  itself is kept on the phone (about 4 MB).
+- **The board and the notes** this phone saw last stay readable, with a
+  banner "No link to the Pi" saying when they were saved. Changes can't
+  be saved until the link is back. The other screens need the Pi (maps,
+  the library, files).
+- **Logging out** removes the saved board and notes from the phone; so
+  does a new version of outpost.
+- **A new version**: after an update of the Pi, the app shows "A new
+  version of outpost is ready"; **Reload** switches to it.
+
+It needs a phone that trusts outpost's certificate: browsers keep an app
+for offline use only on a secure connection without a warning. A phone
+that continued past the warning can put a link on its home screen, but
+it doesn't work without the Pi; Connect says so. On `http://` there is
+nothing to install.
 
 ## See also
 

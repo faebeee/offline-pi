@@ -15,6 +15,7 @@ import { Link } from "@tanstack/react-router";
 import { createContext, useContext, useId, useState, type FormEvent, type ReactNode } from "react";
 import { Banner, Icon, Illustration, ThemeToggle } from "../ui/outpost";
 import { Dialog } from "./Dialog";
+import { clearOfflineData } from "./pwa";
 import "./auth.css";
 
 type Me = { user: Account; isAdmin: boolean };
@@ -268,6 +269,8 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
 
   const logout = async () => {
     await authLogout().catch(() => undefined);
+    // the board and notes saved for offline use leave with the account
+    await clearOfflineData();
     // drop every cache and live connection of this session
     window.location.assign("/");
   };

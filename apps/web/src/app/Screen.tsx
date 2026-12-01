@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import { Banner, Illustration, ThemeToggle } from "../ui/outpost";
+import { Banner, Icon, Illustration, ThemeToggle } from "../ui/outpost";
 import { AccountButton, useMe } from "./auth";
 import { useModules } from "../features/modules/useModules";
 import { Nav } from "./Nav";
+import { applyUpdate, usePwa } from "./pwa";
 
 /**
  * One screen in the Outpost frame (DESIGN.md section 6): header with the
@@ -62,11 +63,49 @@ export function Screen({
               </Banner>
             </>
           ) : (
-            children
+            <>
+              {!bleed && <PwaBanners />}
+              {children}
+            </>
           )}
         </main>
         <Nav current={module} />
       </div>
+    </>
+  );
+}
+
+/** "14:05Z", or "3 Dec 14:05Z" when not today (UTC, like the strip). */
+function savedTime(at: number): string {
+  const d = new Date(at);
+  const hm = d.toISOString().slice(11, 16);
+  if (d.toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10)) return `${hm}Z`;
+  return `${d.getUTCDate()} ${d.toLocaleString("en", { month: "short", timeZone: "UTC" })} ${hm}Z`;
+}
+
+/** Offline copies and a waiting new version (src/app/pwa.ts). */
+function PwaBanners() {
+  const pwa = usePwa();
+  return (
+    <>
+      {pwa.offline && (
+        <Banner tone="cau" title="No link to the Pi">
+          Showing what this device saw last{pwa.savedAt ? ` (saved ${savedTime(pwa.savedAt)})` : ""}. Changes can't be saved
+          until the link is back.
+        </Banner>
+      )}
+      {pwa.updateReady && (
+        <Banner
+          tone="info"
+          title="A new version of outpost is ready"
+          action={
+            <button type="button" className="btn" onClick={applyUpdate}>
+              <Icon name="refresh" />
+              Reload
+            </button>
+          }
+        />
+      )}
     </>
   );
 }

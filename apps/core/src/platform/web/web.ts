@@ -75,6 +75,8 @@ export function serveWeb(app: NestExpressApplication) {
     // an HTML file asked for by name (/index.html) gets the policy too
     setHeaders: (res, file) => {
       if (file.endsWith('.html')) res.setHeader('Content-Security-Policy', webCsp(hashes, (res as unknown as Response).req?.headers.host));
+      // the service worker and the manifest: a new version is seen at once
+      if (/[\\/](sw\.js|manifest\.webmanifest)$/.test(file)) res.setHeader('Cache-Control', 'no-cache');
     },
   });
   app.use((req: Request, res: Response, next: NextFunction) => {

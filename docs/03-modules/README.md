@@ -133,4 +133,5 @@ Only admins can start and stop modules. See
 - [Users and login](14-users.md): the first admin account, logging in, the
   account button, admins and users, and a forgotten password.
 - [Connect](19-connect.md): QR codes to get a phone onto the Wi-Fi and
-  outpost, and the secure connection (HTTPS) with its certificate.
+  outpost, the secure connection (HTTPS) with its certificate, and
+  installing outpost as an app.

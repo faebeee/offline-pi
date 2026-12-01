@@ -31,9 +31,36 @@ src/
     Nav.tsx             module nav from /api/modules
     realtime.ts         useSocket / useSocketEvent (Socket.IO namespaces)
     maplibre.ts         MapLibre with a local worker, pmtiles:// protocol
+    pwa.ts              installed app: registers sw.js, offline and
+                        update state (usePwa), install prompt
   ui/outpost.tsx        React wrappers: Icon, Badge, Banner, HoldButton, ...
   features/modules/     useModules, ModuleGate, ModuleSwitches
+sw/sw.js                the service worker (plain JS; vite.config.ts adds
+                        the build's file list and version as dist/sw.js)
+public/                 manifest.webmanifest, icons (copied to dist/)
+icons/                  mark.svg, the app icon; render.sh makes the PNGs
 ```
+
+## Installed app and offline
+
+`public/manifest.webmanifest` and the icons make outpost installable;
+`sw/sw.js` keeps it working without the Pi. The worker only runs on a
+secure connection (https:// with a trusted certificate, or localhost) and
+only in a build (`npm run build`), not under `vite dev`.
+
+- **The shell**: every file of the build is cached when the worker
+  installs; a page load is answered from the cache at once, whether the
+  Pi answers or not. A new build is a new worker (its version comes from
+  the files); it waits until the user presses Reload on the "new version"
+  banner, so an open page never loses the chunks of its own version.
+- **Data**: the GET endpoints in `KEEP` (auth state, modules, board,
+  notes) go to the Pi first and are saved; when the Pi doesn't answer
+  within 5 s the saved copy is used and the page shows the offline banner
+  (`usePwa().offline`). A screen that should work offline adds its GET
+  endpoints there. Saved data is dropped on login, logout, a logged-out
+  auth state, a 401 and a new version.
+- Changed the icon? Edit `icons/mark.svg` and run `icons/render.sh`
+  (needs `rsvg-convert`).
 
 ## A screen
 
