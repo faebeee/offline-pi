@@ -7,7 +7,7 @@
     <title>outpost · an offline outpost on a Raspberry Pi</title>
     <meta
       name="description"
-      content="outpost turns a Raspberry Pi into an offline outpost: maps, an emergency library, shared files, a notice board and a supplies list for everyone on its Wi-Fi, with no internet needed."
+      content="outpost turns a Raspberry Pi into an offline outpost: maps, an emergency library, shared files, a notice board, notes, mission plans and a supplies list for everyone on its Wi-Fi, with no internet needed."
     />
     <link rel="icon" href="data:," />
     <script>
@@ -54,7 +54,7 @@
           <h1 class="lp-title" id="hero-title">When the network goes down, the outpost stays up.</h1>
           <p class="lp-lead">
             outpost turns a Raspberry Pi into a small offline base: maps, an emergency library, shared files, a notice
-            board and a supplies list, for everyone on its Wi-Fi. Set it up once while you have internet; after that it
+            board, notes, mission plans and a supplies list, for everyone on its Wi-Fi. Set it up once while you have internet; after that it
             needs none.
           </p>
           <div class="lp-cta">
@@ -63,7 +63,8 @@
           </div>
           <ul class="lp-facts" aria-label="At a glance">
             <li><span class="badge badge-sm badge-ok"><i data-icon="ok"></i>Offline</span> no cloud, no CDN, no accounts elsewhere</li>
-            <li><span class="badge badge-sm badge-info"><i data-icon="signal"></i>One address</span> every screen at <span class="mono">http://&lt;pi&gt;:8080</span></li>
+            <li><span class="badge badge-sm badge-info"><i data-icon="signal"></i>One address</span> every screen at <span class="mono">https://&lt;pi&gt;:8080</span>, encrypted on the Wi-Fi</li>
+            <li><span class="badge badge-sm badge-info"><i data-icon="qr"></i>Scan to join</span> QR codes for the Wi-Fi and the address, an app on the home screen</li>
             <li><span class="badge badge-sm badge-acc"><i data-icon="power"></i>Starts at boot</span> back by itself after a power cut</li>
           </ul>
         </div>
@@ -89,9 +90,19 @@
               nothing from the internet to work.</p>
           </article>
           <article class="card">
+            <div class="lp-card-head"><i data-icon="qr"></i><h3 class="h3">Join with a scan</h3></div>
+            <p>The Connect screen shows two QR codes: one joins the Wi-Fi, the other opens outpost. Show it to whoever
+              arrives, or print it as a poster for the door. Places on the map and files have QR codes too.</p>
+          </article>
+          <article class="card">
+            <div class="lp-card-head"><i data-icon="download"></i><h3 class="h3">An app on the phone</h3></div>
+            <p>Put outpost on the home screen: it opens at once, full screen, even before the phone is back on the
+              Pi's Wi-Fi, and the board and notes it saw last stay readable.</p>
+          </article>
+          <article class="card">
             <div class="lp-card-head"><i data-icon="signal"></i><h3 class="h3">Its own Wi-Fi</h3></div>
             <p>With the hotspot fallback, the Pi opens its own Wi-Fi when its usual one is out of range, so anyone
-              nearby can join and open <span class="mono">http://basecamp.local:8080</span>. One port, one web app for
+              nearby can join and open <span class="mono">https://basecamp.local:8080</span>. One port, one web app for
               every module.</p>
           </article>
           <article class="card">
@@ -101,7 +112,8 @@
           </article>
           <article class="card">
             <div class="lp-card-head"><i data-icon="users"></i><h3 class="h3">Yours</h3></div>
-            <p>Open source and self-hosted. Accounts for everyone who uses it; admins keep control of the box.</p>
+            <p>Open source and self-hosted. Accounts for everyone who uses it; admins keep control of the box and
+              see who logged in and what was changed.</p>
           </article>
         </div>
       </section>
@@ -113,7 +125,8 @@
           <h2 class="h2" id="modules-title">What is on the box</h2>
         </div>
         <p class="lp-text">
-          Pick the modules you want when you install; Files, Board, Supplies, Notes and Missions are always there.
+          Pick the modules you want when you install; Files, Board, Supplies, Notes, Missions, Connect and Info are always
+          there.
           Everything is one web app: the modules are screens in the same menu.
         </p>
 
@@ -125,7 +138,8 @@
             <div>
               <div class="tile-name">Maps</div>
               <p class="lp-tile-text">Download regions once, then pan, zoom and search places offline. Save your own
-                places: meeting points, water, shelter.</p>
+                places (meeting points, water, shelter), measure distances, and hand a place to a phone's own map
+                app with a QR code.</p>
             </div>
           </li>
           <li class="tile">
@@ -143,7 +157,7 @@
             <div>
               <div class="tile-name">Files</div>
               <p class="lp-tile-text">A shared folder for everyone on the Wi-Fi: photos, scans of documents, manuals. Upload
-                with drag and drop, open and download anywhere.</p>
+                with drag and drop, open and download anywhere, or scan a file's QR code to get it onto a phone.</p>
             </div>
           </li>
           <li class="tile">
@@ -169,8 +183,8 @@
             <div class="tile-head"><i data-icon="edit"></i><span class="badge badge-sm badge-ok">Built in</span></div>
             <div>
               <div class="tile-name">Notes</div>
-              <p class="lp-tile-text">Notes in a tree with simple formatting: plans, contact lists, instructions, what
-                happened. Saved as you type; share single notes with other outposts.</p>
+              <p class="lp-tile-text">Notes in a tree with simple formatting and checklists: plans, contact lists,
+                packing lists, what happened. Saved as you type; share single notes with other outposts.</p>
             </div>
           </li>
           <li class="tile">
@@ -198,8 +212,26 @@
             <div class="tile-head"><i data-icon="signal"></i><span class="badge badge-sm">Module</span></div>
             <div>
               <div class="tile-name">Network</div>
-              <p class="lp-tile-text">Who is on the Pi's hotspot: device, vendor, signal. Admins block devices that
-                misbehave.</p>
+              <p class="lp-tile-text">Who is on the Pi's hotspot: device, vendor, signal. Admins name devices
+                ("Anna's phone") and block those that misbehave.</p>
+            </div>
+          </li>
+          <li class="tile">
+            <div class="tile-art" data-il="generic"></div>
+            <div class="tile-head"><i data-icon="qr"></i><span class="badge badge-sm badge-ok">Built in</span></div>
+            <div>
+              <div class="tile-name">Connect</div>
+              <p class="lp-tile-text">Gets a phone onto outpost: QR codes for the Wi-Fi and the address, a poster to
+                print, the secure connection and installing outpost as an app.</p>
+            </div>
+          </li>
+          <li class="tile">
+            <div class="tile-art" data-il="generic"></div>
+            <div class="tile-head"><i data-icon="manual"></i><span class="badge badge-sm badge-ok">Built in</span></div>
+            <div>
+              <div class="tile-name">Info</div>
+              <p class="lp-tile-text">The whole documentation, readable offline: how each screen works, how to install,
+                update and repair outpost.</p>
             </div>
           </li>
         </ul>
@@ -228,17 +260,13 @@
           </li>
           <li class="tile">
             <div class="tile-head"><i data-icon="users"></i></div>
-            <div><div class="tile-name">Users</div><p class="lp-tile-text">The accounts, and who is an admin.</p></div>
+            <div><div class="tile-name">Users</div><p class="lp-tile-text">The accounts and who is an admin, where each one
+              is logged in, and an activity log: logins, deletions, admin actions.</p></div>
           </li>
           <li class="tile">
             <div class="tile-head"><i data-icon="refresh"></i></div>
             <div><div class="tile-name">Sync</div><p class="lp-tile-text">Pair with other outposts and choose what each
               one sends and receives: by hand, automatically when they meet, or as a bundle on a USB drive.</p></div>
-          </li>
-          <li class="tile">
-            <div class="tile-head"><i data-icon="manual"></i></div>
-            <div><div class="tile-name">Info</div><p class="lp-tile-text">The whole documentation, readable offline
-              (for everyone).</p></div>
           </li>
         </ul>
       </section>
@@ -250,7 +278,7 @@
           <h2 class="h2" id="how-title">One app, a few containers, one port</h2>
         </div>
         <pre class="lp-diagram" aria-label="Architecture"><code>phone / laptop ──Wi-Fi──▶ Raspberry Pi :8080
-                           └─ core: the web app, the API, logins
+                           └─ core: the web app, the API, logins, HTTPS
                                 ├─ maps       offline map tiles and places
                                 ├─ library    Kiwix books
                                 └─ network    devices on the hotspot
@@ -263,7 +291,10 @@
           <li><b>Your data in one folder.</b> Put it on an SSD for maps and books; re-run the installer to move it.</li>
           <li><b>Starts at boot</b> and stops cleanly at shutdown, so a power cut doesn't leave it off.</li>
           <li><b>Releases, not surprises.</b> When the Pi is online it checks once a day for a new release and tells
-            admins in the app; <span class="mono">./update.sh</span> installs it when you decide.</li>
+            admins in the app; <span class="mono">./update.sh</span> installs it when you decide. Releases and images
+            are signed, and the Pi checks the signatures before it installs anything.</li>
+          <li><b>Its own certificate.</b> outpost makes a certificate authority of its own, valid only for local
+            addresses, so phones get <span class="mono">https://</span> without the internet.</li>
           <li><b>Outpost to outpost.</b> Two paired outposts fetch from each other what they share: by hand, or
             automatically whenever they are on the same network. Each side decides what it gives and takes.</li>
         </ul>
@@ -296,7 +327,7 @@
                 start at every boot.</li>
               <li><b>Prints a setup code.</b> Open <span class="mono">http://&lt;pi&gt;:8080</span>, enter the code and
                 create the admin account. Only someone with access to the Pi can, so nobody else on the network can
-                claim it first.</li>
+                claim it first. Then the Connect screen gets everyone else on.</li>
             </ol>
             <p class="help">Want to choose the port, who may connect, or a folder per module? Run
               <span class="mono">./install.sh --advanced</span>.</p>
@@ -331,7 +362,8 @@
           <article class="card">
             <div class="lp-card-head"><i data-icon="user"></i><h3 class="h3">Accounts</h3></div>
             <p>Everything needs a login. Admins start and stop modules, block devices, delete shared data and manage the
-              accounts; users do everything else.</p>
+              accounts; users do everything else. Admins see every login and can end one, and an activity log
+              shows who did what.</p>
           </article>
           <article class="card">
             <div class="lp-card-head"><i data-icon="refresh"></i><h3 class="h3">Paired, not open</h3></div>
@@ -339,15 +371,26 @@
               between them is signed, so no one else can fetch or change anything.</p>
           </article>
           <article class="card">
-            <div class="lp-card-head"><i data-icon="caution"></i><h3 class="h3">Mind the network</h3></div>
-            <p>outpost speaks plain HTTP on your local network. Put a password on the hotspot, and use it where you trust
-              who is around.</p>
+            <div class="lp-card-head"><i data-icon="caution"></i><h3 class="h3">Encrypted on the Wi-Fi</h3></div>
+            <p>outpost answers on <span class="mono">https://</span> with its own certificate, limited to local
+              addresses: installing it on a phone can't affect any website. Phones warn until they trust it; still
+              put a password on the hotspot.</p>
+          </article>
+          <article class="card">
+            <div class="lp-card-head"><i data-icon="ok"></i><h3 class="h3">Signed updates</h3></div>
+            <p>Release tags and container images are signed. <span class="mono">./update.sh</span> checks a release's
+              signature and the installer checks each image before it runs it.</p>
           </article>
           <article class="card">
             <div class="lp-card-head"><i data-icon="storage"></i><h3 class="h3">Your data stays</h3></div>
             <p>Your data goes nowhere you didn't choose: only to outposts you paired, and only what you share with
               them. When online, the Pi asks GitHub once a day for the newest version (it can be switched off).
               Uninstalling keeps your data unless you confirm deleting it, folder by folder.</p>
+          </article>
+          <article class="card">
+            <div class="lp-card-head"><i data-icon="power"></i><h3 class="h3">Hard to knock over</h3></div>
+            <p>Every store has a limit, so a full disk, a script or a misbehaving outpost can't take the Pi down.
+              Every save is flushed to the disk, so a power cut leaves the old or the new file, never half of one.</p>
           </article>
         </div>
       </section>

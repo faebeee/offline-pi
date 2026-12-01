@@ -211,9 +211,10 @@ body {
 
 /* -------------------------------------------------------------- cards -- */
 
+/* three columns at most on a wide screen: six cards make two even rows */
 .lp-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: var(--space-3);
 }
 
@@ -250,7 +251,7 @@ body {
 }
 
 .lp-modules-sm {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
 }
 
 .lp-modules .tile {
