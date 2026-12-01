@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { ActivityStore } from './activity/activity.store';
 import { SecurityGuard } from './http/security.guard';
 import { TlsService } from './tls/tls.service';
 import { AuthModule } from './auth/auth.module';
@@ -19,6 +20,7 @@ import { UpstreamService } from './upstream/upstream.service';
  * (AuthModule), and this instance's id and clock for sync (InstanceModule).
  * SecurityGuard puts the CSRF check on every change (http/security.guard.ts).
  * TlsService keeps the certificate for HTTPS (tls/tls.service.ts).
+ * ActivityStore: who logged in and what admins did (activity/).
  * No feature logic lives here.
  */
 @Global()
@@ -31,8 +33,9 @@ import { UpstreamService } from './upstream/upstream.service';
     UpstreamService,
     { provide: LogBuffer, useValue: coreLogBuffer },
     TlsService,
+    ActivityStore,
     { provide: APP_GUARD, useClass: SecurityGuard },
   ],
-  exports: [PodmanService, RuntimeService, ModulesService, UpstreamService, LogBuffer, AuthModule, InstanceModule, TlsService],
+  exports: [PodmanService, RuntimeService, ModulesService, UpstreamService, LogBuffer, AuthModule, InstanceModule, TlsService, ActivityStore],
 })
 export class PlatformModule {}

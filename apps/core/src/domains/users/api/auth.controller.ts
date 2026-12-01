@@ -1,6 +1,7 @@
 import { Body, ConflictException, Controller, ForbiddenException, Get, Headers, HttpCode, Ip, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
 import { ApiHeader, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
+import { ActivityStore } from '../../../platform/activity/activity.store';
 import type { SessionUser } from '../../../platform/auth/auth.service';
 import { AuthService, parseCookies } from '../../../platform/auth/auth.service';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
@@ -25,7 +26,10 @@ export class AuthController {
   /** logins and setup codes, per address (platform/auth/login-brake.ts) */
   private readonly brake = new LoginBrake();
 
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly activity: ActivityStore,
+  ) {}
 
   /** Whether the first-run setup is due, and who is logged in. */
   @Get('state')
@@ -59,6 +63,7 @@ export class AuthController {
     this.brake.success(ip);
     await this.auth.setupDone();
     await this.startSession(req, res, user.id);
+    this.activity.record(req, 'users.create', `${user.username} (admin, first run)`, user);
     return { setup: false, user: toAccount(user) };
   }
 
@@ -77,9 +82,13 @@ export class AuthController {
     this.brake.attempt(ip);
     const user = this.auth.users.byName(body.username);
     const ok = await verifyPassword(body.password, user?.passwordHash ?? DUMMY_HASH);
-    if (!user || !ok) throw new UnauthorizedException('Wrong user name or password.');
+    if (!user || !ok) {
+      this.activity.record(req, 'auth.login-failed', String(body.username ?? '').slice(0, 64), null);
+      throw new UnauthorizedException('Wrong user name or password.');
+    }
     this.brake.success(ip);
     await this.startSession(req, res, user.id);
+    this.activity.record(req, 'auth.login', '', user);
     return { setup: false, user: toAccount(user) };
   }
 
@@ -87,6 +96,7 @@ export class AuthController {
   @Post('logout')
   @HttpCode(204)
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<void> {
+    if (req.user && !req.user.local) this.activity.record(req, 'auth.logout');
     for (const token of sessionTokens(parseCookies(req.headers.cookie))) await this.auth.sessions.revoke(token);
     res.clearCookie(SESSION_COOKIE, { path: '/' });
     if (req.secure) res.clearCookie(SECURE_SESSION_COOKIE, { path: '/', secure: true });
@@ -108,6 +118,7 @@ export class AuthController {
     if (!(await verifyPassword(body.current, user.passwordHash))) throw new UnauthorizedException('The current password is wrong.');
     await this.auth.users.setPassword(user.id, body.password);
     await this.auth.sessions.revokeUser(user.id, sessionTokens(parseCookies(req.headers.cookie))[0]);
+    this.activity.record(req, 'auth.password');
   }
 
   /** Over HTTPS the Secure cookie (SECURE_SESSION_COOKIE), over HTTP the plain one. */

@@ -50,6 +50,13 @@ under **Unreleased**.
   briefings); ticks are saved and seen by everyone. A paired outpost on an
   older version drops checklists from shared notes it receives (the text
   of the items too), so update both before sharing notes with checklists.
+- **Users: activity log**: a new Activity tab shows who logged in (and
+  failed to), changes to accounts, what was deleted from Files, the board,
+  notes, missions, supplies and maps, and admin actions (devices, modules,
+  sync, Wi-Fi), with time and address. Admins only, kept 180 days.
+- **Row buttons on a phone**: in Files and Users, a row's buttons fold
+  into one ⋯ button on a phone, which lists them with the full name, so
+  long file names are no longer cut short.
 
 - `update.sh` checks a release's signature: release tags are signed, and
   once the installed version lists the release keys

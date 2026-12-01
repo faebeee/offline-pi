@@ -1,4 +1,6 @@
-import { BadRequestException, Body, Controller, Delete, Get, Headers, HttpCode, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Headers, HttpCode, Param, ParseIntPipe, Patch, Post, Query, Req } from '@nestjs/common';
+import { ActivityStore } from '../../../platform/activity/activity.store';
+import type { Request } from 'express';
 import { ApiHeader, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
 import type { SessionUser } from '../../../platform/auth/auth.service';
@@ -16,7 +18,10 @@ import { BoardStore } from '../infrastructure/board.store';
 @ApiTags('board')
 @Controller('api/board')
 export class BoardController {
-  constructor(private readonly board: BoardStore) {}
+  constructor(
+    private readonly board: BoardStore,
+    private readonly activity: ActivityStore,
+  ) {}
 
   /** Number of posts per kind, open and done. */
   @Get('status')
@@ -52,27 +57,33 @@ export class BoardController {
   /** Change a post (whoever posted it, or an admin), mark it done (anyone), or pin it (admin only). */
   @Patch('posts/:id')
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  update(
+  async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() body: UpdatePostRequest,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
   ): Promise<BoardPost> {
     if (body.pinned !== undefined) assertControl(piMonitor, user);
     else assertCsrf(piMonitor);
-    return this.board.update(id, body, user);
+    const post = await this.board.update(id, body, user);
+    if (body.pinned !== undefined) this.activity.record(req, body.pinned ? 'board.pin' : 'board.unpin', post.title);
+    return post;
   }
 
   /** Delete a post (whoever posted it, or an admin). */
   @Delete('posts/:id')
   @HttpCode(204)
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  remove(
+  async remove(
     @Param('id', ParseIntPipe) id: number,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
   ): Promise<void> {
     assertCsrf(piMonitor);
-    return this.board.remove(id, user);
+    const title = this.board.list(undefined, true, user).find((p) => p.id === id)?.title ?? `#${id}`;
+    await this.board.remove(id, user);
+    this.activity.record(req, 'board.delete', title);
   }
 }

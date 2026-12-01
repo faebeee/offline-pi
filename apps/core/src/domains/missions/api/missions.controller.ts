@@ -1,4 +1,6 @@
-import { Body, Controller, Delete, Get, Headers, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
+import { ActivityStore } from '../../../platform/activity/activity.store';
+import type { Request } from 'express';
 import { ApiHeader, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
 import type { SessionUser } from '../../../platform/auth/auth.service';
@@ -15,7 +17,10 @@ import { MissionsStore } from '../infrastructure/missions.store';
 @ApiTags('missions')
 @Controller('api/missions')
 export class MissionsController {
-  constructor(private readonly missions: MissionsStore) {}
+  constructor(
+    private readonly missions: MissionsStore,
+    private readonly activity: ActivityStore,
+  ) {}
 
   /** Every mission without its details: active first, then ready, planning, done, cancelled. */
   @Get()
@@ -67,8 +72,15 @@ export class MissionsController {
   @Delete(':id')
   @HttpCode(204)
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  async remove(@Param('id', ParseUUIDPipe) id: string, @Headers('x-pi-monitor') pm: string | undefined, @CurrentUser() user: SessionUser | undefined): Promise<void> {
+  async remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('x-pi-monitor') pm: string | undefined,
+    @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
+  ): Promise<void> {
     assertCsrf(pm);
+    const title = this.missions.get(id, user).title || 'Untitled';
     await this.missions.remove(id, user);
+    this.activity.record(req, 'missions.delete', title);
   }
 }

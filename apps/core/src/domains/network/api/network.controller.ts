@@ -1,4 +1,6 @@
-import { BadRequestException, Body, Controller, Delete, Get, Headers, HttpCode, Ip, Param, Post, Put } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Headers, HttpCode, Ip, Param, Post, Put, Req } from '@nestjs/common';
+import { ActivityStore } from '../../../platform/activity/activity.store';
+import type { Request } from 'express';
 import { ApiHeader, ApiParam, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
 import type { SessionUser } from '../../../platform/auth/auth.service';
@@ -24,7 +26,15 @@ export class NetworkController {
   constructor(
     private readonly network: NetworkClient,
     private readonly names: DeviceNamesStore,
+    private readonly activity: ActivityStore,
   ) {}
+
+  /** A device for the activity log: its MAC address and name. */
+  private device(mac: string): string {
+    const m = normalizeMac(mac) ?? mac;
+    const name = normalizeMac(mac) ? this.names.get(m) : null;
+    return name ? `${m} (${name})` : m;
+  }
 
   /** A device with the name an admin gave it. */
   private named = (c: HotspotClient): HotspotClient => ({ ...c, name: this.names.get(c.mac) });
@@ -52,9 +62,12 @@ export class NetworkController {
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
     @Ip() ip: string,
+    @Req() req: Request,
   ): Promise<HotspotClient> {
     assertControl(piMonitor, user);
-    return this.named(await this.network.block(mac, body.note, plainIp(ip)));
+    const c = this.named(await this.network.block(mac, body.note, plainIp(ip)));
+    this.activity.record(req, 'network.block', this.device(mac));
+    return c;
   }
 
   /** Let a blocked device back in. */
@@ -66,9 +79,12 @@ export class NetworkController {
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
     @Ip() ip: string,
+    @Req() req: Request,
   ): Promise<HotspotClient> {
     assertControl(piMonitor, user);
-    return this.named(await this.network.unblock(mac, plainIp(ip)));
+    const c = this.named(await this.network.unblock(mac, plainIp(ip)));
+    this.activity.record(req, 'network.unblock', this.device(mac));
+    return c;
   }
 
   /** Remove a device that is gone from the list (blocked devices: unblock first). */
@@ -80,9 +96,11 @@ export class NetworkController {
     @Param('mac') mac: string,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
   ): Promise<void> {
     assertControl(piMonitor, user);
     await this.network.forget(mac);
+    this.activity.record(req, 'network.forget', this.device(mac));
     const m = normalizeMac(mac);
     if (m) await this.names.set(m, null);
   }
@@ -101,10 +119,14 @@ export class NetworkController {
     @Body() body: SetDeviceNameRequest,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
   ): Promise<void> {
     assertControl(piMonitor, user);
     const m = normalizeMac(mac);
     if (!m) throw new BadRequestException('Not a MAC address.');
+    const before = this.names.get(m);
     if (!(await this.names.set(m, body.name ?? null))) throw new BadRequestException(`At most ${MAX_DEVICE_NAMES} devices can have a name.`);
+    const after = this.names.get(m);
+    if (after !== before) this.activity.record(req, 'network.name', after ? `${m} (${after})` : `${m} (was ${before})`);
   }
 }

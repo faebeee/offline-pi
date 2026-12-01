@@ -1,4 +1,6 @@
-import { Body, Controller, Delete, Get, Headers, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, HttpCode, Param, Post, Put, Query, Req } from '@nestjs/common';
+import { ActivityStore } from '../../../platform/activity/activity.store';
+import type { Request } from 'express';
 import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
 import type { SessionUser } from '../../../platform/auth/auth.service';
@@ -39,6 +41,7 @@ export class SyncController {
     private readonly pairing: PairingService,
     private readonly runs: RunService,
     private readonly autoSync: AutoSyncService,
+    private readonly activity: ActivityStore,
   ) {}
 
   /** This device, the paired ones, the running (or last) sync and an open pairing code. */
@@ -55,9 +58,16 @@ export class SyncController {
 
   /** The name other devices see. */
   @Put('instance')
-  rename(@Body() body: RenameInstanceRequest, @Headers('x-pi-monitor') pm: string | undefined, @CurrentUser() user: SessionUser | undefined): Promise<SyncInstance> {
+  async rename(
+    @Body() body: RenameInstanceRequest,
+    @Headers('x-pi-monitor') pm: string | undefined,
+    @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
+  ): Promise<SyncInstance> {
     assertControl(pm, user);
-    return this.sync.rename(body.name);
+    const r = await this.sync.rename(body.name);
+    this.activity.record(req, 'sync.rename', body.name);
+    return r;
   }
 
   /** A pairing code (10 minutes, one use) to type on the other device. */
@@ -77,9 +87,16 @@ export class SyncController {
 
   /** Pair with another device: its address and the code it shows. */
   @Post('peers')
-  addPeer(@Body() body: AddPeerRequest, @Headers('x-pi-monitor') pm: string | undefined, @CurrentUser() user: SessionUser | undefined): Promise<PeerView> {
+  async addPeer(
+    @Body() body: AddPeerRequest,
+    @Headers('x-pi-monitor') pm: string | undefined,
+    @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
+  ): Promise<PeerView> {
     assertControl(pm, user);
-    return this.pairing.pair(body.url, body.code);
+    const peer = await this.pairing.pair(body.url, body.code);
+    this.activity.record(req, 'sync.pair', `${peer.name} (${peer.url})`);
+    return peer;
   }
 
   /** What is shared with a paired device. */
@@ -110,9 +127,15 @@ export class SyncController {
   /** Unpair (this side only; the other device keeps its entry until it unpairs too). */
   @Delete('peers/:id')
   @HttpCode(204)
-  removePeer(@Param('id') id: string, @Headers('x-pi-monitor') pm: string | undefined, @CurrentUser() user: SessionUser | undefined): Promise<void> {
+  async removePeer(
+    @Param('id') id: string,
+    @Headers('x-pi-monitor') pm: string | undefined,
+    @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
+  ): Promise<void> {
     assertControl(pm, user);
-    return this.sync.removePeer(id);
+    const name = await this.sync.removePeer(id);
+    this.activity.record(req, 'sync.unpair', name);
   }
 
   /** What a sync with that device would bring here now. */
@@ -136,9 +159,16 @@ export class SyncController {
 
   /** Import a bundle (from Files or a folder on the Pi). */
   @Post('import')
-  importBundle(@Body() body: ImportRequest, @Headers('x-pi-monitor') pm: string | undefined, @CurrentUser() user: SessionUser | undefined): RunState {
+  importBundle(
+    @Body() body: ImportRequest,
+    @Headers('x-pi-monitor') pm: string | undefined,
+    @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
+  ): RunState {
     assertControl(pm, user);
-    return this.runs.startImport(body.path, body.skip ?? []);
+    const state = this.runs.startImport(body.path, body.skip ?? []);
+    this.activity.record(req, 'sync.import', body.path);
+    return state;
   }
 
   /** Export a bundle into Files (Sync/...), for a paired device or with chosen datasets. */

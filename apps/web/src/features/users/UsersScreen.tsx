@@ -16,8 +16,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useMe } from "../../app/auth";
 import { Dialog } from "../../app/Dialog";
+import { RowActions } from "../../app/RowActions";
 import { Screen } from "../../app/Screen";
 import { Badge, Banner, Icon } from "../../ui/outpost";
+import { Activity } from "./Activity";
 import "./users.css";
 
 /** Users: the accounts that can open outpost (admins only). */
@@ -26,13 +28,46 @@ export function UsersScreen() {
   return (
     <Screen module="users" title="Users">
       {isAdmin ? (
-        <Accounts />
+        <AdminView />
       ) : (
         <Banner tone="info" title="Admins only">
           Only an admin can see and change the accounts. Your own password is in the account button at the top.
         </Banner>
       )}
     </Screen>
+  );
+}
+
+/** Two tabs: the accounts, and who logged in and what was done. */
+function AdminView() {
+  const [tab, setTab] = useState<"accounts" | "activity">("accounts");
+  const id = useId();
+  const tabs = [
+    ["accounts", "Accounts"],
+    ["activity", "Activity"],
+  ] as const;
+  return (
+    <div className="vstack users-tabs">
+      <div className="tabs" role="tablist" aria-label="Users">
+        {tabs.map(([t, label]) => (
+          <button
+            key={t}
+            type="button"
+            role="tab"
+            className="tab"
+            id={`${id}-tab-${t}`}
+            aria-controls={`${id}-panel`}
+            aria-selected={tab === t}
+            onClick={() => setTab(t)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${tab}`}>
+        {tab === "accounts" ? <Accounts /> : <Activity />}
+      </div>
+    </div>
   );
 }
 
@@ -100,44 +135,55 @@ function Accounts() {
                   {a.role === "admin" ? "Admin" : "User"}
                 </Badge>
               </div>
-              <select
-                className="select users-role"
-                aria-label={`Role of ${a.username}`}
-                value={a.role}
-                disabled={change.isPending}
-                onChange={(e) => change.mutate({ a, role: e.target.value as "admin" | "user" })}
-              >
-                <option value="user">User</option>
-                <option value="admin">Admin</option>
-              </select>
-              <button
-                type="button"
-                className="btn btn-icon"
-                aria-label={`Where ${a.username} is logged in`}
-                title="Logins"
-                onClick={() => setEditing({ kind: "logins", account: a })}
-              >
-                <Icon name="list" />
-              </button>
-              <button
-                type="button"
-                className="btn btn-icon"
-                aria-label={`New password for ${a.username}`}
-                title="New password"
-                onClick={() => setEditing({ kind: "password", account: a })}
-              >
-                <Icon name="edit" />
-              </button>
-              <button
-                type="button"
-                className="btn btn-icon"
-                aria-label={`Delete ${a.username}`}
-                title={a.id === me.id ? "You can't delete your own account" : "Delete"}
-                disabled={a.id === me.id || remove.isPending}
-                onClick={() => window.confirm(`Delete the account "${a.username}"? It is logged out at once.`) && remove.mutate(a)}
-              >
-                <Icon name="trash" />
-              </button>
+              <RowActions
+                title={a.username}
+                actions={[
+                  {
+                    key: "role",
+                    icon: "users",
+                    label: a.role === "admin" ? "Make a user" : "Make an admin",
+                    name: `Role of ${a.username}`,
+                    disabled: change.isPending,
+                    onClick: () => change.mutate({ a, role: a.role === "admin" ? "user" : "admin" }),
+                    inline: (
+                      <select
+                        className="select users-role"
+                        aria-label={`Role of ${a.username}`}
+                        value={a.role}
+                        disabled={change.isPending}
+                        onChange={(e) => change.mutate({ a, role: e.target.value as "admin" | "user" })}
+                      >
+                        <option value="user">User</option>
+                        <option value="admin">Admin</option>
+                      </select>
+                    ),
+                  },
+                  {
+                    key: "logins",
+                    icon: "list",
+                    label: "Logins",
+                    name: `Where ${a.username} is logged in`,
+                    onClick: () => setEditing({ kind: "logins", account: a }),
+                  },
+                  {
+                    key: "password",
+                    icon: "edit",
+                    label: "New password",
+                    name: `New password for ${a.username}`,
+                    onClick: () => setEditing({ kind: "password", account: a }),
+                  },
+                  {
+                    key: "delete",
+                    icon: "trash",
+                    label: "Delete",
+                    name: `Delete ${a.username}`,
+                    title: a.id === me.id ? "You can't delete your own account" : undefined,
+                    crit: true,
+                    disabled: a.id === me.id || remove.isPending,
+                    onClick: () => window.confirm(`Delete the account "${a.username}"? It is logged out at once.`) && remove.mutate(a),
+                  },
+                ]}
+              />
             </div>
           </li>
         ))}

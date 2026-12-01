@@ -26,9 +26,11 @@ import type {
 
 import type {
   Account,
+  ActivityPage,
   CreateUserRequest,
   LoginSession,
-  UpdateUserRequest
+  UpdateUserRequest,
+  UsersActivityLogParams
 } from '../model';
 
 import { apiFetch } from '../../fetcher';
@@ -53,6 +55,113 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getUsersActivityLogUrl = (params?: UsersActivityLogParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/users/activity?${stringifiedParams}` : `/api/users/activity`
+}
+
+/**
+ * @summary Who logged in and what was done: newest first, page by page (before = the last seq).
+ */
+export const usersActivityLog = async (params?: UsersActivityLogParams, options?: Parameters<typeof apiFetch>[1]): Promise<ActivityPage> => {
+
+  return apiFetch<ActivityPage>(getUsersActivityLogUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getUsersActivityLogQueryKey = (params?: UsersActivityLogParams,) => {
+    return [
+    `/api/users/activity`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getUsersActivityLogQueryOptions = <TData = Awaited<ReturnType<typeof usersActivityLog>>, TError = ErrorType<unknown>>(params?: UsersActivityLogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersActivityLog>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getUsersActivityLogQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof usersActivityLog>>> = ({ signal }) => usersActivityLog(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof usersActivityLog>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type UsersActivityLogQueryResult = NonNullable<Awaited<ReturnType<typeof usersActivityLog>>>
+export type UsersActivityLogQueryError = ErrorType<unknown>
+
+
+/** @summary Who logged in and what was done: newest first, page by page (before = the last seq). */
+export function useUsersActivityLog<TData = Awaited<ReturnType<typeof usersActivityLog>>, TError = ErrorType<unknown>>(
+ params: undefined |  UsersActivityLogParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersActivityLog>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof usersActivityLog>>,
+          TError,
+          Awaited<ReturnType<typeof usersActivityLog>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Who logged in and what was done: newest first, page by page (before = the last seq). */
+export function useUsersActivityLog<TData = Awaited<ReturnType<typeof usersActivityLog>>, TError = ErrorType<unknown>>(
+ params?: UsersActivityLogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersActivityLog>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof usersActivityLog>>,
+          TError,
+          Awaited<ReturnType<typeof usersActivityLog>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Who logged in and what was done: newest first, page by page (before = the last seq). */
+export function useUsersActivityLog<TData = Awaited<ReturnType<typeof usersActivityLog>>, TError = ErrorType<unknown>>(
+ params?: UsersActivityLogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersActivityLog>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Who logged in and what was done: newest first, page by page (before = the last seq). */
+export function useUsersActivityLog<TData = Awaited<ReturnType<typeof usersActivityLog>>, TError = ErrorType<unknown>>(
+ params?: UsersActivityLogParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersActivityLog>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getUsersActivityLogQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
 
 export const getUsersListUrl = () => {
 

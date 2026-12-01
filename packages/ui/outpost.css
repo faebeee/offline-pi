@@ -1379,6 +1379,59 @@ a {
   flex: 1;
 }
 
+/* a row's actions that fold into one "more" button on a phone
+   (RowActions in the web app): inline above 720 px, an action sheet below */
+.row-acts {
+  display: contents;
+}
+
+.row-more {
+  display: none;
+}
+
+@media (max-width: 719.98px) {
+  .row-acts.is-folding {
+    display: none;
+  }
+
+  .row-acts.is-folding + .row-more {
+    display: inline-flex;
+  }
+}
+
+.action-sheet {
+  display: flex;
+  flex-direction: column;
+  margin: calc(-1 * var(--space-4));
+}
+
+.action-sheet .row {
+  min-height: 52px;
+}
+
+.action-sheet .row + .row {
+  border-top: 1px solid var(--line);
+}
+
+.action-sheet .row .i {
+  flex: none;
+  color: var(--fg2);
+}
+
+.action-sheet .row.is-crit,
+.action-sheet .row.is-crit .i {
+  color: var(--crit);
+}
+
+.action-sheet .row:disabled {
+  color: var(--fg3);
+  cursor: not-allowed;
+}
+
+.action-sheet .row-meta {
+  white-space: normal;
+}
+
 /* LED + status word, e.g. in a row value or a popup: colour + shape + label */
 .status {
   display: inline-flex;

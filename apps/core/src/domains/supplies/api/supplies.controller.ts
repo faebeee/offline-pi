@@ -1,4 +1,6 @@
-import { Body, Controller, Delete, Get, Headers, HttpCode, Param, ParseIntPipe, Patch, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, HttpCode, Param, ParseIntPipe, Patch, Post, Put, Req } from '@nestjs/common';
+import { ActivityStore } from '../../../platform/activity/activity.store';
+import type { Request } from 'express';
 import { ApiHeader, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
 import type { SessionUser } from '../../../platform/auth/auth.service';
@@ -28,6 +30,7 @@ export class SuppliesController {
   constructor(
     private readonly supplies: SuppliesStore,
     private readonly peerStock: PeerStockStore,
+    private readonly activity: ActivityStore,
   ) {}
 
   /** The stock of paired instances, as of their last sync (domain sync, read only). */
@@ -85,13 +88,16 @@ export class SuppliesController {
   @Delete('items/:id')
   @HttpCode(204)
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  remove(
+  async remove(
     @Param('id', ParseIntPipe) id: number,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
   ): Promise<void> {
     assertControl(piMonitor, user);
-    return this.supplies.remove(id);
+    const name = this.supplies.items().find((i) => i.id === id)?.name ?? `#${id}`;
+    await this.supplies.remove(id);
+    this.activity.record(req, 'supplies.delete', name);
   }
 
   /** People, water per day, target days and the expiry warning window. */

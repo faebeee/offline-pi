@@ -91,8 +91,11 @@ A user sees the module switches disabled with
 Admins open it with `Manage users` in the account dialog, or with Users in
 the module nav (`/users`). Users don't see it.
 
+The screen has two tabs: **Accounts** and **Activity** (see below).
+
 The list shows every account, admins first, with its role badge. Each row
-has:
+has these controls (on a phone they are behind the **⋯** button, which
+lists them with the account's name):
 
 | Control | What it does |
 |---|---|
@@ -132,6 +135,34 @@ again. An account keeps at most 50 logins; a new one ends the least
 recently used. "Last active" is saved to the disk at most every 5
 minutes.
 
+### Activity
+
+The Activity tab lists who did what, the newest first, with the time (UTC)
+and the address it came from:
+
+- **Logins**: logging in and out, failed logins (with the name that was
+  tried; several from one address within 10 minutes are one entry with a
+  count), password changes.
+- **Accounts**: added, deleted, a new role or password, logins ended.
+- **Shared data**: files uploaded, replaced, renamed or deleted, folders
+  created; board posts deleted, pinned or unpinned; notes, missions,
+  supplies, map regions and places deleted.
+- **Admin actions**: devices blocked, unblocked, forgotten or named
+  (Network), modules started or stopped, outposts paired or unpaired,
+  imports (Sync), the Wi-Fi on the Connect screen, the library's
+  selection, the Assistant's instructions.
+
+Account and Area filter the list; SHOW OLDER loads more. The same thing
+done again by the same person within a minute counts up the last entry
+instead of adding one. Actions of `./manage.sh` show as `The Pi's
+scripts`. Writing posts, notes and supplies isn't listed (they show who
+wrote them themselves), and neither is what other outposts change through
+Sync.
+
+The list keeps 180 days and at most 5000 entries, the oldest go first.
+It is written to the disk within 30 seconds (and when core stops), so a
+power cut can lose the last few entries.
+
 ## Forgot the password
 
 If nobody knows an admin password any more, set a new one in a terminal on
@@ -154,6 +185,7 @@ The accounts are in `CORE_DATA_DIR` (`./data/core` by default):
 |---|---|
 | `users.json` | User names, roles and the password hashes (never the passwords). |
 | `sessions.json` | The logins. Only a hash of each login token, not the token. |
+| `activity.json` | The Activity tab: who did what, with names and addresses. |
 | `cli.token` | A token core writes at every start, so `./manage.sh` can talk to core as an admin. Core accepts it only from the Pi itself, never over the network. |
 | `setup.code` | The first-run setup code, only while no account exists. |
 

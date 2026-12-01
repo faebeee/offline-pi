@@ -57,10 +57,12 @@ export class SyncService {
     return this.view(await this.peers.update(id, { profile: cleanProfile(profile) }));
   }
 
-  async removePeer(id: string): Promise<void> {
-    this.peers.get(id);
+  /** Unpairs a device; its name (for the activity log). */
+  async removePeer(id: string): Promise<string> {
+    const { name } = this.peers.get(id);
     await this.peers.remove(id);
     await this.peerStock.remove(id);
+    return name;
   }
 
   /** What this instance could send: board kinds, Files folders (two levels), regions, books. */

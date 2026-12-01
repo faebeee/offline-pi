@@ -37,3 +37,36 @@
 .users-logins .row-main {
   min-width: 0;
 }
+
+.users-tabs {
+  gap: var(--space-4);
+}
+
+.users-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.users-filters .field {
+  flex: 1 1 200px;
+}
+
+.users-activity > li {
+  background: var(--s1);
+}
+
+.users-activity .row-main {
+  min-width: 0;
+}
+
+/* a sentence, the account's name in bold; it may wrap: it holds names and paths */
+.users-activity .row-title {
+  font-weight: 400;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.users-activity .row-title b {
+  font-weight: 600;
+}

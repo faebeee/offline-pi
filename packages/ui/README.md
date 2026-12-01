@@ -178,7 +178,7 @@ Formatters: `utcTime` (`14:32Z`), `utcClock` (`14:32:05Z`), `utcDateTime`, `utcD
 Icons in `icons.svg`: map, library, hub, system, folder, board,
 crate, user, users, locate,
 waypoint, layers, search, send, download, plus, minus, back, chevron, close,
-trash, edit, external, fit, list, refresh, compass, message, sun, moon, battery, signal,
+trash, edit, external, ruler, fit, more, list, refresh, compass, message, sun, moon, battery, signal,
 thermo, storage, sliders, pulse, power, and the fixed status shapes info, ok, caution,
 critical, offline.
 

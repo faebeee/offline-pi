@@ -1,12 +1,13 @@
-import { Body, ConflictException, Controller, Delete, Get, Headers, HttpCode, NotFoundException, Param, Patch, Post, Req } from '@nestjs/common';
+import { Body, ConflictException, Controller, Delete, Get, Headers, HttpCode, NotFoundException, Param, Patch, Post, Query, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { ApiHeader, ApiTags } from '@nestjs/swagger';
+import { ActivityStore } from '../../../platform/activity/activity.store';
 import { parseCookies, type SessionUser } from '../../../platform/auth/auth.service';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
 import { SessionsStore, sessionTokens } from '../../../platform/auth/sessions.store';
 import { UsersStore } from '../../../platform/auth/users.store';
 import { assertAdmin, assertControl } from '../../../platform/http/control-guard';
-import { Account, CreateUserRequest, LoginSession, UpdateUserRequest } from '../domain/users.dto';
+import { Account, ActivityPage, ActivityQuery, CreateUserRequest, LoginSession, UpdateUserRequest } from '../domain/users.dto';
 import { toAccount } from './auth.controller';
 
 /** The accounts: admins only. */
@@ -16,7 +17,15 @@ export class UsersController {
   constructor(
     private readonly users: UsersStore,
     private readonly sessions: SessionsStore,
+    private readonly activity: ActivityStore,
   ) {}
+
+  /** Who logged in and what was done: newest first, page by page (before = the last seq). */
+  @Get('activity')
+  activityLog(@Query() q: ActivityQuery, @CurrentUser() user: SessionUser | undefined): ActivityPage {
+    assertAdmin(user);
+    return this.activity.list(q);
+  }
 
   /** Every account, admins first. */
   @Get()
@@ -32,9 +41,12 @@ export class UsersController {
     @Body() body: CreateUserRequest,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
   ): Promise<Account> {
     assertControl(piMonitor, user);
-    return toAccount(await this.users.create(body.username, body.password, body.role));
+    const created = await this.users.create(body.username, body.password, body.role);
+    this.activity.record(req, 'users.create', `${created.username} (${created.role})`);
+    return toAccount(created);
   }
 
   /** Change an account's role or set a new password (which logs it out everywhere). */
@@ -45,13 +57,18 @@ export class UsersController {
     @Body() body: UpdateUserRequest,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
   ): Promise<Account> {
     assertControl(piMonitor, user);
-    if (!this.users.byId(id)) throw new NotFoundException('No such account.');
+    const before = this.users.byId(id);
+    if (!before) throw new NotFoundException('No such account.');
+    const from = before.role;
     if (body.role) await this.users.setRole(id, body.role);
+    if (body.role && body.role !== from) this.activity.record(req, 'users.role', `${before.username} (${body.role})`);
     if (body.password) {
       await this.users.setPassword(id, body.password);
       await this.sessions.revokeUser(id);
+      this.activity.record(req, 'users.password', before.username);
     }
     return toAccount(this.users.byId(id)!);
   }
@@ -64,11 +81,14 @@ export class UsersController {
     @Param('id') id: string,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
   ): Promise<void> {
     assertControl(piMonitor, user);
     if (user?.id === id) throw new ConflictException("You can't delete your own account.");
+    const name = this.users.byId(id)?.username ?? id;
     await this.users.remove(id);
     await this.sessions.revokeUser(id);
+    this.activity.record(req, 'users.delete', name);
   }
 
   /** Where an account is logged in: one entry per browser or device, the last used first. */
@@ -95,9 +115,11 @@ export class UsersController {
     @Param('ref') ref: string,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
   ): Promise<void> {
     assertControl(piMonitor, user);
     if (!(await this.sessions.revokeRef(id, ref))) throw new NotFoundException('That login has already ended.');
+    this.activity.record(req, 'users.end-login', this.users.byId(id)?.username ?? id);
   }
 
   /** Log an account out everywhere, except the browser asking (when it is its own). */
@@ -113,5 +135,6 @@ export class UsersController {
     assertControl(piMonitor, user);
     if (!this.users.byId(id)) throw new NotFoundException('No such account.');
     await this.sessions.revokeUser(id, user?.id === id ? sessionTokens(parseCookies(req.headers.cookie))[0] : undefined);
+    this.activity.record(req, 'users.end-logins', this.users.byId(id)!.username);
   }
 }

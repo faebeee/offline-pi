@@ -1,13 +1,6 @@
-import {
-  ConflictException,
-  Controller,
-  Get,
-  Headers,
-  HttpCode,
-  NotFoundException,
-  Param,
-  Post,
-} from '@nestjs/common';
+import { ConflictException, Controller, Get, Headers, HttpCode, NotFoundException, Param, Post, Req } from '@nestjs/common';
+import { ActivityStore } from '../../../platform/activity/activity.store';
+import type { Request } from 'express';
 import { ApiHeader, ApiParam, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
 import type { SessionUser } from '../../../platform/auth/auth.service';
@@ -30,6 +23,7 @@ export class ModulesController {
   constructor(
     private readonly modules: ModulesService,
     private readonly podman: PodmanService,
+    private readonly activity: ActivityStore,
   ) {}
 
   /** controlError in detail (socket paths, Podman's message) for admins only. */
@@ -53,6 +47,7 @@ export class ModulesController {
     @Param('action') action: string,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
   ): Promise<ModuleActionResult> {
     assertControl(piMonitor, user);
     if (action !== 'start' && action !== 'stop') throw new NotFoundException(`unknown action "${action}"`);
@@ -61,6 +56,7 @@ export class ModulesController {
 
     try {
       const module = action === 'start' ? await this.modules.start(id) : await this.modules.stop(id);
+      this.activity.record(req, `modules.${action}`, this.modules.get(id)?.label ?? id);
       return { module };
     } catch (err) {
       throw new ConflictException((err as Error).message);

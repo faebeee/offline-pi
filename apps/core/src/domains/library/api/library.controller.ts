@@ -1,4 +1,6 @@
-import { BadRequestException, Body, Controller, DefaultValuePipe, Get, Headers, HttpCode, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, DefaultValuePipe, Get, Headers, HttpCode, Param, ParseIntPipe, Post, Put, Query, Req } from '@nestjs/common';
+import { ActivityStore } from '../../../platform/activity/activity.store';
+import type { Request } from 'express';
 import { ApiHeader, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
 import type { SessionUser } from '../../../platform/auth/auth.service';
@@ -34,6 +36,7 @@ export class LibraryController {
     private readonly catalogs: CatalogService,
     private readonly commands: KnowledgeCommands,
     private readonly emergency: EmergencyService,
+    private readonly activity: ActivityStore,
     private readonly librarySearch: LibrarySearch,
   ) {}
 
@@ -84,12 +87,15 @@ export class LibraryController {
    */
   @Put('selection')
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  select(
+  async select(
     @Body() body: SelectionRequest,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
   ): Promise<LibraryCatalog> {
-    return this.catalogs.select(body.keys, piMonitor, user);
+    const catalog = await this.catalogs.select(body.keys, piMonitor, user);
+    this.activity.record(req, 'library.selection', `${body.keys.length} ${body.keys.length === 1 ? 'book' : 'books'}`);
+    return catalog;
   }
 
   /**

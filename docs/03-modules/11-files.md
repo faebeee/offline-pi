@@ -18,7 +18,8 @@ of it to go back up. The list shows folders first, then files, by name.
 Each row has the name, the size (folders: how many items) and when it last
 changed. Tap a folder to open it, tap a file to open it in a new tab.
 
-Each row has these buttons:
+Each row has these buttons (on a phone, behind the **⋯** button, which
+also shows the full name):
 
 | Button | What it does |
 |---|---|

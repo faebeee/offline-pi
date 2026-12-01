@@ -8,6 +8,9 @@
 
 export * from './account';
 export * from './accountRole';
+export * from './activityActorView';
+export * from './activityEntryView';
+export * from './activityPage';
 export * from './addPeerRequest';
 export * from './adjustItemRequest';
 export * from './assetsStatus';
@@ -255,6 +258,7 @@ export * from './updateSettingsRequest';
 export * from './updateStatus';
 export * from './updateUserRequest';
 export * from './updateUserRequestRole';
+export * from './usersActivityLogParams';
 export * from './vitals';
 export * from './vitalsDisk';
 export * from './vitalsInternet';

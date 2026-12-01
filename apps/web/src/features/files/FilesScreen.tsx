@@ -14,6 +14,7 @@ import { Link } from "@tanstack/react-router";
 import { useRef, useState, type DragEvent } from "react";
 import { useMe } from "../../app/auth";
 import { PromptDialog } from "../../app/Dialog";
+import { RowActions } from "../../app/RowActions";
 import { Screen } from "../../app/Screen";
 import { Badge, Banner, Icon, Illustration, Progress } from "../../ui/outpost";
 import { ModuleGate } from "../modules/ModuleGate";
@@ -199,41 +200,30 @@ function Folder({ path, file, maxUpload }: { path: string; file?: string; maxUpl
             <li key={e.path} className={e === target ? "is-target" : undefined}>
               <div className="row-actions">
                 <EntryLink e={e} />
-                {e.url && (
-                  <a className="btn btn-icon" href={`${e.url}?download=true`} download={e.name} aria-label={`Download ${e.name}`} title="Download">
-                    <Icon name="download" />
-                  </a>
-                )}
-                {e.kind === "file" && (
-                  <button
-                    type="button"
-                    className="btn btn-icon"
-                    aria-label={`QR code for ${e.name}`}
-                    title="QR code: open it on a phone"
-                    onClick={() => setDialog({ kind: "qr", entry: e })}
-                  >
-                    <Icon name="qr" />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="btn btn-icon"
-                  aria-label={`Rename ${e.name}`}
-                  title="Rename"
-                  onClick={() => setDialog({ kind: "rename", entry: e })}
-                >
-                  <Icon name="edit" />
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-icon"
-                  aria-label={`Delete ${e.name}`}
-                  title="Delete"
-                  disabled={remove.isPending}
-                  onClick={() => confirmDelete(e)}
-                >
-                  <Icon name="trash" />
-                </button>
+                <RowActions
+                  title={e.name}
+                  actions={[
+                    !!e.url && { key: "dl", icon: "download", label: "Download", name: `Download ${e.name}`, href: `${e.url}?download=true`, download: e.name },
+                    e.kind === "file" && {
+                      key: "qr",
+                      icon: "qr",
+                      label: "QR code for a phone",
+                      name: `QR code for ${e.name}`,
+                      title: "QR code: open it on a phone",
+                      onClick: () => setDialog({ kind: "qr", entry: e }),
+                    },
+                    { key: "rename", icon: "edit", label: "Rename", name: `Rename ${e.name}`, onClick: () => setDialog({ kind: "rename", entry: e }) },
+                    {
+                      key: "delete",
+                      icon: "trash",
+                      label: "Delete",
+                      name: `Delete ${e.name}`,
+                      crit: true,
+                      disabled: remove.isPending,
+                      onClick: () => confirmDelete(e),
+                    },
+                  ]}
+                />
               </div>
             </li>
           ))}

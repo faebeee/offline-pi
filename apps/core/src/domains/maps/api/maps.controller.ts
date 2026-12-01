@@ -1,4 +1,6 @@
-import { Body, Controller, Delete, Get, Headers, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, HttpCode, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import { ActivityStore } from '../../../platform/activity/activity.store';
+import type { Request } from 'express';
 import { ApiHeader, ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger';
 import {
   CreateDownloadRequest,
@@ -33,6 +35,7 @@ export class MapsController {
   constructor(
     private readonly maps: MapsClient,
     private readonly instance: InstanceService,
+    private readonly activity: ActivityStore,
   ) {}
 
   /** The sync fields of a POI change made here (domain sync merges by them). */
@@ -67,9 +70,11 @@ export class MapsController {
     @Param('name') name: string,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
   ): Promise<void> {
     assertControl(piMonitor, user);
     await this.maps.deleteRegion(name);
+    this.activity.record(req, 'maps.delete-region', name);
   }
 
   /** Candidate boundaries for a new region (Geofabrik index, Nominatim). */
@@ -178,9 +183,15 @@ export class MapsController {
   @Delete('pois/:id')
   @HttpCode(204)
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  async deletePoi(@Param('id') id: string, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<void> {
+  async deletePoi(@Param('id') id: string, @Headers('x-pi-monitor') piMonitor: string | undefined, @Req() req: Request): Promise<void> {
     assertCsrf(piMonitor);
+    // its name for the activity log; the place may already be gone
+    const name = await this.maps
+      .pois()
+      .then((r) => r.pois.find((p) => p.id === id)?.name)
+      .catch(() => undefined);
     await this.maps.deletePoi(id, this.instance.now());
+    this.activity.record(req, 'maps.delete-place', name || id);
   }
 
   /**

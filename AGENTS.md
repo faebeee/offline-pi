@@ -219,7 +219,16 @@ guide: `docs/03-modules/14-users.md`.
   mode 600 (`JsonFile` takes `{ mode }`).
 - **Domain** `src/domains/users/`: `AuthController` (`/api/auth`: state,
   setup, login, logout, password) and `UsersController` (`/api/users`,
-  admins only).
+  admins only; `/api/users/activity` is the activity log).
+- **Activity log** `src/platform/activity/`: `ActivityStore`
+  (`CORE_DATA_DIR/activity.json`, mode 600, at most 5000 entries and 180
+  days, written within 30 s). A handler that logs in or out, changes an
+  account, deletes or replaces shared data or does an admin action calls
+  `activity.record(req, '<area>.<what>', target)` after it succeeded
+  (`@Req() req`: who and from where come from the request). The target
+  is what a person recognises (a title, a path, a name), looked up before
+  a delete. A new action also gets its sentence in
+  `apps/web/src/features/users/Activity.tsx`.
 - **Security rules** (each one closed a real hole once):
   - the rules in `auth.middleware.ts` compare `rulePath()` (lower case,
     slashes collapsed), and routing is case-sensitive (`main.ts`): never
@@ -555,7 +564,7 @@ then sources `lib/common.sh` (and what else it needs).
   scripts parse their config with an allow-list of keys
   (`read_config` in `hotspot-fallback.sh`). Core writes to `CORE_DATA_DIR` (`modules.json`, `history.json`,
   `board.json`, `supplies.json`, `users.json`, `sessions.json`,
-  `cli.token`, `update.json`, `instance.json`, `sync/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `device-names.json`) and the Files folder (`FILES_DATA_DIR`).
+  `cli.token`, `update.json`, `instance.json`, `sync/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `device-names.json`, `activity.json`) and the Files folder (`FILES_DATA_DIR`).
 - Every compose call goes through `compose` in `lib/common.sh`, which adds
   `-p outpost -f compose.yml --env-file .env` and prefers `podman compose`
   over `podman-compose`. On macOS it always uses `podman-compose` (`podman

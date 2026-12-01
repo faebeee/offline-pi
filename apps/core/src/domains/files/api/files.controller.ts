@@ -1,4 +1,5 @@
 import { BadRequestException, Body, Controller, Delete, Get, Headers, HttpCode, Post, Put, Query, Req, Res, UnsupportedMediaTypeException } from '@nestjs/common';
+import { ActivityStore } from '../../../platform/activity/activity.store';
 import { ApiExcludeEndpoint, ApiHeader, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
@@ -27,7 +28,10 @@ function rawPath(req: Request): string {
 @ApiTags('files')
 @Controller('api/files')
 export class FilesController {
-  constructor(private readonly files: SharedFolder) {}
+  constructor(
+    private readonly files: SharedFolder,
+    private readonly activity: ActivityStore,
+  ) {}
 
   /** Size of the shared folder, free space and the upload limits. */
   @Get('status')
@@ -53,18 +57,22 @@ export class FilesController {
   /** Make a folder (its parent must exist). */
   @Post('folders')
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  createFolder(@Body() body: CreateFolderRequest, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<FileEntry> {
+  async createFolder(@Body() body: CreateFolderRequest, @Headers('x-pi-monitor') piMonitor: string | undefined, @Req() req: Request): Promise<FileEntry> {
     assertCsrf(piMonitor);
-    return this.files.mkdir(body.path);
+    const e = await this.files.mkdir(body.path);
+    this.activity.record(req, 'files.folder', e.path);
+    return e;
   }
 
   /** Rename or move a file or folder. */
   @Post('move')
   @HttpCode(200)
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  move(@Body() body: MoveRequest, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<FileEntry> {
+  async move(@Body() body: MoveRequest, @Headers('x-pi-monitor') piMonitor: string | undefined, @Req() req: Request): Promise<FileEntry> {
     assertCsrf(piMonitor);
-    return this.files.move(body.from, body.to);
+    const e = await this.files.move(body.from, body.to);
+    this.activity.record(req, 'files.move', `${body.from} → ${e.path}`);
+    return e;
   }
 
   /** Delete a file, or a folder with everything in it. */
@@ -72,14 +80,16 @@ export class FilesController {
   @HttpCode(204)
   @ApiQuery({ name: 'path', required: true })
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  remove(
+  async remove(
     @Query('path') path: string,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
   ): Promise<void> {
     assertControl(piMonitor, user);
     if (!path?.trim()) throw new BadRequestException('path is empty');
-    return this.files.remove(path);
+    await this.files.remove(path);
+    this.activity.record(req, 'files.delete', path);
   }
 
   /**
@@ -115,7 +125,7 @@ export class FilesController {
   @Put('raw/*path')
   @HttpCode(201)
   @ApiExcludeEndpoint()
-  upload(
+  async upload(
     @Req() req: Request,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @Headers('content-type') type: string | undefined,
@@ -128,6 +138,8 @@ export class FilesController {
     // core parses JSON bodies; a file must come as raw bytes
     if (type?.includes('json')) throw new UnsupportedMediaTypeException('Send the file as application/octet-stream.');
     const n = length && /^\d+$/.test(length) ? Number(length) : null;
-    return this.files.upload(rawPath(req), req, { overwrite: overwrite === 'true', length: n, user: user?.id ?? 'anonymous' });
+    const e = await this.files.upload(rawPath(req), req, { overwrite: overwrite === 'true', length: n, user: user?.id ?? 'anonymous' });
+    this.activity.record(req, overwrite === 'true' ? 'files.replace' : 'files.upload', e.path);
+    return e;
   }
 }

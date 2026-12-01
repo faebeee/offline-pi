@@ -1,4 +1,6 @@
-import { Body, Controller, Delete, Get, HttpCode, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Put, Req } from '@nestjs/common';
+import { ActivityStore } from '../../../platform/activity/activity.store';
+import type { Request } from 'express';
 import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
 import type { SessionUser } from '../../../platform/auth/auth.service';
@@ -13,7 +15,10 @@ import { ConnectInfo, SetWifiRequest } from '../domain/connect.dto';
 @ApiTags('connect')
 @Controller('api/connect')
 export class ConnectController {
-  constructor(private readonly connect: ConnectService) {}
+  constructor(
+    private readonly connect: ConnectService,
+    private readonly activity: ActivityStore,
+  ) {}
 
   /** The Wi-Fi to join, the addresses and the HTTPS certificate, for the QR codes. */
   @Get()
@@ -25,15 +30,17 @@ export class ConnectController {
   @Put('wifi')
   @HttpCode(204)
   @AdminOnly()
-  setWifi(@Body() body: SetWifiRequest): Promise<void> {
-    return this.connect.setWifi(body);
+  async setWifi(@Body() body: SetWifiRequest, @Req() req: Request): Promise<void> {
+    await this.connect.setWifi(body);
+    this.activity.record(req, 'connect.wifi', body.ssid);
   }
 
   /** Back to the hotspot's Wi-Fi (as its host helper reports it). */
   @Delete('wifi')
   @HttpCode(204)
   @AdminOnly()
-  clearWifi(): Promise<void> {
-    return this.connect.clearWifi();
+  async clearWifi(@Req() req: Request): Promise<void> {
+    await this.connect.clearWifi();
+    this.activity.record(req, 'connect.wifi-hotspot');
   }
 }

@@ -1,8 +1,8 @@
 // The users domain's contract: accounts, logins and roles. The accounts
 // themselves live in the shared kernel (platform/auth), since every request
 // is checked against them.
-import { Transform } from 'class-transformer';
-import { IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 
 const lower = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim().toLowerCase() : value);
 const NAME = /^[a-z0-9][a-z0-9._-]{0,31}$/;
@@ -107,4 +107,62 @@ export class LoginSession {
   lastSeen!: number | null;
   /** the login of the browser asking */
   current!: boolean;
+}
+
+/** Who did what (logins, accounts, deleting shared data, devices, modules, sync). */
+export class ActivityEntryView {
+  /** grows with every entry; the cursor for older ones */
+  seq!: number;
+  /** ms */
+  at!: number;
+  /** the account, as it was named then; null: nobody logged in (a failed login) */
+  actor!: ActivityActorView | null;
+  /** "<area>.<what>": auth.login, auth.login-failed, auth.logout, auth.password, users.create, users.role, users.password, users.delete, users.end-login, users.end-logins, files.upload, files.replace, files.folder, files.move, files.delete, board.delete, board.pin, board.unpin, notes.delete, missions.delete, supplies.delete, maps.delete-region, maps.delete-place, network.block, network.unblock, network.forget, network.name, modules.start, modules.stop, sync.rename, sync.pair, sync.unpair, sync.import, connect.wifi, connect.wifi-hotspot, library.selection, assistant.instructions */
+  action!: string;
+  /** what it was done to: a file's path, a note's title, an account's name, a MAC address */
+  target!: string;
+  ip!: string | null;
+  /** how often in a row */
+  count!: number;
+}
+
+export class ActivityActorView {
+  id!: string;
+  name!: string;
+}
+
+export class ActivityPage {
+  /** newest first */
+  entries!: ActivityEntryView[];
+  /** older entries exist: ask again with before = the last seq */
+  more!: boolean;
+}
+
+export class ActivityQuery {
+  /** only entries older than this seq */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  before?: number;
+
+  /** how many (default 100, max 500) */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(500)
+  limit?: number;
+
+  /** only this account's */
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  actor?: string;
+
+  /** only this area (the action's first part: auth, users, files, ...) */
+  @IsOptional()
+  @IsString()
+  @Matches(/^[a-z]{1,20}$/)
+  area?: string;
 }

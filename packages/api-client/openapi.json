@@ -157,6 +157,70 @@
         ]
       }
     },
+    "/api/users/activity": {
+      "get": {
+        "operationId": "usersActivityLog",
+        "parameters": [
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "only entries older than this seq",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "how many (default 100, max 500)",
+            "schema": {
+              "minimum": 1,
+              "maximum": 500,
+              "type": "number"
+            }
+          },
+          {
+            "name": "actor",
+            "required": false,
+            "in": "query",
+            "description": "only this account's",
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "name": "area",
+            "required": false,
+            "in": "query",
+            "description": "only this area (the action's first part: auth, users, files, ...)",
+            "schema": {
+              "pattern": "^[a-z]{1,20}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityPage"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Who logged in and what was done: newest first, page by page (before = the last seq).",
+        "tags": [
+          "users"
+        ]
+      }
+    },
     "/api/users": {
       "get": {
         "operationId": "usersList",
@@ -3742,6 +3806,89 @@
         "required": [
           "current",
           "password"
+        ]
+      },
+      "ActivityActorView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ActivityEntryView": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "number",
+            "description": "grows with every entry; the cursor for older ones"
+          },
+          "at": {
+            "type": "number",
+            "description": "ms"
+          },
+          "actor": {
+            "nullable": true,
+            "description": "the account, as it was named then; null: nobody logged in (a failed login)",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActivityActorView"
+              }
+            ]
+          },
+          "action": {
+            "type": "string",
+            "description": "\"<area>.<what>\": auth.login, auth.login-failed, auth.logout, auth.password, users.create, users.role, users.password, users.delete, users.end-login, users.end-logins, files.upload, files.folder, files.move, files.delete, board.delete, board.pin, notes.delete, missions.delete, supplies.delete, maps.delete-region, maps.delete-place, network.block, network.unblock, network.forget, network.name, modules.start, modules.stop, sync.pair, sync.unpair, sync.import, connect.wifi, library.selection, assistant.instructions"
+          },
+          "target": {
+            "type": "string",
+            "description": "what it was done to: a file's path, a note's title, an account's name, a MAC address"
+          },
+          "ip": {
+            "type": "string",
+            "nullable": true
+          },
+          "count": {
+            "type": "number",
+            "description": "how often in a row"
+          }
+        },
+        "required": [
+          "seq",
+          "at",
+          "actor",
+          "action",
+          "target",
+          "ip",
+          "count"
+        ]
+      },
+      "ActivityPage": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "description": "newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityEntryView"
+            }
+          },
+          "more": {
+            "type": "boolean",
+            "description": "older entries exist: ask again with before = the last seq"
+          }
+        },
+        "required": [
+          "entries",
+          "more"
         ]
       },
       "CreateUserRequest": {

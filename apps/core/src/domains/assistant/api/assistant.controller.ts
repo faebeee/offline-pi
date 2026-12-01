@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Headers, Put } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Put, Req } from '@nestjs/common';
+import { ActivityStore } from '../../../platform/activity/activity.store';
+import type { Request } from 'express';
 import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
 import type { SessionUser } from '../../../platform/auth/auth.service';
@@ -19,6 +21,7 @@ export class AssistantController {
   constructor(
     private readonly ollama: OllamaClient,
     private readonly instructions: InstructionsStore,
+    private readonly activity: ActivityStore,
   ) {}
 
   /** What admins tell the Assistant about this outpost (admins only). */
@@ -30,13 +33,16 @@ export class AssistantController {
 
   /** Change them; they apply to the next question (admins only). */
   @Put('instructions')
-  setInstructions(
+  async setInstructions(
     @Body() body: UpdateInstructionsRequest,
     @Headers('x-pi-monitor') pm: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
   ): Promise<AssistantInstructions> {
     assertControl(pm, user);
-    return this.instructions.set(body.text, user!.username);
+    const r = await this.instructions.set(body.text, user!.username);
+    this.activity.record(req, 'assistant.instructions');
+    return r;
   }
 
   /** The models on the Pi, by name. */
