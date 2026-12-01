@@ -11,6 +11,10 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.6.0 (2026-12-01)
+
 ### Added
 
 - **HTTPS**: outpost now also answers on `https://`, on the same port
@@ -57,7 +61,6 @@ under **Unreleased**.
 - **Row buttons on a phone**: in Files and Users, a row's buttons fold
   into one ⋯ button on a phone, which lists them with the full name, so
   long file names are no longer cut short.
-
 - `update.sh` checks a release's signature: release tags are signed, and
   once the installed version lists the release keys
   (`.github/release-signers`), a release with a wrong or missing signature
