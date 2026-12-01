@@ -6,7 +6,7 @@ import { AuthService, parseCookies } from '../../../platform/auth/auth.service';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
 import { LoginBrake } from '../../../platform/auth/login-brake';
 import { DUMMY_HASH, verifyPassword } from '../../../platform/auth/password';
-import { SESSION_COOKIE, SESSION_DAYS } from '../../../platform/auth/sessions.store';
+import { SECURE_SESSION_COOKIE, SESSION_COOKIE, SESSION_DAYS, sessionTokens } from '../../../platform/auth/sessions.store';
 import { assertCsrf } from '../../../platform/http/control-guard';
 import { Account, AuthState, ChangePasswordRequest, LoginRequest, SetupRequest } from '../domain/users.dto';
 
@@ -46,6 +46,7 @@ export class AuthController {
     @Body() body: SetupRequest,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @Ip() ip: string,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthState> {
     assertCsrf(piMonitor);
@@ -57,7 +58,7 @@ export class AuthController {
     const user = await this.auth.users.create(body.username, body.password, 'admin', true);
     this.brake.success(ip);
     await this.auth.setupDone();
-    await this.startSession(res, user.id);
+    await this.startSession(req, res, user.id);
     return { setup: false, user: toAccount(user) };
   }
 
@@ -69,6 +70,7 @@ export class AuthController {
     @Body() body: LoginRequest,
     @Headers('x-pi-monitor') piMonitor: string | undefined,
     @Ip() ip: string,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthState> {
     assertCsrf(piMonitor);
@@ -77,7 +79,7 @@ export class AuthController {
     const ok = await verifyPassword(body.password, user?.passwordHash ?? DUMMY_HASH);
     if (!user || !ok) throw new UnauthorizedException('Wrong user name or password.');
     this.brake.success(ip);
-    await this.startSession(res, user.id);
+    await this.startSession(req, res, user.id);
     return { setup: false, user: toAccount(user) };
   }
 
@@ -85,8 +87,9 @@ export class AuthController {
   @Post('logout')
   @HttpCode(204)
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<void> {
-    await this.auth.sessions.revoke(parseCookies(req.headers.cookie)[SESSION_COOKIE]);
+    for (const token of sessionTokens(parseCookies(req.headers.cookie))) await this.auth.sessions.revoke(token);
     res.clearCookie(SESSION_COOKIE, { path: '/' });
+    if (req.secure) res.clearCookie(SECURE_SESSION_COOKIE, { path: '/', secure: true });
   }
 
   /** Change your own password; your other sessions end. */
@@ -104,14 +107,16 @@ export class AuthController {
     if (!user) throw new UnauthorizedException('Log in first.');
     if (!(await verifyPassword(body.current, user.passwordHash))) throw new UnauthorizedException('The current password is wrong.');
     await this.auth.users.setPassword(user.id, body.password);
-    await this.auth.sessions.revokeUser(user.id, parseCookies(req.headers.cookie)[SESSION_COOKIE]);
+    await this.auth.sessions.revokeUser(user.id, sessionTokens(parseCookies(req.headers.cookie))[0]);
   }
 
-  private async startSession(res: Response, userId: string): Promise<void> {
+  /** Over HTTPS the Secure cookie (SECURE_SESSION_COOKIE), over HTTP the plain one. */
+  private async startSession(req: Request, res: Response, userId: string): Promise<void> {
     const token = await this.auth.sessions.create(userId);
-    res.cookie(SESSION_COOKIE, token, {
+    res.cookie(req.secure ? SECURE_SESSION_COOKIE : SESSION_COOKIE, token, {
       httpOnly: true,
       sameSite: 'strict',
+      secure: req.secure,
       path: '/',
       maxAge: SESSION_DAYS * 86400_000,
     });

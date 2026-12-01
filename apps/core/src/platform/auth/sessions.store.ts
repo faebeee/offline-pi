@@ -3,6 +3,18 @@ import { createHash, randomBytes } from 'node:crypto';
 import { JsonFile } from '../storage/json-file';
 
 export const SESSION_COOKIE = 'outpost_session';
+/**
+ * The session cookie of a login over HTTPS (Secure; the prefix makes the
+ * browser insist on that). Separate from SESSION_COOKIE: a browser never
+ * lets an http:// page replace a Secure cookie, so one name for both would
+ * lock out a login over plain HTTP on the same address.
+ */
+export const SECURE_SESSION_COOKIE = '__Secure-outpost_session';
+
+/** The session tokens a request carries, the HTTPS one first. */
+export function sessionTokens(cookies: Record<string, string>): string[] {
+  return [cookies[SECURE_SESSION_COOKIE], cookies[SESSION_COOKIE]].filter((t): t is string => !!t);
+}
 export const SESSION_DAYS = 30;
 
 interface Session {

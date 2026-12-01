@@ -154,15 +154,19 @@ if has_cmd curl && ! ui_run "Waiting for the web app" wait_for_core; then
 fi
 
 LAN_IP="$(lan_ip)"
+# HTTPS on the same port unless TLS=false (core's certificate, see the Connect screen)
+scheme=https
+[[ "${TLS:-true}" == false ]] && scheme=http
 echo
 log_ok "outpost is up and running!"
 echo "  Local:   http://localhost:${PORT}"
 if [[ -n "$LAN_IP" && "${BIND_ADDRESS:-0.0.0.0}" != "127.0.0.1" ]]; then
-  echo "  LAN:     http://${LAN_IP}:${PORT}"
+  echo "  LAN:     ${scheme}://${LAN_IP}:${PORT}"
 fi
 if [[ "${BIND_ADDRESS:-0.0.0.0}" != "127.0.0.1" ]] && name="$(hotspot_name)" && [[ -n "$name" ]]; then
-  echo "  Hotspot: http://${name}.local:${PORT}"
+  echo "  Hotspot: ${scheme}://${name}.local:${PORT}"
 fi
+[[ "${BIND_ADDRESS:-0.0.0.0}" != "127.0.0.1" ]] && echo "  Phones:  open Connect in the web app for QR codes to scan"
 echo "  Modules: ${MODS[*]:-none} (start and stop them on the dashboard)"
 if latest="$(update_available)" && [[ -n "$latest" ]]; then
   log_info "Update available: outpost $latest (install it with ./update.sh)"

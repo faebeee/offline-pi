@@ -74,12 +74,39 @@ json_str() {
 # write hotspot.json without following a symlink someone placed there
 report() {
     local request="$1" error="$2" tmp json
+    report_wifi || true
     json="{\"applied_at\": $(date +%s), \"request\": $(json_str "$request"), \"connection\": $(json_str "$CON"), \"error\": $(json_str "$error")}"
     tmp="$(mktemp "$DATA_DIR/.hotspot.json.XXXXXX")"
     printf '%s\n' "$json" > "$tmp"
     chmod 644 "$tmp"
     chown "$(stat -c %u:%g "$DATA_DIR")" "$tmp" 2>/dev/null || true
     mv -f "$tmp" "$STATUS"
+}
+
+# json_exact VALUE - VALUE as a JSON string, every character kept (a Wi-Fi
+# password may hold quotes or backslashes); null when empty
+json_exact() {
+    if [[ -z "$1" ]]; then printf 'null'; return; fi
+    printf '"%s"' "$(printf '%s' "$1" | LC_ALL=C tr -d '\000-\037' | sed 's/\\/\\\\/g; s/"/\\"/g')"
+}
+
+# hotspot-wifi.json: the hotspot profile's network name and password, for
+# the join QR code in the web app (core decides who sees it). Mode 600,
+# owned like the data folder, so only outpost's user (and its containers)
+# can read it. Removed when there is no profile.
+report_wifi() {
+    local ssid psk tmp wifi="$DATA_DIR/hotspot-wifi.json"
+    ssid="$(nmcli -s -g 802-11-wireless.ssid connection show "$CON" 2>/dev/null || true)"
+    psk="$(nmcli -s -g 802-11-wireless-security.psk connection show "$CON" 2>/dev/null || true)"
+    if [[ -z "$ssid" ]]; then
+        [[ -L "$wifi" ]] || rm -f "$wifi"
+        return 0
+    fi
+    tmp="$(mktemp "$DATA_DIR/.hotspot-wifi.json.XXXXXX")"
+    chmod 600 "$tmp"
+    printf '{"ssid": %s, "password": %s}\n' "$(json_exact "$ssid")" "$(json_exact "$psk")" > "$tmp"
+    chown "$(stat -c %u:%g "$DATA_DIR")" "$tmp" 2>/dev/null || true
+    mv -f "$tmp" "$wifi"
 }
 
 fail() {

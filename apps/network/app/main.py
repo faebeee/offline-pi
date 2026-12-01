@@ -180,6 +180,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         log.info("hotspot %s requested", "on" if body.on else "off")
         return hotspot_state(snapshot(settings.iface, settings.leases_dir))
 
+    @app.get("/api/hotspot/wifi")
+    def hotspot_wifi() -> dict[str, Any]:
+        """The hotspot's network name and password, for the join QR code (core's
+        domain connect). Written by the host helper (hotspot-wifi.json, 600);
+        core decides who may see it."""
+        wifi = store.hotspot_wifi()
+        if wifi is None:
+            raise HTTPException(404, "The host helper has not reported the hotspot's Wi-Fi (yet).")
+        return wifi
+
     @app.get("/api/clients")
     def list_clients() -> list[dict[str, Any]]:
         return clients()

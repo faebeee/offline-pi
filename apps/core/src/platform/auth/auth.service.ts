@@ -3,7 +3,7 @@ import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { chmod, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CORE_DATA_DIR } from '../storage/json-file';
-import { SESSION_COOKIE, SessionsStore } from './sessions.store';
+import { SessionsStore, sessionTokens } from './sessions.store';
 import { type Role, UsersStore } from './users.store';
 
 /** Who made a request. */
@@ -133,8 +133,11 @@ export class AuthService implements OnModuleInit {
       const given = Buffer.from(bearer);
       if (given.length === this.cliToken.length && timingSafeEqual(given, this.cliToken)) return LOCAL_ADMIN;
     }
-    const userId = this.sessions.userOf(parseCookies(cookie)[SESSION_COOKIE]);
-    const user = userId ? this.users.byId(userId) : undefined;
-    return user ? { id: user.id, username: user.username, role: user.role } : null;
+    for (const token of sessionTokens(parseCookies(cookie))) {
+      const userId = this.sessions.userOf(token);
+      const user = userId ? this.users.byId(userId) : undefined;
+      if (user) return { id: user.id, username: user.username, role: user.role };
+    }
+    return null;
   }
 }

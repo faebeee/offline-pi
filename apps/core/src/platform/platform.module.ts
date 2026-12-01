@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { SecurityGuard } from './http/security.guard';
+import { TlsService } from './tls/tls.service';
 import { AuthModule } from './auth/auth.module';
 import { InstanceModule } from './instance/instance.module';
 import { LogBuffer, coreLogBuffer } from './logging/log-buffer';
@@ -17,6 +18,7 @@ import { UpstreamService } from './upstream/upstream.service';
  * domain talks to its module's container, and the accounts and logins
  * (AuthModule), and this instance's id and clock for sync (InstanceModule).
  * SecurityGuard puts the CSRF check on every change (http/security.guard.ts).
+ * TlsService keeps the certificate for HTTPS (tls/tls.service.ts).
  * No feature logic lives here.
  */
 @Global()
@@ -28,8 +30,9 @@ import { UpstreamService } from './upstream/upstream.service';
     ModulesService,
     UpstreamService,
     { provide: LogBuffer, useValue: coreLogBuffer },
+    TlsService,
     { provide: APP_GUARD, useClass: SecurityGuard },
   ],
-  exports: [PodmanService, RuntimeService, ModulesService, UpstreamService, LogBuffer, AuthModule, InstanceModule],
+  exports: [PodmanService, RuntimeService, ModulesService, UpstreamService, LogBuffer, AuthModule, InstanceModule, TlsService],
 })
 export class PlatformModule {}

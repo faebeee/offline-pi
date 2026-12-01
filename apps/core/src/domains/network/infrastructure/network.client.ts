@@ -30,6 +30,17 @@ export class NetworkClient {
     return toClient(await this.c.delete<Raw>(`/api/blocked/${encodeURIComponent(mac)}`), clientIp);
   }
 
+  /** The hotspot's network name and password (host helper's report), or null. */
+  async hotspotWifi(): Promise<{ ssid: string; password: string | null } | null> {
+    try {
+      const raw = await this.c.get<Raw>('/api/hotspot/wifi');
+      return typeof raw.ssid === 'string' && raw.ssid ? { ssid: raw.ssid, password: typeof raw.password === 'string' && raw.password ? raw.password : null } : null;
+    } catch {
+      // not installed, not running, or no report yet
+      return null;
+    }
+  }
+
   async forget(mac: string): Promise<void> {
     await this.c.delete<void>(`/api/clients/${encodeURIComponent(mac)}`);
   }

@@ -54,6 +54,7 @@ apps/files/              # the shared folder, served by core (domain files)
 apps/supplies/           # the supplies list, served by core (domain supplies)
 apps/board/              # the notice board, served by core (domain board)
 apps/users/              # the accounts screen, served by core (domain users, admins only)
+apps/connect/            # QR codes to join the Wi-Fi and outpost, HTTPS help (domain connect)
 apps/sync/               # sync with other outposts, served by core (domain sync, admins only)
 apps/notes/              # nested rich-text notes, served by core (domain notes; Tiptap editor)
 apps/missions/           # mission planning, served by core (domain missions)
@@ -103,8 +104,9 @@ the "never silently delete user data" rules of `uninstall.sh`.
 ## How it fits together
 
 ```
-browser ──> core :8080
+browser ──> core :8080 (http:// and https:// on the same port)
             ├─ /                 apps/web (SPA; /maps, /library, ... are its routes)
+            ├─ /outpost-ca.crt   this outpost's certificate authority (public)
             ├─ /api/<domain>/*   core's API, one Nest domain module per feature
             ├─ /api/docs         Swagger UI (/api/openapi.json)
             ├─ /socket.io        live updates, one namespace per domain
@@ -204,8 +206,10 @@ guide: `docs/03-modules/14-users.md`.
 - **Kernel** `src/platform/auth/`: `UsersStore` (`CORE_DATA_DIR/users.json`,
   scrypt hashes in `password.ts`), `SessionsStore` (`sessions.json`, only
   the SHA-256 of each token; 30 days), `AuthService.resolve()` (session
-  cookie `outpost_session`, httpOnly, SameSite=Strict, or the bearer
-  token), `authMiddleware` (401 for `/api/` and `/svc/` without a session;
+  cookie `outpost_session` over HTTP, `__Secure-outpost_session` (Secure)
+  over HTTPS, both httpOnly and SameSite=Strict, or the bearer token;
+  `sessionTokens()` reads them, the HTTPS one first. Two names because a
+  browser never lets an http:// page replace a Secure cookie), `authMiddleware` (401 for `/api/` and `/svc/` without a session;
   a `/svc/` page load redirects to `/`), `AuthIoAdapter` (Socket.IO),
   `@CurrentUser()` param decorator. The three files (with `cli.token`) are
   mode 600 (`JsonFile` takes `{ mode }`).
@@ -274,6 +278,18 @@ guide: `docs/03-modules/14-users.md`.
   pages (`KIWIX_PAGES`) runs without scripts (`KNOWLEDGE_BOOK_SCRIPTS=true`
   allows them). The passthrough drops a module's `Set-Cookie` and sets
   `X-Forwarded-For` itself.
+- **HTTPS** (`platform/tls/`): `polyglotServer` serves HTTP and HTTPS on
+  `PORT` (the first byte of a connection tells them apart; both reach the
+  one Node HTTP server, so routes, Socket.IO and upgrades need nothing of
+  their own; `req.secure` says which). `TlsService` keeps a certificate
+  authority per outpost in `CORE_DATA_DIR/tls/` (ECDSA P-256, name
+  constraints: private IPv4 ranges, `.local`, `localhost`,
+  `TLS_HOSTNAMES`; never widen them, a phone that trusts it must not be
+  exposed for real websites) and a server certificate for the host's
+  names and addresses, swapped in without a restart. Scripts and other
+  outposts keep using `http://`; `TLS_REDIRECT` only moves browser page
+  loads. Features that need a secure context (geolocation, clipboard,
+  service workers) check `window.isSecureContext` and point to Connect.
 - **Scripts**: core writes a random local admin token to
   `CORE_DATA_DIR/cli.token` at start and accepts it only from a loopback
   peer (`isLocalPeer`); `core_api` (`lib/modules.sh`) sends it as
@@ -535,7 +551,7 @@ then sources `lib/common.sh` (and what else it needs).
   scripts parse their config with an allow-list of keys
   (`read_config` in `hotspot-fallback.sh`). Core writes to `CORE_DATA_DIR` (`modules.json`, `history.json`,
   `board.json`, `supplies.json`, `users.json`, `sessions.json`,
-  `cli.token`, `update.json`, `instance.json`, `sync/`, `notes.json`, `missions.json`) and the Files folder (`FILES_DATA_DIR`).
+  `cli.token`, `update.json`, `instance.json`, `sync/`, `notes.json`, `missions.json`, `tls/`, `connect.json`) and the Files folder (`FILES_DATA_DIR`).
 - Every compose call goes through `compose` in `lib/common.sh`, which adds
   `-p outpost -f compose.yml --env-file .env` and prefers `podman compose`
   over `podman-compose`. On macOS it always uses `podman-compose` (`podman

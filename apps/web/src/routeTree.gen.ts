@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as BoardRouteImport } from './routes/board'
+import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as DiagnosticsRouteImport } from './routes/diagnostics'
 import { Route as FilesRouteImport } from './routes/files'
 import { Route as LogsRouteImport } from './routes/logs'
@@ -43,6 +44,11 @@ const AssistantRoute = AssistantRouteImport.update({
 const BoardRoute = BoardRouteImport.update({
   id: '/board',
   path: '/board',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnectRoute = ConnectRouteImport.update({
+  id: '/connect',
+  path: '/connect',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DiagnosticsRoute = DiagnosticsRouteImport.update({
@@ -135,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/assistant': typeof AssistantRoute
   '/board': typeof BoardRoute
+  '/connect': typeof ConnectRoute
   '/diagnostics': typeof DiagnosticsRoute
   '/files': typeof FilesRoute
   '/logs': typeof LogsRoute
@@ -157,6 +164,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/assistant': typeof AssistantRoute
   '/board': typeof BoardRoute
+  '/connect': typeof ConnectRoute
   '/diagnostics': typeof DiagnosticsRoute
   '/files': typeof FilesRoute
   '/logs': typeof LogsRoute
@@ -180,6 +188,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/assistant': typeof AssistantRoute
   '/board': typeof BoardRoute
+  '/connect': typeof ConnectRoute
   '/diagnostics': typeof DiagnosticsRoute
   '/files': typeof FilesRoute
   '/logs': typeof LogsRoute
@@ -204,6 +213,7 @@ export interface FileRouteTypes {
     | '/'
     | '/assistant'
     | '/board'
+    | '/connect'
     | '/diagnostics'
     | '/files'
     | '/logs'
@@ -226,6 +236,7 @@ export interface FileRouteTypes {
     | '/'
     | '/assistant'
     | '/board'
+    | '/connect'
     | '/diagnostics'
     | '/files'
     | '/logs'
@@ -248,6 +259,7 @@ export interface FileRouteTypes {
     | '/'
     | '/assistant'
     | '/board'
+    | '/connect'
     | '/diagnostics'
     | '/files'
     | '/logs'
@@ -271,6 +283,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AssistantRoute: typeof AssistantRoute
   BoardRoute: typeof BoardRoute
+  ConnectRoute: typeof ConnectRoute
   DiagnosticsRoute: typeof DiagnosticsRoute
   FilesRoute: typeof FilesRoute
   LogsRoute: typeof LogsRoute
@@ -311,6 +324,13 @@ declare module '@tanstack/react-router' {
       path: '/board'
       fullPath: '/board'
       preLoaderRoute: typeof BoardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connect': {
+      id: '/connect'
+      path: '/connect'
+      fullPath: '/connect'
+      preLoaderRoute: typeof ConnectRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/diagnostics': {
@@ -439,6 +459,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AssistantRoute: AssistantRoute,
   BoardRoute: BoardRoute,
+  ConnectRoute: ConnectRoute,
   DiagnosticsRoute: DiagnosticsRoute,
   FilesRoute: FilesRoute,
   LogsRoute: LogsRoute,

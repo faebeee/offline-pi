@@ -125,6 +125,17 @@ class Store:
         data = _read_json(self.dir / "hotspot.json", None)
         return data if isinstance(data, dict) else None
 
+    def hotspot_wifi(self) -> dict[str, Any] | None:
+        """{"ssid", "password"} of the hotspot profile, from the host helper."""
+        data = _read_json(self.dir / "hotspot-wifi.json", None)
+        if not isinstance(data, dict) or not isinstance(data.get("ssid"), str) or not data["ssid"]:
+            return None
+        password = data.get("password")
+        return {
+            "ssid": data["ssid"][:32],
+            "password": password[:63] if isinstance(password, str) and password else None,
+        }
+
     # ------------------------------------------------------------- history
 
     def touch(self, devices: dict[str, dict[str, Any]], now: float) -> None:

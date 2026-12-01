@@ -72,6 +72,11 @@ host (root):  outpost-network-guard.path ── watches DATA_DIR/blocked.macs
   through `podman exec`) ask for a switch. Another profile name: `HOTSPOT_CONNECTION=<name>` in
   `/etc/outpost-network-guard.env`. A request is never applied at boot;
   `hotspot-fallback.service` decides there.
+- With every report the helper also writes `hotspot-wifi.json` (mode 600,
+  owned like the data folder): the hotspot profile's network name and
+  password from NetworkManager, for the Connect screen's QR code. The
+  container serves it at `GET /api/hotspot/wifi` (404 without a report);
+  only core calls it, and core's domain connect decides who sees it.
 - Without the helper the list still works, but blocks have no effect; the
   screen says so.
 

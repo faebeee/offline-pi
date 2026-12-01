@@ -13,6 +13,21 @@ under **Unreleased**.
 
 ### Added
 
+- **HTTPS**: outpost now also answers on `https://`, on the same port
+  (`https://<pi>:8080`). Logins and data are encrypted on the Wi-Fi, and
+  the map can show your location on a phone (browsers allow it only on a
+  secure connection). outpost makes its own certificate; the browser warns
+  on the first visit until you continue or install the certificate (see
+  Connect). The certificate only works for local addresses, so installing
+  it can't affect any website. Settings: `TLS`, `TLS_REDIRECT`,
+  `TLS_HOSTNAMES` (new in `.env.example`). `http://` keeps working.
+- **Connect** screen: QR codes to join the Wi-Fi and to open outpost, to
+  show newcomers or print as a poster, and how to trust the secure
+  connection on Android, iPhone and computers. The hotspot's Wi-Fi is
+  filled in by itself once the Network module's host helper reports it
+  (run `./manage.sh network install-guard` once more on an existing
+  install); otherwise an admin enters the Wi-Fi.
+
 - `update.sh` checks a release's signature: release tags are signed, and
   once the installed version lists the release keys
   (`.github/release-signers`), a release with a wrong or missing signature

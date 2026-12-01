@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AssistantModule } from './domains/assistant/assistant.module';
 import { BoardModule } from './domains/board/board.module';
+import { ConnectModule } from './domains/connect/connect.module';
 import { DiagnosticsModule } from './domains/diagnostics/diagnostics.module';
 import { FilesModule } from './domains/files/files.module';
 import { InfoModule } from './domains/info/info.module';
@@ -25,6 +26,6 @@ import { PlatformModule } from './platform/platform.module';
  * feature = a new domain module listed here (see AGENTS.md).
  */
 @Module({
-  imports: [PlatformModule, UsersModule, ModulesModule, SystemModule, MapsModule, NetworkModule, FilesModule, BoardModule, SuppliesModule, LibraryModule, LogsModule, InfoModule, SettingsModule, DiagnosticsModule, NotesModule, MissionsModule, SyncModule, AssistantModule],
+  imports: [PlatformModule, UsersModule, ModulesModule, SystemModule, MapsModule, NetworkModule, FilesModule, BoardModule, SuppliesModule, LibraryModule, LogsModule, InfoModule, SettingsModule, DiagnosticsModule, NotesModule, MissionsModule, SyncModule, AssistantModule, ConnectModule],
 })
 export class AppModule {}

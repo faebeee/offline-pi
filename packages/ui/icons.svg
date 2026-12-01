@@ -11,6 +11,7 @@
     <symbol id="users" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18 14a5 5 0 0 1 4 5v1"/></g></symbol>
     <symbol id="folder" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 5h7l2 2h9v12H3z"/><path d="M3 10h18"/></g></symbol>
     <symbol id="board" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v12H3z"/><path d="M7 8h6M7 12h10"/><path d="M8 16l-2 5M16 16l2 5"/><path d="M17 7.5h.01"/></g></symbol>
+    <symbol id="qr" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z"/><path d="M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6z"/><path d="M14 14h3v3M21 14v.01M14 21h.01M17.5 21H21v-3.5M17 17h.01"/></g></symbol>
     <symbol id="crate" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/><path d="M7.5 5.25l9 4.5"/></g></symbol>
 
     <!-- actions -->

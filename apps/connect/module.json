@@ -1,0 +1,12 @@
+{
+  "id": "connect",
+  "num": 17,
+  "label": "Connect",
+  "icon": "qr",
+  "description": "Get a phone onto outpost: QR codes for the Wi-Fi and the address, and the secure connection.",
+  "service": "core",
+  "path": "/connect/",
+  "dirs": [],
+  "optional": false,
+  "nav": "system"
+}

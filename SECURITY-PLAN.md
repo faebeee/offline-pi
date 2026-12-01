@@ -306,7 +306,7 @@ the Pi.)
 
 ## Later
 
-- [ ] Optional TLS (self-signed at install); today passwords and cookies
+- [x] (done 2026-12-01: HTTPS on the same port, core's own CA with name constraints, Connect screen) Optional TLS (self-signed at install); today passwords and cookies
   cross the hotspot in clear text. At least document it.
 - [ ] Login brake per user name plus a global ceiling (per IP only today;
   on macOS every client shares one IP).

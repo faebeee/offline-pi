@@ -3410,6 +3410,66 @@
           "assistant"
         ]
       }
+    },
+    "/api/connect": {
+      "get": {
+        "operationId": "connectInfo",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectInfo"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The Wi-Fi to join, the addresses and the HTTPS certificate, for the QR codes.",
+        "tags": [
+          "connect"
+        ]
+      }
+    },
+    "/api/connect/wifi": {
+      "put": {
+        "operationId": "connectSetWifi",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetWifiRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Set the Wi-Fi people should join (instead of the hotspot's, or when it isn't known).",
+        "tags": [
+          "connect"
+        ]
+      },
+      "delete": {
+        "operationId": "connectClearWifi",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Back to the hotspot's Wi-Fi (as its host helper reports it).",
+        "tags": [
+          "connect"
+        ]
+      }
     }
   },
   "info": {
@@ -6760,9 +6820,9 @@
             "type": "string",
             "enum": [
               "missing",
+              "installed",
               "available",
               "downloading",
-              "installed",
               "queued"
             ]
           }
@@ -9069,6 +9129,155 @@
           "version",
           "models",
           "loaded"
+        ]
+      },
+      "ConnectWifi": {
+        "type": "object",
+        "properties": {
+          "ssid": {
+            "type": "string",
+            "description": "network name (SSID)"
+          },
+          "password": {
+            "type": "string",
+            "nullable": true,
+            "description": "null: an open network without password"
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "the network doesn't announce its name"
+          },
+          "source": {
+            "type": "string",
+            "description": "\"hotspot\": the Pi's own hotspot, as its host helper reports it; \"custom\": set by an admin",
+            "enum": [
+              "hotspot",
+              "custom"
+            ]
+          }
+        },
+        "required": [
+          "ssid",
+          "password",
+          "hidden",
+          "source"
+        ]
+      },
+      "ConnectAddress": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "e.g. \"https://10.42.0.1:8080\""
+          },
+          "label": {
+            "type": "string",
+            "description": "where it works: \"Hotspot\", \"Wi-Fi (wlan0)\", \"Cable (eth0)\", \"Name on the hotspot\""
+          },
+          "hotspot": {
+            "type": "boolean",
+            "description": "the address of the hotspot (the one to show first while it runs)"
+          }
+        },
+        "required": [
+          "url",
+          "label",
+          "hotspot"
+        ]
+      },
+      "ConnectSecure": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "HTTPS is on (TLS, the default)"
+          },
+          "caUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "this outpost's certificate authority, to install on a phone (null with HTTPS off)"
+          },
+          "fingerprint": {
+            "type": "string",
+            "nullable": true,
+            "description": "its SHA-256 fingerprint, to compare on the phone"
+          },
+          "covers": {
+            "description": "names and addresses the server certificate covers now",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "caUrl",
+          "fingerprint",
+          "covers"
+        ]
+      },
+      "ConnectInfo": {
+        "type": "object",
+        "properties": {
+          "wifi": {
+            "nullable": true,
+            "description": "null: unknown (no hotspot helper report and none set)",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConnectWifi"
+              }
+            ]
+          },
+          "wifiNote": {
+            "type": "string",
+            "nullable": true,
+            "description": "why there is no Wi-Fi QR code, in words; null when there is one"
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConnectAddress"
+            }
+          },
+          "secure": {
+            "$ref": "#/components/schemas/ConnectSecure"
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "this account may set the Wi-Fi (an admin)"
+          }
+        },
+        "required": [
+          "wifi",
+          "wifiNote",
+          "addresses",
+          "secure",
+          "canEdit"
+        ]
+      },
+      "SetWifiRequest": {
+        "type": "object",
+        "properties": {
+          "ssid": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "password": {
+            "type": "string",
+            "nullable": true,
+            "description": "8 to 63 characters (WPA2); null or missing: an open network",
+            "minLength": 8,
+            "maxLength": 63
+          },
+          "hidden": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ssid"
         ]
       },
       "MissionsChanged": {

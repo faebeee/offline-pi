@@ -18,6 +18,8 @@ you cannot get back and how to copy it by hand.
 | Notes | `CORE_DATA_DIR` (`notes.json`) | **No.** Every note, with the deleted shared ones remembered for sync. |
 | Supplies list | `CORE_DATA_DIR` (`supplies.json`) | **No.** Your stock list and household settings. |
 | Sync | `CORE_DATA_DIR` (`instance.json`, `sync/`) | Recommended. This device's identity and its paired devices with their secrets (keep the backup private). Without it, pair the devices again; `sync/supplies/` and `sync/files-index.json` are rebuilt by the next sync. |
+| HTTPS certificate | `CORE_DATA_DIR` (`tls/`) | Recommended. outpost's certificate authority; keep the backup private (`ca.key`). Without it a new one is made, and every phone that installed the old certificate has to install the new one. |
+| Connect Wi-Fi | `CORE_DATA_DIR` (`connect.json`) | Partly: an admin enters the Wi-Fi again on the Connect screen (holds the Wi-Fi password). |
 | Dashboard data | `CORE_DATA_DIR` (`history.json`, `modules.json`) | Not needed: 24 h history, power events and which modules are switched off. Small. |
 | Map regions | `MAPS_DATA_DIR` (`regions/`, `regions.json`) | Yes, download them again in Maps (needs internet, can be many GB). |
 | Map fonts and sprites | `MAPS_ASSETS_DIR` | Yes, `install.sh` downloads them again. |

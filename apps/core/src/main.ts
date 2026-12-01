@@ -13,6 +13,9 @@ import { ErrorsFilter } from './platform/http/errors.filter';
 import { ModulesService } from './platform/modules/modules.service';
 import { buildOpenApi } from './platform/openapi/openapi';
 import { attachUpgrade, gatewayMiddleware } from './platform/passthrough/passthrough';
+import { polyglotServer } from './platform/tls/polyglot';
+import { httpsRedirect, serveCaCert } from './platform/tls/routes';
+import { TlsService } from './platform/tls/tls.service';
 import { serveWeb } from './platform/web/web';
 
 async function bootstrap() {
@@ -28,6 +31,13 @@ async function bootstrap() {
   // routes match exactly as written: "/API/users" is not "/api/users" (the
   // login rules compare normalized paths as well, auth.middleware.ts)
   app.getHttpAdapter().getInstance().set('case sensitive routing', true);
+
+  // HTTPS on the same port (platform/tls): page loads over plain HTTP move
+  // to HTTPS with TLS_REDIRECT=true; /outpost-ca.crt is the certificate
+  // authority to install on a phone (public: needed before the login)
+  const tls = app.get(TlsService);
+  app.use(httpsRedirect(tls));
+  serveCaCert(app, tls);
 
   // the login: every /api/ and /svc/ request needs a session (or the
   // scripts' local token), except what the login screen itself needs; the
@@ -64,8 +74,18 @@ async function bootstrap() {
 
   const host = process.env.HOST ?? '0.0.0.0';
   const port = Number(process.env.PORT) || 8080;
-  await app.listen(port, host);
-  Logger.log(`outpost on http://${host}:${port}`, 'core');
+  await app.init();
+  // HTTP and HTTPS on PORT: the first byte of a connection tells them apart
+  const http = app.getHttpServer();
+  const poly = polyglotServer(http, tls.cert());
+  tls.onChange(poly.setCert);
+  await new Promise<void>((resolve, reject) => {
+    poly.server.once('error', reject);
+    poly.server.listen(port, host, () => resolve());
+  });
+  // Node's HTTP server starts its request and header timeouts on "listening"
+  http.emit('listening');
+  Logger.log(`outpost on http://${host}:${port}${tls.cert() ? ' (and https:// on the same port)' : ''}`, 'core');
 }
 
 void bootstrap();

@@ -1,0 +1,186 @@
+/* Connect: layout only, tokens only (components from @outpost/ui). */
+
+.connect {
+  gap: var(--space-4);
+}
+
+.connect-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.connect-bar p {
+  flex: 1 1 320px;
+  margin: 0;
+}
+
+.connect-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: var(--space-4);
+}
+
+.connect-step,
+.connect-secure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.connect-step-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font: 600 var(--text-lg, 1.125rem) / 1.3 var(--font-body);
+}
+
+.connect-num {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line2);
+  font: 600 0.875rem / 1 var(--font-mono);
+}
+
+/* the code: black on white in both themes (DESIGN.md: QR codes) */
+.qr {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.connect-qr {
+  align-self: center;
+  width: min(100%, 280px);
+  min-width: 200px;
+}
+
+.connect-value {
+  margin: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.connect-kv dd {
+  overflow-wrap: anywhere;
+}
+
+.connect-secret {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.connect-addrs,
+.connect-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.connect-addrs {
+  justify-content: center;
+}
+
+.connect-how ol {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5, 1.5rem);
+  display: grid;
+  gap: var(--space-1);
+}
+
+.connect-how summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.connect-how summary::-webkit-details-marker {
+  display: none;
+}
+
+.connect-how-icon {
+  transition: transform var(--dur-1, 120ms) ease;
+}
+
+.connect-how[open] .connect-how-icon {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .connect-how-icon {
+    transition: none;
+  }
+}
+
+.connect-fp {
+  overflow-wrap: anywhere;
+}
+
+.connect-print {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+
+  body.connect-printing > :not(.connect-print) {
+    display: none !important;
+  }
+
+  html:has(> body.connect-printing),
+  body.connect-printing {
+    /* a dark color-scheme makes the browser paint its own dark page */
+    color-scheme: light !important;
+    background: none !important;
+  }
+
+  body.connect-printing .connect-print {
+    display: flex;
+    flex-direction: column;
+    gap: 10mm;
+    color: #000;
+    font: 400 12pt/1.4 var(--font-body);
+  }
+
+  .connect-print h1 {
+    margin: 0;
+    font: 700 28pt/1.1 var(--font-body);
+  }
+
+  .connect-print h2 {
+    margin: 0 0 4mm;
+    font: 600 16pt/1.2 var(--font-body);
+  }
+
+  .connect-print-steps {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10mm;
+  }
+
+  .connect-print-steps .qr {
+    width: 75mm;
+  }
+
+  .connect-print-steps p {
+    overflow-wrap: anywhere;
+  }
+
+  .connect-print-foot {
+    font-size: 10pt;
+  }
+}
