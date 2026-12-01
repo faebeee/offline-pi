@@ -20,6 +20,13 @@ async function folder(free: number) {
   return f;
 }
 
+/** Waits until N uploads are registered (an upload registers after a few awaits). */
+async function inFlight(f: InstanceType<typeof SharedFolder>, n: number) {
+  const size = () => (f as unknown as { inFlight: Map<symbol, unknown> }).inFlight.size;
+  for (let i = 0; i < 200 && size() < n; i++) await new Promise((r) => setTimeout(r, 5));
+  assert.equal(size(), n);
+}
+
 /** An upload whose body is still coming: end() finishes it. */
 function pending(f: InstanceType<typeof SharedFolder>, name: string, length: number | null, user = 'u1') {
   const body = new PassThrough();
@@ -30,7 +37,7 @@ function pending(f: InstanceType<typeof SharedFolder>, name: string, length: num
 test('uploads: room is reserved for uploads still coming in', async () => {
   const f = await folder(1 * MB + 150);
   const a = pending(f, 'a.bin', 100);
-  await new Promise((r) => setImmediate(r));
+  await inFlight(f, 1);
   // 100 of the 150 spare bytes are a's: 100 more don't fit
   await assert.rejects(f.upload('b.bin', new PassThrough(), { overwrite: false, length: 100, user: 'u2' }), (e: { status?: number }) => e.status === 507);
   a.end();
@@ -46,7 +53,8 @@ test('uploads: a chunked upload is checked again while it streams', async () => 
   const body = new PassThrough();
   const done = f.upload('big.bin', body, { overwrite: false, length: null, user: 'u1' });
   // the first check passes (nothing written yet); then the disk "fills"
-  await new Promise((r) => setImmediate(r));
+  await inFlight(f, 1);
+  await new Promise((r) => setTimeout(r, 10));
   f.freeBytes = async () => 0;
   body.write(Buffer.alloc(33 * MB));
   body.end();
@@ -58,7 +66,7 @@ test('uploads: a chunked upload is checked again while it streams', async () => 
 test('uploads: an account runs at most MAX_UPLOADS_PER_USER at once', async () => {
   const f = await folder(1000 * MB);
   const running = Array.from({ length: MAX_UPLOADS_PER_USER }, (_, i) => pending(f, `p${i}.bin`, 10));
-  await new Promise((r) => setImmediate(r));
+  await inFlight(f, MAX_UPLOADS_PER_USER);
   await assert.rejects(f.upload('one-more.bin', new PassThrough(), { overwrite: false, length: 10, user: 'u1' }), (e: { status?: number }) => e.status === 429);
   // another account still can
   const other = pending(f, 'other.bin', 10, 'u9');

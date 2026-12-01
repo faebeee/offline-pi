@@ -68,9 +68,15 @@ off with `CORE_UPDATE_CHECK=false` in `.env` and `./start.sh`; see
    [Changelog](../07-changelog.md).
 4. **Asks** (default yes). While the update runs, the modules are
    unavailable for a few minutes.
-5. **Applies** the release with a fast-forward merge to its tag
+5. **Checks the release's signature.** Release tags are signed by the
+   maintainer; `update.sh` installs one only when its signature matches a
+   key the installed version lists in `.github/release-signers`. A release
+   with a wrong or missing signature is refused. While that file lists no
+   key (releases before signing started), it warns and goes on;
+   `OUTPOST_REQUIRE_SIGNED=true` in `.env` refuses those too.
+6. **Applies** the release with a fast-forward merge to its tag
    (`git merge --ff-only`). It never discards local commits or changes.
-6. **Hands over to the new `update.sh`**, so that a changed update
+7. **Hands over to the new `update.sh`**, so that a changed update
    procedure already applies to this update. That part:
    - prints the command to go back (see below),
    - lists settings the new version added to `.env.example` that your
@@ -79,6 +85,17 @@ off with `CORE_UPDATE_CHECK=false` in `.env` and `./start.sh`; see
      you gave, puts data folders the new version adds into your data
      folder, downloads the new images (builds them with `--clean`), and
      recreates every container.
+
+**Image signatures.** CI signs every image it publishes (cosign, with
+GitHub's identity for this repository's workflow; the signatures are in
+Sigstore's public log). With [cosign](https://docs.sigstore.dev/cosign/system_config/installation/)
+installed on the Pi (`sudo apt install cosign` where available, or the
+release binary), the installer checks each image's signature before using
+it and downloads exactly the signed image; one that doesn't check out is
+built from the source instead. `OUTPOST_VERIFY_IMAGES` in `.env`: `auto`
+(default, check when cosign is installed), `true` (always; stop without
+cosign), `false`. Images from another registry (a fork) are checked only
+when `OUTPOST_IMAGES_IDENTITY` names its workflow.
 
 New settings need no action: the defaults apply. To change one, add it to
 `.env` and run `./start.sh`, or re-run `./install.sh`.

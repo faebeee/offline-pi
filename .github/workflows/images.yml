@@ -12,6 +12,12 @@
 # native runner (no emulation), then joined into one multi-arch manifest.
 # The images must be public: GitHub > Packages > outpost-<service> > Package
 # settings > Change visibility (once per image, after its first push).
+#
+# Each multi-arch image is signed with cosign, keyless: the signature names
+# this workflow and the ref it ran for (GitHub's OIDC token), and is logged
+# in Sigstore's public transparency log. lib/images.sh checks it on the Pi
+# (when cosign is installed) and pulls the signed digest. Actions are pinned
+# by commit; Dependabot (.github/dependabot.yml) proposes updates.
 name: images
 
 on:
@@ -20,9 +26,8 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  packages: write
+# nothing by default; each job asks for what it needs
+permissions: {}
 
 concurrency:
   group: images-${{ github.ref }}
@@ -41,8 +46,13 @@ jobs:
           - arch: arm64
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Podman
         run: command -v podman || { sudo apt-get update -qq && sudo apt-get install -y -qq podman; }
       - name: Image name
@@ -64,12 +74,22 @@ jobs:
   manifest:
     needs: build
     runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+      # the OIDC token cosign signs with (keyless)
+      id-token: write
     strategy:
       matrix:
         service: [core, maps, knowledge, network]
     steps:
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Log in to ghcr.io
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+        run: |
+          # one login file for Podman (REGISTRY_AUTH_FILE) and cosign (DOCKER_CONFIG)
+          export DOCKER_CONFIG="$RUNNER_TEMP/registry" REGISTRY_AUTH_FILE="$RUNNER_TEMP/registry/config.json"
+          mkdir -p "$DOCKER_CONFIG"
+          { echo "DOCKER_CONFIG=$DOCKER_CONFIG"; echo "REGISTRY_AUTH_FILE=$REGISTRY_AUTH_FILE"; } >> "$GITHUB_ENV"
+          echo "${{ secrets.GITHUB_TOKEN }}" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
       - name: Join the architectures and tag
         run: |
           owner="$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
@@ -83,8 +103,11 @@ jobs:
             podman manifest add "$image:$sha" "docker://$image:$sha-$arch"
           done
           for tag in "${tags[@]}"; do
-            podman manifest push --all "$image:$sha" "docker://$image:$tag"
+            podman manifest push --all --digestfile "$RUNNER_TEMP/digest" "$image:$sha" "docker://$image:$tag"
           done
+          echo "$image@$(cat "$RUNNER_TEMP/digest")" > "$RUNNER_TEMP/signed-ref"
+      - name: Sign
+        run: cosign sign --yes "$(cat "$RUNNER_TEMP/signed-ref")"
 
   # A release tag v<version>: once its images are published (above), the
   # GitHub Release, whose text is the version's changelog section. Pis find
@@ -97,7 +120,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Tag matches package.json
         run: |
           tag="${GITHUB_REF_NAME#v}"
@@ -116,8 +141,13 @@ jobs:
           flags=()
           # 0.3.0-rc.1: a pre-release, skipped by /releases/latest
           if [[ "$version" == *-* ]]; then flags+=(--prerelease); fi
+          # get.sh of this release with its checksum (docs: Installation)
+          cp get.sh "$RUNNER_TEMP/get.sh"
+          (cd "$RUNNER_TEMP" && sha256sum get.sh > get.sh.sha256)
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release edit "$GITHUB_REF_NAME" --title "outpost $version" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
+            gh release upload "$GITHUB_REF_NAME" --clobber "$RUNNER_TEMP/get.sh" "$RUNNER_TEMP/get.sh.sha256"
           else
-            gh release create "$GITHUB_REF_NAME" --verify-tag --title "outpost $version" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "outpost $version" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}" \
+              "$RUNNER_TEMP/get.sh" "$RUNNER_TEMP/get.sh.sha256"
           fi

@@ -93,14 +93,50 @@ show_incoming() {
   echo
 }
 
+# The keys release tags are signed with (git's SSH signing): one
+# "<email> namespaces=\"git\" <public key>" line per maintainer. Read
+# from the checkout that is installed now, before moving to the release, so
+# a release can only add keys for the next one.
+RELEASE_SIGNERS=".github/release-signers"
+
+# verify_release TAG - whether TAG is signed by a key in RELEASE_SIGNERS.
+# Without keys there (no signed releases yet) it warns and passes, unless
+# OUTPOST_REQUIRE_SIGNED=true.
+verify_release() {
+  local tag="$1" signers="$ROOT_DIR/$RELEASE_SIGNERS" keys
+  keys="$(grep -cvE '^[[:space:]]*(#|$)' "$signers" 2>/dev/null || true)"
+  if [[ -z "$keys" || "$keys" == 0 ]]; then
+    if [[ "$(get_env OUTPOST_REQUIRE_SIGNED)" == true ]]; then
+      log_error "OUTPOST_REQUIRE_SIGNED=true, but this version knows no release keys ($RELEASE_SIGNERS)."
+      return 1
+    fi
+    log_warn "Release $tag can't be checked: this version knows no release keys yet."
+    return 0
+  fi
+  if ! command -v ssh-keygen >/dev/null 2>&1; then
+    log_error "ssh-keygen (OpenSSH) is needed to check the release's signature."
+    return 1
+  fi
+  if git -C "$ROOT_DIR" -c gpg.format=ssh -c gpg.ssh.allowedSignersFile="$signers" \
+      verify-tag "$tag" >>"${UI_LOG:-/dev/null}" 2>&1; then
+    log_ok "Release $tag is signed by a known key."
+    return 0
+  fi
+  log_error "Release $tag is not signed by a known key ($RELEASE_SIGNERS); not installing it."
+  echo "  If you trust it anyway, update by hand: git merge --ff-only $tag && ./install.sh --yes" >&2
+  return 1
+}
+
 # new_env_settings OLD_REF - settings this version added to .env.example
 # since OLD_REF that .env doesn't set, as "KEY=default" lines. They need no
 # action: compose.yml falls back to the same default for every unset key.
 new_env_settings() {
-  local old="$1" line key
+  local old="$1" line key before
+  # captured first: `git show | grep -q` fails at random under pipefail
+  before="$(git -C "$ROOT_DIR" show "$old:.env.example" 2>/dev/null || true)"
   while IFS= read -r line; do
     key="${line%%=*}"
-    git -C "$ROOT_DIR" show "$old:.env.example" 2>/dev/null | grep -q "^${key}=" && continue
+    grep -q "^${key}=" <<< "$before" && continue
     grep -q "^${key}=" "$ENV_FILE" && continue
     printf '%s\n' "$line"
   done < <(grep -E '^[A-Z][A-Z0-9_]*=' "$ENV_EXAMPLE")

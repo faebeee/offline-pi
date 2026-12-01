@@ -1,0 +1,56 @@
+# Checks of every push and pull request: the TypeScript of every workspace,
+# core's tests, and the shell scripts (bash -n and shellcheck). Bash 3.2
+# (macOS) isn't on the runner: run `/bin/bash -n` on a Mac for that (AGENTS.md
+# "Portability"). The images are built by images.yml. Actions are pinned by
+# commit; Dependabot proposes updates.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typescript:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          # the images' Node (node:22-slim)
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Test
+        run: npm test
+
+  scripts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Syntax (bash -n)
+        run: |
+          status=0
+          while IFS= read -r f; do
+            bash -n "$f" || status=1
+          done < <(git ls-files '*.sh')
+          exit "$status"
+      - name: shellcheck
+        run: |
+          # .shellcheckrc holds the settings
+          git ls-files -z '*.sh' | xargs -0 shellcheck -x -S warning

@@ -1,0 +1,5 @@
+# Keys that sign outpost's release tags (git tag -s, SSH signing). update.sh
+# installs a release only when its tag is signed by one of these (once this
+# file lists any). One line per maintainer:
+#   <email> namespaces="git" <ssh public key>
+# docs/06-development/10-releases.md says how to set it up.

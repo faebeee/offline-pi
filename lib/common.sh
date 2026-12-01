@@ -174,8 +174,27 @@ get_env() {
   sed -n "s/^${1}=//p" "$ENV_FILE" | tail -n 1
 }
 
-# load_env - source .env into the current shell.
+# load_env - the settings of .env as shell variables. Read line by line,
+# never sourced: a value is taken as written (compose reads it the same
+# way), so "$(...)" or a space in it can't run anything or break the
+# script. Surrounding "..." or '...' are removed. Keys that would change
+# the shell or the scripts themselves (PATH, IFS, *_DIR of the checkout...)
+# are skipped.
 load_env() {
-  # shellcheck disable=SC1090
-  source "$ENV_FILE"
+  local line key value
+  [[ -f "$ENV_FILE" ]] || return 0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line%$'\r'}"
+    [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
+    [[ "$line" =~ ^([A-Z][A-Z0-9_]*)=(.*)$ ]] || continue
+    key="${BASH_REMATCH[1]}"
+    value="${BASH_REMATCH[2]}"
+    if [[ "$value" =~ ^\"(.*)\"$ || "$value" =~ ^\'(.*)\'$ ]]; then
+      value="${BASH_REMATCH[1]}"
+    fi
+    case "$key" in
+      PATH|IFS|HOME|SHELL|USER|PWD|OLDPWD|UID|EUID|PPID|ENV|BASH_*|SHELLOPTS|PS4|CDPATH|ENV_FILE|ENV_EXAMPLE|ROOT_DIR|SCRIPT_DIR) continue ;;
+    esac
+    printf -v "$key" '%s' "$value"
+  done < "$ENV_FILE"
 }

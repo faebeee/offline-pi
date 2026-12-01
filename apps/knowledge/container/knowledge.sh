@@ -601,7 +601,7 @@ cmd_fetch() {
   fi
   build_library
   FETCH_ACTIVE=false
-  write_fetch_status done
+  write_fetch_status "done"
   log_ok "Installed $FETCH_FILE"
 }
 

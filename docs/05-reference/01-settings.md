@@ -42,6 +42,9 @@ Without `--advanced`, `PORT` and `BIND_ADDRESS` keep their current values
 | `OUTPOST_DATA_DIR` | `./data` | The folder all data lives in; every `*_DIR` is a subfolder of it unless set on its own with `install.sh --advanced`. |
 | `OUTPOST_REGISTRY` | `ghcr.io/faebeee` | Where the ready-made images come from (`<registry>/outpost-<service>:sha-<commit>`). A fork that publishes its own images sets its `ghcr.io/<owner>`. |
 | `OUTPOST_BUILD` | `false` | `true`: always build the images on this machine instead of downloading them. |
+| `OUTPOST_VERIFY_IMAGES` | `auto` | Check each downloaded image against CI's signature (cosign) and download exactly the signed one: `auto` when cosign is installed, `true` always (stops without cosign), `false` never. See [Updating](../04-operations/02-updating.md). |
+| `OUTPOST_IMAGES_IDENTITY` | empty | For a fork's registry: the workflow that signs its images, as a regexp of the certificate identity. Empty: this repository's, for `ghcr.io/faebeee`. |
+| `OUTPOST_REQUIRE_SIGNED` | `false` | `true`: `update.sh` refuses a release whose tag isn't signed even while the installed version lists no release keys. |
 
 ## Core
 

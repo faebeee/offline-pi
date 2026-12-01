@@ -11,6 +11,20 @@ under **Unreleased**.
 
 ## Unreleased
 
+### Added
+
+- `update.sh` checks a release's signature: release tags are signed, and
+  once the installed version lists the release keys
+  (`.github/release-signers`), a release with a wrong or missing signature
+  is refused (`OUTPOST_REQUIRE_SIGNED=true` refuses unsigned ones already
+  now).
+- The images are signed. With cosign installed on the Pi, the installer
+  checks each image's signature and downloads exactly the signed image
+  (`OUTPOST_VERIFY_IMAGES`, `OUTPOST_IMAGES_IDENTITY`, new in
+  `.env.example`). See Updating.
+- Each GitHub Release carries `get.sh` and its checksum, to check the
+  installer before running it.
+
 ### Changed
 
 - Notes and missions have a total size limit, 32 MB each by default
@@ -39,6 +53,14 @@ under **Unreleased**.
   starting over (which would open the first-run setup again).
 - A deletion from another device dated in the future is no longer kept
   forever.
+- The scripts no longer run `.env` as a script: a value is read as written,
+  so a `$(...)` or a space in it can't run anything or break a script. The
+  hotspot fallback reads `/etc/hotspot-fallback.env` the same way.
+- `uninstall.sh` refuses to delete a data folder that is the root of a
+  drive, a drive folder under `/media`, `/mnt` or `/Volumes`, or a
+  top-level folder, even with `--purge`.
+- Some checks in the update and hotspot scripts could fail at random
+  (`nmcli | grep -q` under `pipefail`).
 
 ## 0.5.0 (2026-11-30)
 

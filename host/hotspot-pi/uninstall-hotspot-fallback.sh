@@ -61,8 +61,10 @@ if [[ -f "$BIN_PATH" ]]; then
 fi
 
 if command -v nmcli >/dev/null 2>&1; then
+    # captured first: `nmcli | grep -q` fails at random under pipefail
+    names="$(nmcli -t -f NAME connection show 2>/dev/null || true)"
     for con in "$HOTSPOT_CON_NAME" "$PREFERRED_CON_NAME"; do
-        if nmcli -t -f NAME connection show | grep -Fxq "$con"; then
+        if grep -Fxq -- "$con" <<< "$names"; then
             echo "Removing NetworkManager connection profile '$con'"
             nmcli connection delete "$con" >/dev/null 2>&1 || true
         fi

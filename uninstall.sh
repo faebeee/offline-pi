@@ -182,6 +182,34 @@ if declare -F app_uninstall_hook >/dev/null; then
 fi
 
 # ------------------------------------------------------------------ data --
+# safe_data_path PATH - whether PATH (absolute, resolved) may be deleted as
+# a data folder; otherwise UNSAFE_REASON says why. Not a system or home
+# folder, at least two levels deep, not the root of a drive (a whole SSD
+# set as a *_DIR by mistake) and not a drive folder under /media or /mnt.
+safe_data_path() {
+  local p="${1%/}" mnt rest
+  UNSAFE_REASON=""
+  case "$p" in
+    ""|/home|/media|/mnt|/srv|/var|/usr|/etc|/opt|/root|/boot|/run|/tmp|/Users|/Volumes|"${HOME%/}")
+      UNSAFE_REASON="a system or home folder"; return 1 ;;
+    /media/*|/run/media/*|/Volumes/*|/mnt/*)
+      rest="${p#/run}"; rest="${rest#/media/}"; rest="${rest#/Volumes/}"; rest="${rest#/mnt/}"
+      # /media/<user>/<drive> (or /mnt/<drive>, /Volumes/<drive>) is a drive, not a folder on it
+      case "$p" in
+        /media/*|/run/media/*) [[ "$rest" == */*/* ]] || { UNSAFE_REASON="a drive or its folder under /media"; return 1; } ;;
+        *) [[ "$rest" == */* ]] || { UNSAFE_REASON="a drive"; return 1; } ;;
+      esac ;;
+  esac
+  rest="${p#/}"
+  [[ "$rest" == */* ]] || { UNSAFE_REASON="a top-level folder"; return 1; }
+  # the root of a mounted drive: df names the mount point a path is on
+  mnt="$(df -P "$p" 2>/dev/null | awk 'NR == 2 { print $NF }' || true)"
+  if [[ -n "$mnt" && "${mnt%/}" == "$p" ]]; then
+    UNSAFE_REASON="the root of a mounted drive"; return 1
+  fi
+  return 0
+}
+
 all_deleted=true
 for entry in "${DATA_PATHS[@]}"; do
   var="${entry%%=*}"
@@ -201,13 +229,11 @@ for entry in "${DATA_PATHS[@]}"; do
     all_deleted=false
     continue
   fi
-  case "$path" in
-    /|"$HOME"|"$HOME/"|/home|/media|/mnt|/srv|/var|/usr|/etc)
-      log_error "Refusing to delete $var='$path'; remove it yourself if you really mean it."
-      all_deleted=false
-      continue
-      ;;
-  esac
+  if ! safe_data_path "$path"; then
+    log_error "Refusing to delete $var='$path' ($UNSAFE_REASON); remove it yourself if you really mean it."
+    all_deleted=false
+    continue
+  fi
   size="$(du -sh "$path" 2>/dev/null | cut -f1)"
   delete=false
   if [[ "$PURGE" == true ]]; then

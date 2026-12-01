@@ -123,7 +123,7 @@ has_profile=false; grep -Fxq -- "$CON" <<< "$names" && has_profile=true
 is_active=false; grep -Fxq -- "$CON" <<< "$active" && is_active=true
 
 # the device the hotspot runs on now (empty when off)
-active_dev="$(nmcli -t -f NAME,DEVICE connection show --active 2>/dev/null | awk -F: -v c="$CON" '$1==c {print $2; exit}')"
+active_dev="$(nmcli -t -f NAME,DEVICE connection show --active 2>/dev/null | awk -F: -v c="$CON" '$1==c && !d {d=$2} END {print d}' || true)"
 
 # save_boot_iface IFACE - WIFI_IFACE in hotspot-fallback's config (root only, 600)
 save_boot_iface() {

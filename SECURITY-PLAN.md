@@ -243,24 +243,66 @@ the Pi.)
 
 ## Phase 5: supply chain and CI
 
-- [ ] Signed release tags, `git verify-tag` in `update.sh` against a pinned
+- [x] Signed release tags, `git verify-tag` in `update.sh` against a pinned
   key.
-- [ ] Images signed (cosign) and pulled by digest (CI writes the digests at
+- [x] Images signed (cosign) and pulled by digest (CI writes the digests at
   the tag).
-- [ ] `get.sh` served from the release tag with a checksum.
-- [ ] `images.yml`: actions pinned by SHA, `packages: write` only on the jobs
+- [x] `get.sh` served from the release tag with a checksum.
+- [x] `images.yml`: actions pinned by SHA, `packages: write` only on the jobs
   that push, base images and build downloads pinned (vcgencmd from
   `raspberrypi/utils` master, pmtiles without checksum).
-- [ ] A CI workflow: `npm run typecheck`, `npm test` (core), `shellcheck`,
+- [x] A CI workflow: `npm run typecheck`, `npm test` (core), `shellcheck`,
   `/bin/bash -n` on every script.
-- [ ] `producer | grep -q` under pipefail: `lib/update.sh:103`,
+- [x] `producer | grep -q` under pipefail: `lib/update.sh:103`,
   `host/hotspot-pi/hotspot-fallback.sh`, `uninstall-hotspot-fallback.sh`.
-- [ ] `load_env` sources unquoted `.env` values (`lib/common.sh`): read with
+- [x] `load_env` sources unquoted `.env` values (`lib/common.sh`): read with
   `get_env` or quote on write.
-- [ ] `uninstall.sh`: refuse mount roots (`findmnt`), shallow paths, `/media/*`
+- [x] `uninstall.sh`: refuse mount roots (`findmnt`), shallow paths, `/media/*`
   roots; ideally require a marker file written by outpost.
-- [ ] Root `hotspot-fallback.sh` sources `/etc/hotspot-fallback.env`; parse
+- [x] Root `hotspot-fallback.sh` sources `/etc/hotspot-fallback.env`; parse
   keys instead.
+
+### Phase 5 notes (done 2026-12-01, not committed yet)
+
+- **Signed tags**: SSH signing (`git tag -s`), keys in
+  `.github/release-signers` (allowed-signers format). `verify_release` in
+  `lib/update.sh` runs before the merge, against the *installed* version's
+  file (trust on first use: a release can only add keys for the next).
+  Soft while the file lists no key (warns; `OUTPOST_REQUIRE_SIGNED=true`
+  hardens). **Maintainer action:** add your key to the file and commit it,
+  then sign from the following release on. `get.sh`'s fresh clone can't
+  check (it has no earlier trust anchor).
+- **Images**: keyless cosign in `images.yml` (job `manifest`,
+  `id-token: write`), signing the manifest list digest
+  (`podman manifest push --digestfile`). On the Pi, `pull_image` in
+  `lib/images.sh`: `cosign verify` (identity: this repo's `images.yml` on
+  main or `v*` tags), then `podman pull repo@digest` and tag. Optional
+  (cosign is not installed by `install.sh`; `OUTPOST_VERIFY_IMAGES`). "CI
+  writes digests at the tag" dropped: the signed digest serves the same
+  purpose without a commit after the tag. Unverified in CI until the next
+  push to main runs.
+- **get.sh**: the release job attaches `get.sh` and `get.sh.sha256`;
+  docs show the check. The one-line `curl | bash` from main stays.
+- **images.yml**: `permissions: {}` at the top, per job; actions pinned by
+  SHA (checkout v4.4.0, cosign-installer v4.1.4), `persist-credentials:
+  false`. Base images pinned by digest (node:22-slim, debian:bookworm-slim,
+  python:3.13-slim-bookworm, kiwix-serve:3.8.2); vcgencmd at a fixed
+  raspberrypi/utils commit (fetched by SHA); pmtiles archives checked by
+  SHA-256 (matches GitHub's asset digests). Both stages built locally.
+  Dependabot keeps actions and base images current. `actionlint` clean.
+- **ci.yml**: typecheck, `npm test`, `bash -n`, `shellcheck -x -S warning`
+  (settings in `.shellcheckrc`: SC2034 off, shared globals in lib/). All
+  scripts were made shellcheck-clean.
+- **Scripts**: pipefail pipelines captured first (`lib/update.sh`,
+  `hotspot-fallback.sh` via `has_connection`, `uninstall-hotspot-fallback.sh`,
+  `outpost-network-hotspot.sh`'s `awk ... exit`). `load_env` parses
+  instead of sourcing (shell-critical keys skipped). `uninstall.sh`
+  `safe_data_path` (system folders, top level, `df` mount roots, drive
+  folders under /media, /run/media, /mnt, /Volumes). `hotspot-fallback.sh`
+  `read_config` with an allow-list. Tested with /bin/bash 3.2. Marker file
+  for data folders not done (existing installs have none).
+- Not tested: the workflows themselves (they run on the next push), and
+  the scripts on a Pi.
 
 ## Later
 

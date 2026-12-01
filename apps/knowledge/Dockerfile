@@ -1,7 +1,7 @@
 # offline-knowledge: upstream kiwix-serve plus everything needed to fetch the
 # ZIMs selected on the Library screen from inside the container (no host
 # tools needed). Nothing is downloaded until something is selected.
-FROM ghcr.io/kiwix/kiwix-serve:3.8.2
+FROM ghcr.io/kiwix/kiwix-serve:3.8.2@sha256:e478554a9920412eeb5ce1d73f24e4b28445ebed233187cdd03c623c32be46a5
 
 USER root
 RUN apk add --no-cache bash curl aria2 xmlstarlet

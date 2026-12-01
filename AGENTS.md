@@ -40,7 +40,11 @@ package-lock.json        # the one lockfile of every JS workspace
 turbo.json               # Turborepo tasks: build, typecheck, dev
 tsconfig.base.json       # shared TypeScript base config
 .dockerignore            # images build with the repo root as context
-.github/workflows/images.yml # CI: every service's image per commit, to ghcr.io
+.github/workflows/images.yml # CI: every service's image per commit, to ghcr.io, signed
+.github/workflows/ci.yml # CI: typecheck, core's tests, bash -n, shellcheck
+.github/dependabot.yml   # keeps pinned actions and base images current
+.github/release-signers  # SSH keys release tags are signed with (update.sh checks)
+.shellcheckrc            # shellcheck settings
 apps/<name>/             # one module: Dockerfile, code, module.json, README
 apps/core/               # the API (domains), passthrough, supervisor (always on)
 apps/logs/               # a screen served by core: module.json + README only
@@ -463,9 +467,13 @@ then sources `lib/common.sh` (and what else it needs).
   `sha-<commit>` of the checkout (`images_init` in `lib/common.sh`, run by
   `compose`), `sha-<commit>-local` with local changes. CI
   (`.github/workflows/images.yml`) publishes amd64 + arm64 images of every
-  commit on main and every tag. `get_images` pulls each one (`podman pull`:
+  commit on main and every tag, each multi-arch image signed with cosign
+  (keyless). `get_images` pulls each one (`podman pull`:
   podman-compose skips services with a `build:`) and builds only what is
   missing, or everything with `--build`/`OUTPOST_BUILD=true`/local changes.
+  With cosign on the host (`OUTPOST_VERIFY_IMAGES=auto`) it verifies the
+  signature first and pulls the signed digest (`pull_image`); a failed
+  check builds the image instead.
   `start.sh` then removes images of other versions (`remove_old_images`).
 - **`start.sh`** `[--build] [--no-cache] [--boot]`: requires `.env`
   (`log_error "Run ./install.sh first."`, never prompts). Checks every
@@ -492,7 +500,9 @@ then sources `lib/common.sh` (and what else it needs).
   clone on a branch with an upstream and no local changes to tracked files;
   fetches with tags, takes the highest `v<version>` tag without a
   pre-release suffix (`latest_release` in `lib/update.sh`), shows the
-  incoming commits and touched modules, asks (default yes),
+  incoming commits and touched modules, asks (default yes), checks the
+  tag's signature against `.github/release-signers` of the installed
+  version (`verify_release`; warns while it lists no key), then
   `git merge --ff-only <tag commit>` (a checkout already past the newest
   release is left alone), then re-runs
   the **new** `update.sh` (`--apply <old commit>`) so a changed update
@@ -512,13 +522,18 @@ then sources `lib/common.sh` (and what else it needs).
   removes containers (`compose down` plus any `outpost-*` left) and the
   images. Every `*_DIR` is **kept by default**, shown with its size and only
   deleted after its own confirmation (or `--purge`); never `/`, `$HOME`,
-  mount roots or anything containing the checkout. `.env` is removed only
+  system or top-level folders, a drive's root (`df`) or a drive folder
+  under `/media`, `/mnt`, `/Volumes`, or anything containing the checkout
+  (`safe_data_path`). `.env` is removed only
   when all data was deleted (a missing dir counts as kept: the SSD may just
   be unplugged). Removes `outpost.service` (start at boot). Doesn't touch
   Podman, `podman-restart.service`, lingering or `podman.socket`. Uses
   plain `read` prompts.
 - Only `install.sh` writes `.env` (`set_env`); `start.sh`/`manage.sh` read
-  it. Core writes to `CORE_DATA_DIR` (`modules.json`, `history.json`,
+  it, through `load_env`/`get_env`: **never `source` a config file** (`.env`,
+  `/etc/*.env`). `load_env` reads `KEY=VALUE` lines literally; root's
+  scripts parse their config with an allow-list of keys
+  (`read_config` in `hotspot-fallback.sh`). Core writes to `CORE_DATA_DIR` (`modules.json`, `history.json`,
   `board.json`, `supplies.json`, `users.json`, `sessions.json`,
   `cli.token`, `update.json`, `instance.json`, `sync/`, `notes.json`, `missions.json`) and the Files folder (`FILES_DATA_DIR`).
 - Every compose call goes through `compose` in `lib/common.sh`, which adds
@@ -557,7 +572,17 @@ whose tools are BSD. Check with `/bin/bash -n` and avoid: `mapfile`/
 `read -t`, `sed -i` (`set_env` uses awk), `stat -c` (`file_group`),
 `hostname -I` (`lan_ip`). Branch on `is_macos` / `is_pi` for host
 specifics (apt vs brew, systemd, devices). Never `producer | grep -q` under
-`pipefail`: grep exiting early fails the pipeline at random.
+`pipefail`: grep exiting early fails the pipeline at random. Capture the
+output first (`x="$(producer || true)"; grep -q ... <<< "$x"`); the same for
+`awk '... exit'` and `head` on a long stream. CI (`ci.yml`) runs `bash -n`
+and `shellcheck -x -S warning` on every script; keep both clean.
+
+**CI and supply chain.** Actions are pinned by commit SHA (`# vX.Y.Z`
+comment), base images by digest (`tag@sha256:...`), downloads in
+Dockerfiles by commit or checksum; Dependabot proposes updates. Workflows
+start with `permissions: {}` (or read-only) and each job asks for what it
+needs (`packages: write` only where it pushes, `id-token: write` only
+where it signs).
 
 ## Podman, not Docker
 
@@ -707,6 +732,7 @@ from the root README). Details: `docs/06-development/10-releases.md`.
   ("Nothing yet.") above it, check the list against
   `git log v<last>..HEAD`, set `version` in the root `package.json`, run
   `npm install` (lockfile), commit as `Release <version>`. Tag
-  (`git tag -a v<version>`) and push only when asked.
+  (`git tag -s v<version>`, signed: see
+  `docs/06-development/10-releases.md`) and push only when asked.
 - Workspace `package.json` versions (`apps/*`, `packages/*`) are not the
   app's version; leave them alone.

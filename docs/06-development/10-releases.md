@@ -50,12 +50,30 @@ change.
 3. Set the version in the root `package.json` and run `npm install` so
    `package-lock.json` matches.
 4. Commit both files as `Release <version>`.
-5. Tag the commit: `git tag -a v<version> -m "outpost <version>"`, then
-   push the branch and the tag (`git push --follow-tags`).
+5. Tag the commit, **signed**: `git tag -s v<version> -m "outpost <version>"`,
+   then push the branch and the tag (`git push --follow-tags`). Check the
+   signature first: `git -c gpg.ssh.allowedSignersFile=.github/release-signers verify-tag v<version>`.
+
+**Signing setup** (once per maintainer). Tags are signed with an SSH key:
+
+```sh
+git config --global gpg.format ssh
+git config --global user.signingkey ~/.ssh/id_ed25519.pub
+```
+
+Add the public key to `.github/release-signers` as
+`<email> namespaces="git" <public key>` and commit it **before** the first
+signed release: a Pi checks a release against the keys of the version it
+runs now, so a new key works from the release after the one that adds it.
+To retire a key, add the new one in one release and remove the old one in
+the next. `update.sh` refuses a release whose tag isn't signed by a listed
+key once the file lists any.
 
 Pushing the tag publishes the images as `<version>` and `latest`
 (`.github/workflows/images.yml`); every commit on `main` already has its
-`sha-<commit>` images, which is what a Pi downloads. Once the images are
+`sha-<commit>` images, which is what a Pi downloads. Each image is signed
+with cosign (keyless; see [Updating](../04-operations/02-updating.md)), and
+the Release gets `get.sh` with its `get.sh.sha256`. Once the images are
 published, the same workflow (job `release`) creates the **GitHub
 Release**: it checks that the tag matches `version` in `package.json`
 (otherwise the job fails) and uses the version's changelog section as the

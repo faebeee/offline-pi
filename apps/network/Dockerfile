@@ -2,7 +2,7 @@
 # so vendor lookups work offline. Built with the repo root as context
 # (compose.yml). No UI here: the web app (apps/web) is the UI, core's
 # network domain the API the browser uses (/api/network/...).
-FROM python:3.13-slim-bookworm
+FROM python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends iw ieee-data \

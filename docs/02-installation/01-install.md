@@ -27,6 +27,15 @@ starts the installer there. To put it somewhere else, set `OUTPOST_HOME`:
 curl -fsSL https://raw.githubusercontent.com/faebeee/offline-pi/main/get.sh | OUTPOST_HOME=/opt/outpost bash
 ```
 
+To check the installer before running it, take it from the newest
+release, where it comes with its checksum:
+
+```sh
+curl -fsSLO https://github.com/faebeee/offline-pi/releases/latest/download/get.sh
+curl -fsSLO https://github.com/faebeee/offline-pi/releases/latest/download/get.sh.sha256
+sha256sum -c get.sh.sha256 && less get.sh && bash get.sh
+```
+
 If you prefer to do it by hand:
 
 ```sh

@@ -77,8 +77,30 @@ if [[ ! -f "$ENV_FILE" ]]; then
     die "Config file $ENV_FILE not found. Copy hotspot-fallback.env.example there and edit it."
 fi
 
-# shellcheck disable=SC1090
-source "$ENV_FILE"
+# read_config FILE - the known KEY=VALUE lines of FILE, never run as a
+# script (it is root's, but an edit with $(...) in it must not run code).
+# A value may be quoted with "..." or '...' (the quotes are removed).
+read_config() {
+    local line key value
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        line="${line%$'\r'}"
+        [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
+        [[ "$line" =~ ^[[:space:]]*([A-Z_]+)=(.*)$ ]] || { log "WARNING: ignoring a line in $1 that is not KEY=VALUE"; continue; }
+        key="${BASH_REMATCH[1]}"
+        value="${BASH_REMATCH[2]}"
+        if [[ "$value" =~ ^\"(.*)\"[[:space:]]*$ || "$value" =~ ^\'(.*)\'[[:space:]]*$ ]]; then
+            value="${BASH_REMATCH[1]}"
+        fi
+        case "$key" in
+            WIFI_IFACE|PREFERRED_SSID|PREFERRED_PASSWORD|HOTSPOT_SSID|HOTSPOT_PASSWORD)
+                printf -v "$key" '%s' "$value" ;;
+            *) log "WARNING: unknown setting $key in $1 (ignored)" ;;
+        esac
+    done < "$1"
+}
+
+WIFI_IFACE="" PREFERRED_SSID="" PREFERRED_PASSWORD="" HOTSPOT_SSID="" HOTSPOT_PASSWORD=""
+read_config "$ENV_FILE"
 
 HOTSPOT_SSID="${HOTSPOT_SSID:-$DEFAULT_HOTSPOT_SSID}"
 
@@ -190,11 +212,21 @@ scan_for_preferred_ssid() {
     nmcli device wifi rescan ifname "$WIFI_IFACE" >/dev/null 2>&1 || true
     # Give the adapter a moment to collect scan results.
     sleep 5
-    nmcli -t -f SSID device wifi list ifname "$WIFI_IFACE" 2>/dev/null | grep -Fxq "$PREFERRED_SSID"
+    local ssids
+    # captured first: `nmcli | grep -q` fails at random under pipefail
+    ssids="$(nmcli -t -f SSID device wifi list ifname "$WIFI_IFACE" 2>/dev/null || true)"
+    grep -Fxq -- "$PREFERRED_SSID" <<< "$ssids"
+}
+
+# has_connection NAME [--active] - whether NetworkManager has (or runs) that profile
+has_connection() {
+    local names
+    names="$(nmcli -t -f NAME connection show ${2:+"$2"} 2>/dev/null || true)"
+    grep -Fxq -- "$1" <<< "$names"
 }
 
 ensure_preferred_profile() {
-    if nmcli -t -f NAME connection show | grep -Fxq "$PREFERRED_CON_NAME"; then
+    if has_connection "$PREFERRED_CON_NAME"; then
         nmcli connection modify "$PREFERRED_CON_NAME" \
             wifi.ssid "$PREFERRED_SSID" \
             wifi-sec.key-mgmt wpa-psk \
@@ -216,7 +248,7 @@ ensure_preferred_profile() {
 }
 
 ensure_hotspot_profile() {
-    if nmcli -t -f NAME connection show | grep -Fxq "$HOTSPOT_CON_NAME"; then
+    if has_connection "$HOTSPOT_CON_NAME"; then
         nmcli connection modify "$HOTSPOT_CON_NAME" \
             wifi.ssid "$HOTSPOT_SSID" \
             wifi-sec.key-mgmt wpa-psk \
@@ -241,7 +273,7 @@ ensure_hotspot_profile() {
 
 deactivate_connection() {
     local name="$1"
-    if nmcli -t -f NAME connection show --active | grep -Fxq "$name"; then
+    if has_connection "$name" --active; then
         log "Deactivating connection '$name'"
         nmcli connection down "$name" >/dev/null 2>&1 || true
     fi

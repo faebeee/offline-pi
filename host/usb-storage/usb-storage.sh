@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Shared by install-usb-storage.sh and uninstall-usb-storage.sh (sourced).
 
 FSTAB_MARKER="# outpost-usb-storage (host/usb-storage, do not edit this line)"

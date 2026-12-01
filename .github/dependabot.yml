@@ -1,0 +1,16 @@
+# Pins (actions by commit, base images by digest) stay current through
+# Dependabot's pull requests: review each one like any other change.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: docker
+    directories:
+      - /apps/core
+      - /apps/maps
+      - /apps/knowledge
+      - /apps/network
+    schedule:
+      interval: monthly

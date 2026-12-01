@@ -45,6 +45,7 @@ fi
 # Runs from the freshly pulled update.sh, so a changed update procedure
 # applies to this very update.
 if [[ -n "$apply_from" ]]; then
+  # shellcheck disable=SC2154 # assigned by read_lines
   read_lines new_settings new_env_settings "$apply_from"
   install_flags=(--yes)
   [[ "$clean" == true ]] && install_flags+=(--no-cache)
@@ -54,6 +55,7 @@ if [[ -n "$apply_from" ]]; then
     echo "    git reset --hard $(git rev-parse --short "$apply_from") && ./start.sh"
     echo "  What's new: docs/07-changelog.md, or Info > Changelog in the app."
   fi
+  # shellcheck disable=SC2154 # assigned by read_lines above
   if [[ ${#new_settings[@]} -gt 0 ]]; then
     log_info "New settings in this version, using their defaults (see .env.example):"
     printf '    %s\n' "${new_settings[@]}"
@@ -90,7 +92,9 @@ if (( BEHIND == 0 )); then
     if [[ "$yes" == true ]]; then exit 0; fi
     ui_confirm "Reinstall it anyway?" n || exit 0
   fi
-  exec "$ROOT_DIR/update.sh" --apply "$(git rev-parse HEAD)" $([[ "$clean" == true ]] && echo --clean)
+  clean_flag=()
+  [[ "$clean" == true ]] && clean_flag=(--clean)
+  exec "$ROOT_DIR/update.sh" --apply "$(git rev-parse HEAD)" ${clean_flag[@]+"${clean_flag[@]}"}
 fi
 
 show_incoming
@@ -108,6 +112,8 @@ if [[ "$yes" != true ]]; then
   fi
 fi
 
+verify_release "$TARGET" || exit 1
+
 old="$(git rev-parse HEAD)"
 # the tag's commit (merging an annotated tag itself could make a merge commit)
 if ! git merge --ff-only --quiet "$(git rev-parse "$TARGET^{commit}")"; then
@@ -116,4 +122,6 @@ if ! git merge --ff-only --quiet "$(git rev-parse "$TARGET^{commit}")"; then
 fi
 
 # hand over to the new version's update.sh for the rest
-exec "$ROOT_DIR/update.sh" --apply "$old" $([[ "$clean" == true ]] && echo --clean)
+clean_flag=()
+[[ "$clean" == true ]] && clean_flag=(--clean)
+exec "$ROOT_DIR/update.sh" --apply "$old" ${clean_flag[@]+"${clean_flag[@]}"}

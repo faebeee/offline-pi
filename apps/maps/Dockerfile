@@ -3,7 +3,7 @@
 # (@outpost/maps-shared). Its UI is the web app (apps/web), served by core.
 
 # ---------------------------------------------------------------- prune ---
-FROM node:22-slim AS prune
+FROM node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS prune
 ARG TURBO_VERSION=2.11.10
 RUN npm install -g "turbo@${TURBO_VERSION}"
 WORKDIR /repo
@@ -11,7 +11,7 @@ COPY . .
 RUN turbo prune @outpost/maps-backend --docker
 
 # ---------------------------------------------------------------- build ---
-FROM node:22-slim AS build
+FROM node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS build
 WORKDIR /app
 COPY --from=prune /repo/out/json/ ./
 # better-sqlite3 ships a binding.gyp, and npm's default for that is `node-gyp
@@ -27,19 +27,24 @@ RUN npx turbo run build --filter=@outpost/maps-backend
 
 # -------------------------------------------------------------- pmtiles ---
 # Linux go-pmtiles CLI, same version as UPSTREAM.pmtilesVersion
-FROM debian:bookworm-slim AS pmtiles
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS pmtiles
 ARG PMTILES_VERSION=1.31.2
 ARG TARGETARCH
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl \
  && rm -rf /var/lib/apt/lists/*
-RUN arch=$([ "$TARGETARCH" = "arm64" ] && echo arm64 || echo x86_64) \
- && curl -fsSL "https://github.com/protomaps/go-pmtiles/releases/download/v${PMTILES_VERSION}/go-pmtiles_${PMTILES_VERSION}_Linux_${arch}.tar.gz" \
-    | tar -xz -C /usr/local/bin pmtiles \
+# the release archives' SHA-256 (bump with PMTILES_VERSION: gh release view)
+ARG PMTILES_SHA256_ARM64=f8bd47e7ea866863489cad588fbaf2f31f42e5821f7a03f009b3769f05801cb1
+ARG PMTILES_SHA256_X86_64=3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f
+RUN if [ "$TARGETARCH" = "arm64" ]; then arch=arm64 sum="$PMTILES_SHA256_ARM64"; else arch=x86_64 sum="$PMTILES_SHA256_X86_64"; fi \
+ && curl -fsSL -o /tmp/pmtiles.tar.gz "https://github.com/protomaps/go-pmtiles/releases/download/v${PMTILES_VERSION}/go-pmtiles_${PMTILES_VERSION}_Linux_${arch}.tar.gz" \
+ && echo "$sum  /tmp/pmtiles.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/pmtiles.tar.gz -C /usr/local/bin pmtiles \
+ && rm /tmp/pmtiles.tar.gz \
  && /usr/local/bin/pmtiles version
 
 # -------------------------------------------------------------- runtime ---
-FROM node:22-slim
+FROM node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
 WORKDIR /app
 
 RUN apt-get update \

@@ -1,0 +1,6 @@
+# shellcheck settings for every script (CI: .github/workflows/ci.yml).
+# Follow `source` to the lib/ files.
+external-sources=true
+# lib/*.sh share globals (ENV_EXAMPLE, UI_REPLY, ...) that shellcheck sees
+# as unused in the file that sets them.
+disable=SC2034
