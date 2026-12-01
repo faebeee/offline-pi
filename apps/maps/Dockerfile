@@ -3,7 +3,7 @@
 # (@outpost/maps-shared). Its UI is the web app (apps/web), served by core.
 
 # ---------------------------------------------------------------- prune ---
-FROM node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS prune
+FROM node:25-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370 AS prune
 ARG TURBO_VERSION=2.11.10
 RUN npm install -g "turbo@${TURBO_VERSION}"
 WORKDIR /repo
@@ -11,7 +11,7 @@ COPY . .
 RUN turbo prune @outpost/maps-backend --docker
 
 # ---------------------------------------------------------------- build ---
-FROM node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS build
+FROM node:25-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370 AS build
 WORKDIR /app
 COPY --from=prune /repo/out/json/ ./
 # better-sqlite3 ships a binding.gyp, and npm's default for that is `node-gyp
@@ -44,7 +44,7 @@ RUN if [ "$TARGETARCH" = "arm64" ]; then arch=arm64 sum="$PMTILES_SHA256_ARM64";
  && /usr/local/bin/pmtiles version
 
 # -------------------------------------------------------------- runtime ---
-FROM node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+FROM node:25-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370
 WORKDIR /app
 
 RUN apt-get update \
