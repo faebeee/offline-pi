@@ -205,6 +205,11 @@ runtime_host_packages() {
 # runtime_build_stamp - the commit and local changes the build is from.
 runtime_build_stamp() {
   local head changes
+  # an install package's build on a device without git: its stamp
+  if ! has_cmd git && [[ -n "$(package_value BUILD_STAMP)" ]]; then
+    package_value BUILD_STAMP
+    return 0
+  fi
   head="$(git -C "$ROOT_DIR" rev-parse HEAD 2>/dev/null || echo none)"
   changes="$(git -C "$ROOT_DIR" status --porcelain --untracked-files=no -- apps packages package.json package-lock.json 2>/dev/null || true)"
   if [[ -n "$changes" ]]; then

@@ -679,6 +679,81 @@
         ]
       }
     },
+    "/api/system/package": {
+      "get": {
+        "operationId": "packageStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallPackageStatus"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The install package: none, being made (with progress), ready or failed.",
+        "tags": [
+          "system"
+        ]
+      },
+      "post": {
+        "operationId": "packageStart",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallPackageStatus"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Makes a new install package (replaces the old one); progress through GET.",
+        "tags": [
+          "system"
+        ]
+      },
+      "delete": {
+        "operationId": "packageRemove",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Cancels a package being made, or deletes the finished one (frees the disk).",
+        "tags": [
+          "system"
+        ]
+      }
+    },
     "/api/maps/status": {
       "get": {
         "operationId": "mapsStatus",
@@ -3900,7 +3975,7 @@
           },
           "action": {
             "type": "string",
-            "description": "\"<area>.<what>\": auth.login, auth.login-failed, auth.logout, auth.password, users.create, users.role, users.password, users.delete, users.end-login, users.end-logins, files.upload, files.replace, files.folder, files.move, files.delete, board.delete, board.pin, board.unpin, notes.delete, missions.delete, supplies.delete, maps.delete-region, maps.delete-place, network.block, network.unblock, network.forget, network.name, modules.start, modules.stop, sync.rename, sync.pair, sync.unpair, sync.import, connect.wifi, connect.wifi-hotspot, library.selection, assistant.instructions"
+            "description": "\"<area>.<what>\": auth.login, auth.login-failed, auth.logout, auth.password, users.create, users.role, users.password, users.delete, users.end-login, users.end-logins, files.upload, files.replace, files.folder, files.move, files.delete, board.delete, board.pin, board.unpin, notes.delete, missions.delete, supplies.delete, maps.delete-region, maps.delete-place, network.block, network.unblock, network.forget, network.name, modules.start, modules.stop, sync.rename, sync.pair, sync.unpair, sync.import, connect.wifi, connect.wifi-hotspot, library.selection, assistant.instructions, system.package"
           },
           "target": {
             "type": "string",
@@ -5222,6 +5297,81 @@
           "checking"
         ]
       },
+      "InstallPackageStatus": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "description": "none: no package; building: being written; ready: can be downloaded; failed: see error",
+            "enum": [
+              "ready",
+              "failed",
+              "none",
+              "building"
+            ],
+            "type": "string"
+          },
+          "progress": {
+            "type": "number",
+            "nullable": true,
+            "description": "0 to 1 while building"
+          },
+          "fileName": {
+            "type": "string",
+            "nullable": true,
+            "description": "the file's name, e.g. outpost-0.6.0-containers-arm64.zip"
+          },
+          "size": {
+            "type": "number",
+            "nullable": true,
+            "description": "bytes (ready), or the size estimated before building"
+          },
+          "createdAt": {
+            "type": "number",
+            "nullable": true,
+            "description": "ms, when it was finished"
+          },
+          "version": {
+            "type": "string",
+            "nullable": true,
+            "description": "the Outpost version inside"
+          },
+          "runtime": {
+            "description": "how the new device will run it, like this one: containers (the core image\ninside; needs Podman there), processes (Node, the tools and the built app\ninside), source (project files only: the new device needs internet)",
+            "enum": [
+              "source",
+              "containers",
+              "processes"
+            ],
+            "type": "string"
+          },
+          "arch": {
+            "type": "string",
+            "description": "processor type the package is for: arm64 (Raspberry Pi 4/5) or x64"
+          },
+          "mapAssets": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "the map fonts and sprites are (or would be) inside: false when Maps\nhasn't downloaded them here yet (maps show no labels on the new device\nuntil it is online once); null without Maps"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "why the last build failed"
+          }
+        },
+        "required": [
+          "state",
+          "progress",
+          "fileName",
+          "size",
+          "createdAt",
+          "version",
+          "runtime",
+          "arch",
+          "mapAssets",
+          "error"
+        ]
+      },
       "PmtilesStatus": {
         "type": "object",
         "properties": {
@@ -5369,8 +5519,8 @@
           "type": {
             "description": "\"import\": a region copied from another outpost (sync)",
             "enum": [
-              "setup",
               "download",
+              "setup",
               "import"
             ],
             "type": "string"

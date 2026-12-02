@@ -21,6 +21,7 @@ const AREAS: [string, string][] = [
   ["library", "Library"],
   ["connect", "Connect"],
   ["assistant", "Assistant"],
+  ["system", "System"],
 ];
 
 const q = (t: string) => `"${t}"`;
@@ -103,6 +104,8 @@ function what(e: ActivityEntryView): string {
       return `changed the library's selection (${t})`;
     case "assistant.instructions":
       return "changed the Assistant's instructions";
+    case "system.package":
+      return `made an install package (${t})`;
     default:
       return `${e.action} ${t}`.trim();
   }

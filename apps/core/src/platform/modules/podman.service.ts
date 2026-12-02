@@ -139,6 +139,45 @@ export class PodmanService implements OnModuleInit {
     return { status, body: body.toString('utf8') };
   }
 
+  /**
+   * The image a container runs, by its name as tagged ("ghcr.io/x/outpost-core:sha-abc1234")
+   * and its size in bytes; null without Podman or such a container.
+   */
+  async containerImage(nameOrId: string): Promise<{ name: string; size: number | null } | null> {
+    if (!this.socket) return null;
+    const c = await this.call('GET', `/v4.0.0/libpod/containers/${encodeURIComponent(nameOrId)}/json`, 10_000);
+    if (c.status !== 200) return null;
+    const name = (JSON.parse(c.body.toString('utf8')) as { ImageName?: string }).ImageName;
+    if (!name) return null;
+    const i = await this.call('GET', `/v4.0.0/libpod/images/${encodeURIComponent(name)}/json`, 10_000);
+    const size = i.status === 200 ? Number((JSON.parse(i.body.toString('utf8')) as { Size?: number }).Size) || null : null;
+    return { name, size };
+  }
+
+  /**
+   * An image as a docker-archive tarball (libpod `images/{name}/get`), as
+   * `podman load` reads it: streamed, not buffered (hundreds of MB).
+   */
+  exportImage(name: string): Promise<IncomingMessage> {
+    if (!this.socket) return Promise.reject(new Error(this.unavailableReason!));
+    const path = `/v4.0.0/libpod/images/${encodeURIComponent(name)}/get?format=docker-archive`;
+    return new Promise((resolve, reject) => {
+      const req = request({ socketPath: this.socket!, path, method: 'GET' }, (res) => {
+        if (res.statusCode === 200) return resolve(res);
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk: Buffer) => chunks.push(chunk));
+        res.on('end', () => reject(new Error(podmanMessage(res.statusCode ?? 0, Buffer.concat(chunks).toString('utf8')))));
+      });
+      const timer = setTimeout(() => req.destroy(new Error('podman did not answer in time')), 60_000);
+      req.on('response', () => clearTimeout(timer));
+      req.on('error', (err: NodeJS.ErrnoException) => {
+        clearTimeout(timer);
+        reject(socketError(err));
+      });
+      req.end();
+    });
+  }
+
   private call(method: string, path: string, timeoutMs: number, json?: unknown): Promise<{ status: number; body: Buffer }> {
     const payload = json === undefined ? undefined : Buffer.from(JSON.stringify(json));
     const headers = payload ? { 'Content-Type': 'application/json', 'Content-Length': payload.length } : undefined;

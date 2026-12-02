@@ -88,6 +88,19 @@ pull_image() {
   fi
 }
 
+# load_package_image SERVICE REF - REF from images/outpost-SERVICE.tar of an
+# install package, unless it is here already; succeeds when REF is here.
+# The tarball came from this checkout's own Outpost (its tag is the
+# checkout's), so it isn't checked against CI's signature.
+load_package_image() {
+  local tar="$ROOT_DIR/images/outpost-$1.tar"
+  [[ -f "$tar" ]] || return 1
+  if ! podman image exists "$2" 2>/dev/null; then
+    ui_run "Loading the $(service_label "$1") image from the install package" podman load -i "$tar" || return 1
+  fi
+  podman image exists "$2" 2>/dev/null
+}
+
 # get_images LOG_LABEL SERVICES... - make every service's image available:
 # already here, downloaded, or built. Returns non-zero when one is missing.
 get_images() {
@@ -97,6 +110,11 @@ get_images() {
   reason="$(images_local_reason)"
   for s in "$@"; do
     ref="$(image_ref "$s")"
+    # an install package (System screen) brings the image of its checkout:
+    # loaded instead of downloaded or built, for a device without internet
+    if [[ "${IMAGES_BUILD:-}" != true ]] && load_package_image "$s" "$ref"; then
+      continue
+    fi
     if [[ -n "$reason" ]]; then
       build+=("$s")
     elif podman image exists "$ref" 2>/dev/null; then

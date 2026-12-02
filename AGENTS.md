@@ -581,6 +581,20 @@ then sources `lib/common.sh` (and what else it needs).
   branch on `is_process_mode`; switching to it stops (never removes) this
   checkout's core container, switching back stops the process. Every
   script that sources `lib/autostart.sh` sources `lib/runtime.sh` too.
+- **Install package** (System screen, `domains/system/application/package.service.ts`,
+  `/api/system/package`, admins): a ZIP (`platform/storage/zip-writer.ts`,
+  ZIP64, modes and symlinks kept) in `CORE_DATA_DIR/package/` of the files
+  git tracks (read from `.git/index`, `infrastructure/git-index.ts`: no git
+  binary), `.git` (credentials removed from its config), and per runtime the
+  core image (libpod `images/{name}/get`) or `.runtime`, `node_modules` and
+  every `dist`, plus the map fonts (`offline/maps-assets/`) and
+  `.outpost-package` (KEY=VALUE: version, runtime, `OUTPOST_TAG`,
+  `BUILD_STAMP`). Never `.env`, data folders or logs (tested). On the new
+  device the scripts read it: `load_package_image` (`lib/images.sh`, before
+  any pull or build), `package_value` for the tag and the build stamp when
+  git is missing (`lib/common.sh`, `lib/runtime.sh`), the runtime default
+  (`install_choose_runtime`), `maps_configure` copies the fonts. What it
+  adds to a checkout is gitignored and dockerignored.
 - **`stop.sh`**: stops the running `outpost-*` containers, core first (so
   it can't start a module meanwhile), with plain `podman stop`: nothing is
   removed and `modules.json` is untouched, so `./start.sh` restores the

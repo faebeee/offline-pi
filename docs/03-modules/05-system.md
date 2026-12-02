@@ -72,6 +72,7 @@ into it.
 | Connections | Open ports and active network connections |
 | System | Hostname, model, OS, kernel, architecture, uptime, processes and the time of the last reading |
 | Version | The installed version, the newest release, when the update check last reached GitHub and its last error. CHECK NOW asks at once; WHAT'S NEW shows the release notes. See [Updating](../04-operations/02-updating.md#the-update-banner) |
+| Install on another device | A zip of this Outpost without its data, to install it on a new device without internet. See below |
 | Power events | When under-voltage, throttling, frequency capping or the soft temperature limit started and ended: the latest 5, newest first. ALL opens a window with every recorded event (up to 200) |
 
 Values the Pi cannot measure show `--` or `n/a`. Voltage and throttle
@@ -89,6 +90,28 @@ Optional modules have START and STOP buttons. STOP asks for a second press
 (CONFIRM STOP within 4 seconds). Core's own row says `This app`. This works
 like the switches on [Home](01-home.md), and only admins can use the
 buttons.
+
+### Install on another device
+
+MAKE THE PACKAGE writes a zip of this Outpost: the project files without
+any data (no accounts, notes, maps, books, files, settings or
+certificates), together with what installing would otherwise download.
+DOWNLOAD saves it; copy it to the new device (USB stick, network) and
+install from it, see
+[Install](../02-installation/01-install.md#from-an-install-package).
+
+| Row | Meaning |
+|---|---|
+| Contents | What is inside besides the project files. In containers: the core image (the new device needs Podman). Without containers: Node.js, the tools and the built app (the new device needs nothing else). In a development checkout: nothing more (the new device needs internet). |
+| For | The processor type: the new device must have the same (a Raspberry Pi 4 or 5 with 64-bit OS, or a 64-bit PC). |
+| Map fonts | Whether the map fonts and sprites are inside. Maps downloads them at its first start with internet; until then, maps on the new device show no labels until it is online once. |
+| Size | About 0.5 GB with the core image, more without containers; a few tens of MB for project files only. |
+
+The zip is made on this device's disk, next to the data
+(`CORE_DATA_DIR/package/`), and takes a few minutes; there must be room for
+it. MAKE IT AGAIN replaces it, DELETE frees the space. Map regions and books
+are not inside: bring them over with [Sync](15-sync.md). Admins only; it is
+listed in the activity log.
 
 ### Connections
 

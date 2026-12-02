@@ -17,11 +17,15 @@ valid_port() {
 # API socket, written to .env (detected on every run).
 # install_choose_runtime - containers (Podman, the default) or processes
 # (lib/runtime.sh) into RUNTIME_CHOICE: --processes/--containers, else the
-# current choice, else containers; on a first run without Podman it asks.
+# current choice, else an install package's, else containers; on a first
+# run without Podman it asks.
 install_choose_runtime() {
   if [[ -z "$RUNTIME_CHOICE" ]]; then
     if [[ -f "$ENV_FILE" ]]; then
       RUNTIME_CHOICE="$(runtime_mode)"
+    elif [[ "$(package_value RUNTIME)" == processes ]]; then
+      # an install package made for running without containers
+      RUNTIME_CHOICE=processes
     elif has_cmd podman || [[ "$UI_ASSUME_YES" == true ]]; then
       RUNTIME_CHOICE=containers
     else

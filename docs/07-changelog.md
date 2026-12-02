@@ -13,6 +13,11 @@ under **Unreleased**.
 
 ### Added
 
+- **Install on another device**: the System screen makes an install
+  package, a zip of this Outpost without any data but with what
+  installing would download (the core image, or Node.js and the built app
+  without containers; the map fonts). Unpack it on a new device and run
+  `./install.sh`: no internet needed. Admins only. See Install.
 - **Running without containers**: `./install.sh --processes` runs Outpost
   without Podman. Core runs as a plain program with its own Node.js; the
   installer downloads it and the modules' tools (checked against

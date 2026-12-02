@@ -138,6 +138,46 @@ The price is the container's isolation: core runs with your user's rights,
 and so does the Library's `kiwix-serve`. Prefer containers where you can.
 It needs 64-bit Linux (or macOS for development), `curl` and `tar`.
 
+## From an install package
+
+An Outpost that runs can make an **install package** for another device:
+System screen, card **Install on another device** (admins). It is a zip of
+the project without any data, plus what installing would download, so the
+new device needs no internet. The new device needs the same processor type.
+
+1. Copy the zip to the new device (USB stick, network share) and unpack it
+   as your normal user:
+
+   ```sh
+   unzip outpost-*.zip -d ~/outpost
+   cd ~/outpost
+   ./install.sh
+   ```
+
+2. The installer asks which modules and where the data goes, like any
+   first install, and then creates its own accounts (setup code),
+   certificate and identity. Nothing of the first device comes along
+   except the program.
+
+What the installer takes from the package:
+
+- **Made in containers:** the core image (`images/outpost-core.tar`, loaded
+  with `podman load` instead of downloaded). Podman itself must be
+  installed on the new device (`sudo apt-get install podman
+  podman-compose`, which needs internet once), or install without
+  containers: `./install.sh --processes` (that needs internet to build).
+- **Made without containers:** Node.js, the tools and the built app: the
+  installer uses them as they are and runs without containers, nothing is
+  downloaded. Network also needs the packages `iw` and `ieee-data`.
+- **The map fonts and sprites** (`offline/maps-assets/`), copied into the
+  maps folder, so maps show their labels without internet.
+- **The git history**, so `./update.sh` works there later (it needs
+  internet then); git itself is not needed for the install.
+
+`INSTALL-OFFLINE.txt` in the package says the same. Map regions and books
+are not inside: download them on the new device, or share them with
+[Sync](../03-modules/15-sync.md).
+
 ## install.log
 
 The full output of every step (downloads, builds) goes to `install.log` in

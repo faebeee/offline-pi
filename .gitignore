@@ -24,3 +24,9 @@ dist-test/
 
 # process mode: its Node, native tools and state (lib/runtime.sh)
 /.runtime/
+
+# an unpacked install package (System screen): what it adds to the checkout
+/.outpost-package
+/INSTALL-OFFLINE.txt
+/images/
+/offline/

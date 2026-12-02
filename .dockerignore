@@ -14,6 +14,9 @@
 **/.venv
 # process mode's Node, tools and state (lib/runtime.sh)
 .runtime
+# an unpacked install package's image and assets
+images
+offline
 
 # local configuration and data (any *_DIR left at its default)
 .env

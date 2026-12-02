@@ -17,7 +17,7 @@ export interface ActivityEntryView {
      * @nullable
      */
   actor: ActivityActorView | null;
-  /** "<area>.<what>": auth.login, auth.login-failed, auth.logout, auth.password, users.create, users.role, users.password, users.delete, users.end-login, users.end-logins, files.upload, files.replace, files.folder, files.move, files.delete, board.delete, board.pin, board.unpin, notes.delete, missions.delete, supplies.delete, maps.delete-region, maps.delete-place, network.block, network.unblock, network.forget, network.name, modules.start, modules.stop, sync.rename, sync.pair, sync.unpair, sync.import, connect.wifi, connect.wifi-hotspot, library.selection, assistant.instructions */
+  /** "<area>.<what>": auth.login, auth.login-failed, auth.logout, auth.password, users.create, users.role, users.password, users.delete, users.end-login, users.end-logins, files.upload, files.replace, files.folder, files.move, files.delete, board.delete, board.pin, board.unpin, notes.delete, missions.delete, supplies.delete, maps.delete-region, maps.delete-place, network.block, network.unblock, network.forget, network.name, modules.start, modules.stop, sync.rename, sync.pair, sync.unpair, sync.import, connect.wifi, connect.wifi-hotspot, library.selection, assistant.instructions, system.package */
   action: string;
   /** what it was done to: a file's path, a note's title, an account's name, a MAC address */
   target: string;

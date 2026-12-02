@@ -26,6 +26,7 @@ import type {
 
 import type {
   History,
+  InstallPackageStatus,
   Liveness,
   Snapshot,
   UpdateStatus,
@@ -625,4 +626,246 @@ export const useSystemCheckUpdate = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getSystemCheckUpdateMutationOptions(options), queryClient);
+    }
+    export const getPackageStatusUrl = () => {
+
+
+
+
+  return `/api/system/package`
+}
+
+/**
+ * @summary The install package: none, being made (with progress), ready or failed.
+ */
+export const packageStatus = async ( options?: Parameters<typeof apiFetch>[1]): Promise<InstallPackageStatus> => {
+
+  return apiFetch<InstallPackageStatus>(getPackageStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPackageStatusQueryKey = () => {
+    return [
+    `/api/system/package`
+    ] as const;
+    }
+
+
+export const getPackageStatusQueryOptions = <TData = Awaited<ReturnType<typeof packageStatus>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof packageStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPackageStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof packageStatus>>> = ({ signal }) => packageStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof packageStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PackageStatusQueryResult = NonNullable<Awaited<ReturnType<typeof packageStatus>>>
+export type PackageStatusQueryError = ErrorType<unknown>
+
+
+/** @summary The install package: none, being made (with progress), ready or failed. */
+export function usePackageStatus<TData = Awaited<ReturnType<typeof packageStatus>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof packageStatus>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof packageStatus>>,
+          TError,
+          Awaited<ReturnType<typeof packageStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The install package: none, being made (with progress), ready or failed. */
+export function usePackageStatus<TData = Awaited<ReturnType<typeof packageStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof packageStatus>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof packageStatus>>,
+          TError,
+          Awaited<ReturnType<typeof packageStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The install package: none, being made (with progress), ready or failed. */
+export function usePackageStatus<TData = Awaited<ReturnType<typeof packageStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof packageStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The install package: none, being made (with progress), ready or failed. */
+export function usePackageStatus<TData = Awaited<ReturnType<typeof packageStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof packageStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPackageStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getPackageStartUrl = () => {
+
+
+
+
+  return `/api/system/package`
+}
+
+/**
+ * @summary Makes a new install package (replaces the old one); progress through GET.
+ */
+export const packageStart = async ( options?: Parameters<typeof apiFetch>[1]): Promise<InstallPackageStatus> => {
+
+  return apiFetch<InstallPackageStatus>(getPackageStartUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPackageStartMutationKey = () => ['packageStart'] as const;
+
+export const getPackageStartMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof packageStart>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof packageStart>>, TError,void, TContext> => {
+
+const mutationKey = getPackageStartMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof packageStart>>, void> = () => {
+
+
+          return  packageStart(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PackageStartMutationResult = NonNullable<Awaited<ReturnType<typeof packageStart>>>
+
+    export type PackageStartMutationError = ErrorType<unknown>
+
+
+    /** @summary Makes a new install package (replaces the old one); progress through GET. */
+export const usePackageStart = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof packageStart>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof packageStart>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getPackageStartMutationOptions(options), queryClient);
+    }
+    export const getPackageRemoveUrl = () => {
+
+
+
+
+  return `/api/system/package`
+}
+
+/**
+ * @summary Cancels a package being made, or deletes the finished one (frees the disk).
+ */
+export const packageRemove = async ( options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getPackageRemoveUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getPackageRemoveMutationKey = () => ['packageRemove'] as const;
+
+export const getPackageRemoveMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof packageRemove>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof packageRemove>>, TError,void, TContext> => {
+
+const mutationKey = getPackageRemoveMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof packageRemove>>, void> = () => {
+
+
+          return  packageRemove(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PackageRemoveMutationResult = NonNullable<Awaited<ReturnType<typeof packageRemove>>>
+
+    export type PackageRemoveMutationError = ErrorType<unknown>
+
+
+    /** @summary Cancels a package being made, or deletes the finished one (frees the disk). */
+export const usePackageRemove = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof packageRemove>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof packageRemove>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getPackageRemoveMutationOptions(options), queryClient);
     }

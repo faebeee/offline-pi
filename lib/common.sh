@@ -30,12 +30,22 @@ ENV_EXAMPLE="$ROOT_DIR/.env.example"
 # images_init - export OUTPOST_REGISTRY and OUTPOST_TAG for compose: the
 # images of this commit (sha-<commit>), "-local" with local changes, "local"
 # outside a git clone. See lib/images.sh.
+# package_value KEY - a value of .outpost-package (an unpacked install
+# package, see the System screen), read, never sourced; empty without one.
+package_value() {
+  [[ -f "$ROOT_DIR/.outpost-package" ]] || return 0
+  sed -n "s/^${1}=//p" "$ROOT_DIR/.outpost-package" | head -n 1
+}
+
 images_init() {
   local sha
   OUTPOST_REGISTRY="${OUTPOST_REGISTRY:-$(get_env OUTPOST_REGISTRY)}"
   OUTPOST_REGISTRY="${OUTPOST_REGISTRY:-ghcr.io/faebeee}"
   sha="$(git -C "$ROOT_DIR" rev-parse --short=7 HEAD 2>/dev/null || true)"
-  if [[ -z "$sha" ]]; then
+  if [[ -z "$sha" ]] && [[ -n "$(package_value OUTPOST_TAG)" ]]; then
+    # unpacked from an install package on a device without git: its tag
+    OUTPOST_TAG="$(package_value OUTPOST_TAG)"
+  elif [[ -z "$sha" ]]; then
     OUTPOST_TAG=local
   elif [[ -n "$(git -C "$ROOT_DIR" status --porcelain --untracked-files=no 2>/dev/null)" ]]; then
     # local changes: built here, never mistaken for CI's image of the commit
