@@ -1,4 +1,4 @@
-# Implementation plans: portal, radio, sync, update check
+# Implementation plans: portal, radio, sync, update check, portable
 
 > **Note (2026-11):** these plans predate the single-app layout. Outpost
 > is now one app (a Turborepo monorepo): modules live in `apps/<name>/` with
@@ -8,9 +8,10 @@
 > internal loopback port, and "a tile in the portal" as the home page tile
 > core draws from the manifest.
 >
-> The sync plan ([sync.md](sync.md)) and the update check
-> ([update-check.md](update-check.md)) are newer and written for the
-> single-app layout.
+> The sync plan ([sync.md](sync.md)), the update check
+> ([update-check.md](update-check.md)) and the portable plan
+> ([portable.md](portable.md)) are newer and written for the single-app
+> layout.
 
 Plans for two new apps, split into sessions that can each be done (and
 tested on the Pi) on their own. Every app follows [`AGENTS.md`](../../../AGENTS.md);
@@ -22,6 +23,7 @@ these plans only spell out what is specific to each app.
 | [radio.md](radio.md) | `apps/radio` | `8085` | RTL-SDR dongle + antenna |
 | [sync.md](sync.md) | core domain `sync` (`apps/sync/module.json`) | none (core, `PORT`) | none |
 | [update-check.md](update-check.md) | core domain `system`, `update.sh`, CI | none (core, `PORT`) | none |
+| [portable.md](portable.md) | core (maps domain, module runner), `scripts/`, CI | none (core, `PORT`) | Linux, macOS and Windows machines to test on |
 
 ## Recommended order
 
@@ -35,6 +37,10 @@ portal existing.
 **Sync** (S0a to S4) and the **update check** (U1 to U5) are independent
 of both and of each other; their own order is in [sync.md](sync.md) and
 [update-check.md](update-check.md).
+
+**Portable** (M1 to M5, P1 to P5, B1 to B5) runs in that order: Maps into
+core, then the process mode, then the bundle (see
+[portable.md](portable.md)).
 
 ## How to use these plans in a session
 
