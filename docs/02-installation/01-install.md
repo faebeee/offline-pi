@@ -8,7 +8,8 @@
 - Optional: an SSD for maps, books and shared files.
 
 Everything else (git, Podman, a compose backend) the installer offers to
-install for you.
+install for you. Outpost can also run without Podman, see
+[Without containers](#without-containers).
 
 Run everything as your normal user, not as root. Outpost uses rootless
 Podman and asks for `sudo` only when it needs it (installing packages,
@@ -92,6 +93,8 @@ the Pi instead. That takes 10 to 30 minutes the first time.
 | `--no-cache` | Builds them from scratch (implies `--build`). |
 | `--plain` | Line-by-line prompts instead of menus. Used automatically without a terminal. |
 | `--verbose` | Shows the download and build output instead of a progress line. |
+| `--processes` | Runs Outpost without containers (see below). Kept in `.env` (`OUTPOST_RUNTIME`). |
+| `--containers` | Back to containers (the default). |
 | `--help` | Prints the usage. |
 
 With the one-line install, pass options after `bash -s --`:
@@ -99,6 +102,41 @@ With the one-line install, pass options after `bash -s --`:
 ```sh
 curl -fsSL https://raw.githubusercontent.com/faebeee/offline-pi/main/get.sh | bash -s -- --advanced
 ```
+
+## Without containers
+
+Outpost normally runs in Podman. On a machine where Podman can't be
+installed, it can run **without containers**: core then runs as a plain
+program. On a first install without Podman the installer asks; otherwise:
+
+```sh
+./install.sh --processes
+```
+
+What changes:
+
+- The installer downloads its own Node.js and the tools the modules need
+  (`pmtiles`, `kiwix-serve`) into `.runtime/` in the project folder, each
+  checked against the checksum in `tools.lock`, and builds Outpost on this
+  machine (a few minutes on a Pi, again after each update). Nothing is
+  installed system-wide, except `iw` and `ieee-data` for Network (it asks
+  first).
+- A systemd user unit (`outpost.service`) runs core and restarts it after
+  a crash; `./manage.sh autostart on|off` decides whether it starts at boot.
+  Where systemd allows it, the unit keeps core away from the rest of the
+  system: everything read only except the data folders. Without a systemd
+  user manager (macOS, some containers) `./start.sh` runs core in the
+  background instead (`.runtime/core.pid`, log in `.runtime/core.log`), and
+  nothing restarts it after a crash or a reboot.
+- `./start.sh`, `./stop.sh`, `./update.sh` and `./manage.sh` work as before;
+  `./manage.sh logs` follows core's log.
+- The data folders stay the same. Switching (`--processes` or
+  `--containers`) keeps everything; `./start.sh` stops what ran before (the
+  core container is stopped, not removed).
+
+The price is the container's isolation: core runs with your user's rights,
+and so does the Library's `kiwix-serve`. Prefer containers where you can.
+It needs 64-bit Linux (or macOS for development), `curl` and `tar`.
 
 ## install.log
 

@@ -1,0 +1,30 @@
+# tools.lock - the native tools Outpost runs, pinned by version and SHA-256.
+# Read (never sourced) by core's image build (apps/core/Dockerfile, stage
+# "tools") and by lib/runtime.sh, which downloads them into .runtime/ when
+# Outpost runs without containers (OUTPOST_RUNTIME=processes). One KEY=VALUE
+# per line; bump a version together with all of its checksums.
+
+# Node.js, the runtime of core (process mode only; the image has its own).
+# https://nodejs.org/dist/v<version>/SHASUMS256.txt
+NODE_VERSION=22.23.5
+NODE_SHA256_LINUX_ARM64=8bd3dc69eee8f3f226315a80d7d1d4faccf217a4c8fae500168ac2e38f3bdba3
+NODE_SHA256_LINUX_X64=c54118104acc524633b5abe106bbf44a53126ec8b4e5fa105cb92b5d7de8a1a1
+NODE_SHA256_DARWIN_ARM64=e7131995759b61a0170b646010d2ad35a5d37b4cb0d471f3e8317eac6f742f3d
+NODE_SHA256_DARWIN_X64=c53383238206b9ae4db23c5d8a63645e2e753bec8ab51a49cc81939aa64e9422
+
+# go-pmtiles: Maps' region downloads. The release assets' digests
+# (gh release view v<version> -R protomaps/go-pmtiles).
+PMTILES_VERSION=1.31.2
+PMTILES_SHA256_LINUX_ARM64=f8bd47e7ea866863489cad588fbaf2f31f42e5821f7a03f009b3769f05801cb1
+PMTILES_SHA256_LINUX_X64=3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f
+PMTILES_SHA256_DARWIN_ARM64=40528f7f616fcbf91207cd48c8fc023d213f6d86c0cbf1f748732803d1880f3d
+PMTILES_SHA256_DARWIN_X64=1f0dc02eee6c58312dd6c509faee1b5c32f0596568af1bf51f1b034e7a88a65b
+
+# kiwix-tools (kiwix-serve, kiwix-manage): the Library. Static builds;
+# download.kiwix.org publishes no checksums: computed from the release
+# archives when pinned.
+KIWIX_TOOLS_VERSION=3.8.2
+KIWIX_SHA256_LINUX_ARM64=a9898fc5363437327350db669bbc03dcc7ecfd498dae727d7184bebe77019514
+KIWIX_SHA256_LINUX_X64=b0ae98dd344aa0469a15ab42feff6d5aafb79541a82fb4e2647c74b073123815
+KIWIX_SHA256_DARWIN_ARM64=5c64d43176627e558a117146b02ea36b7da2b0cd3a332cbff075cde05d9585f9
+KIWIX_SHA256_DARWIN_X64=ae341280e97ad5902e7a4282a24340eac7d7061c267661c0ef2a88a34547f247

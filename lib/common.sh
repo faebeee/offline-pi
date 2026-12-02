@@ -179,9 +179,11 @@ get_env() {
 # way), so "$(...)" or a space in it can't run anything or break the
 # script. Surrounding "..." or '...' are removed. Keys that would change
 # the shell or the scripts themselves (PATH, IFS, *_DIR of the checkout...)
-# are skipped.
+# are skipped. `load_env export` also exports them (lib/run-core.sh: core
+# reads its settings from the environment, as compose's env_file gives
+# them in the container).
 load_env() {
-  local line key value
+  local line key value mode="${1:-}"
   [[ -f "$ENV_FILE" ]] || return 0
   while IFS= read -r line || [[ -n "$line" ]]; do
     line="${line%$'\r'}"
@@ -196,5 +198,6 @@ load_env() {
       PATH|IFS|HOME|SHELL|USER|PWD|OLDPWD|UID|EUID|PPID|ENV|BASH_*|SHELLOPTS|PS4|CDPATH|ENV_FILE|ENV_EXAMPLE|ROOT_DIR|SCRIPT_DIR) continue ;;
     esac
     printf -v "$key" '%s' "$value"
+    if [[ "$mode" == export ]]; then export "${key?}"; fi
   done < "$ENV_FILE"
 }

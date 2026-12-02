@@ -70,6 +70,7 @@ Without `--advanced`, `PORT` and `BIND_ADDRESS` keep their current values
 | `NOTES_MAX_MB` | `32` | The most all [notes](../03-modules/16-notes.md) may take together, in MB (minimum 1). Past it, new and longer notes are refused until old ones are deleted or shortened. |
 | `MISSIONS_MAX_MB` | `32` | The same for all [missions](../03-modules/17-missions.md) together. |
 | `PLACES_MAX_MB` | `16` | The most all places saved on the map may take together, in MB (`CORE_DATA_DIR/places.json`). Past it, new places are refused until old ones are deleted. |
+| `OUTPOST_RUNTIME` | `containers` | `containers`: Outpost runs in Podman. `processes`: without containers, core runs as a plain program with its own Node.js (see [Install](../02-installation/01-install.md#without-containers)). Set by `./install.sh --processes` or `--containers`. |
 | `PODMAN_GRAPH_ROOT` | empty | Podman's storage root on the host; its `db.sql` lists the containers. Empty: core searches the default locations. Detected. |
 | `PODMAN_SOCKET` | empty | Host path of the Podman API socket, used to start and stop modules. Detected. |
 | `VCIO_DEVICE` | `/dev/null` | Firmware mailbox for `vcgencmd` (voltages, throttling). `/dev/null` when the host is not a Raspberry Pi. Detected. |

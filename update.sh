@@ -2,8 +2,10 @@
 # update.sh - install the newest release of outpost: move the checkout to
 # its tag (v<version>, releases only, never the head of main), then run
 # the new version's ./install.sh --yes, which keeps every answer, downloads
-# the new images and recreates every container. Data and settings (.env)
-# are kept; settings a new version adds are listed with their defaults.
+# the new images and recreates every container (without containers,
+# OUTPOST_RUNTIME=processes: builds the new version and restarts core).
+# Data and settings (.env) are kept; settings a new version adds are listed
+# with their defaults.
 #
 #   ./update.sh [--check] [--yes] [--clean] [--rebuild]
 #     --check     only show whether a new release is available
@@ -104,7 +106,11 @@ if [[ "$check" == true ]]; then
 fi
 
 if [[ "$yes" != true ]]; then
-  echo "The update downloads the new images and recreates every container:"
+  if [[ "$(get_env OUTPOST_RUNTIME)" == processes ]]; then
+    echo "The update builds the new version on this machine and restarts core:"
+  else
+    echo "The update downloads the new images and recreates every container:"
+  fi
   echo "Outpost is unavailable for a few minutes. Data and settings are kept."
   if ! ui_confirm "Install the update now?" y; then
     log_info "Nothing changed."

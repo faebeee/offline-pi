@@ -20,6 +20,7 @@ compose.macos.yml        # added on macOS (lib/common.sh): what the remote API l
 .env                     # gitignored; written by install.sh only
 get.sh                   # one-line install: installs git, clones, runs install.sh
 install.sh               # choose modules + data folder, get images, autostart, start.sh
+tools.lock               # native tools (Node, pmtiles, kiwix) pinned per platform: image build + process mode
 start.sh                 # get the image, (re)create core; core starts the modules
 stop.sh                  # stop core, then every module (nothing removed)
 update.sh                # move to the newest release tag, then its install.sh --yes
@@ -32,6 +33,8 @@ lib/install.sh           # install.sh's steps (host check, basics, modules)
 lib/storage.sh           # the data folder(s): storage_configure, prompt_dir, resync_dir
 lib/images.sh            # get_images: download the commit's images or build them
 lib/autostart.sh         # outpost.service: start at boot (systemd user unit)
+lib/runtime.sh           # process mode: Node, tools, build in .runtime/; start/stop core without Podman
+lib/run-core.sh          # process mode: runs core with .env's settings (outpost.service's ExecStart)
 lib/modules.sh           # module registry for the scripts, hooks, core_api
 lib/migrate.sh           # adopts the old per-app layout, offline-pi -> outpost
 lib/update.sh            # update.sh: git checks, versions, incoming changes, new settings
@@ -560,6 +563,24 @@ then sources `lib/common.sh` (and what else it needs).
   `install.log` when run by install.sh).
   `--boot` (outpost.service) only `podman start`s the existing core
   container; without one it does a full start.
+- **Process mode** (`OUTPOST_RUNTIME=processes`, `./install.sh
+  --processes`; `lib/runtime.sh`, `lib/run-core.sh`): no Podman. Node and
+  the modules' tools come from `tools.lock` (version and SHA-256 per
+  platform, the same file core's image build reads; never sourced) into
+  `.runtime/` (gitignored), the checkout is built there (`npm ci`, turbo;
+  skipped while `.runtime/build.stamp` matches the commit and local
+  changes), and `lib/run-core.sh` runs `apps/core/dist/main.js` with
+  `.env` exported (`load_env export`), every `*_DIR` absolute, and the
+  variables compose would set (`DATA_DIR`, `FILES_DIR`, `OUTPOST_DIR`,
+  `HOST_ROOT=/`). The systemd user unit `outpost.service` runs it
+  (`Restart=on-failure`, `KillMode=mixed`; `ProtectSystem=strict`,
+  `ProtectHome=read-only`, `PrivateTmp` and `ReadWritePaths=` of the data
+  folders when `systemd-run` shows the user manager can sandbox);
+  without a systemd user manager `start.sh` runs it with `nohup` and a pid
+  file. `start.sh`, `stop.sh`, `manage.sh` (status, logs) and `install.sh`
+  branch on `is_process_mode`; switching to it stops (never removes) this
+  checkout's core container, switching back stops the process. Every
+  script that sources `lib/autostart.sh` sources `lib/runtime.sh` too.
 - **`stop.sh`**: stops the running `outpost-*` containers, core first (so
   it can't start a module meanwhile), with plain `podman stop`: nothing is
   removed and `modules.json` is untouched, so `./start.sh` restores the

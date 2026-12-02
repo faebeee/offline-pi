@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
 
 /**
  * The data folders of the modules core serves itself (Maps, Library,
@@ -11,7 +11,13 @@ import { join } from 'node:path';
  * right folder, and without one a folder under ./data.
  */
 function dir(containerVar: string, hostVar: string, fallback: string): string {
-  return process.env[containerVar] || process.env[hostVar] || join(process.cwd(), 'data', fallback);
+  const inContainer = process.env[containerVar];
+  if (inContainer) return inContainer;
+  const host = process.env[hostVar];
+  // a relative *_DIR in .env means the project folder (OUTPOST_DIR), not
+  // the folder core happens to run in
+  if (host) return isAbsolute(host) || !process.env.OUTPOST_DIR ? host : resolve(process.env.OUTPOST_DIR, host);
+  return join(process.cwd(), 'data', fallback);
 }
 
 export const MODULE_DIRS = {

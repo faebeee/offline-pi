@@ -12,6 +12,8 @@
 **/__pycache__
 **/.pytest_cache
 **/.venv
+# process mode's Node, tools and state (lib/runtime.sh)
+.runtime
 
 # local configuration and data (any *_DIR left at its default)
 .env

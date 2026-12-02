@@ -35,7 +35,26 @@ AUTOSTART_UNIT_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/outpost.serv
 if [[ -f "$AUTOSTART_UNIT_FILE" ]]; then
   EXTRA_STEPS+=("removes the start at boot ($AUTOSTART_UNIT_FILE)")
 fi
+# process mode (OUTPOST_RUNTIME=processes): core runs without a container,
+# its Node and tools are in .runtime/ (not data: downloaded again by install.sh)
+if [[ -d "$SCRIPT_DIR/.runtime" ]]; then
+  EXTRA_STEPS+=("stops core if it runs without containers and removes .runtime/ (its Node and tools)")
+fi
 app_uninstall_hook() {
+  local pid
+  if grep -q 'process mode (OUTPOST_RUNTIME=processes)' "$AUTOSTART_UNIT_FILE" 2>/dev/null; then
+    systemctl --user stop outpost.service >/dev/null 2>&1 || true
+  fi
+  pid="$(cat "$SCRIPT_DIR/.runtime/core.pid" 2>/dev/null || true)"
+  if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+    kill -TERM "$pid" 2>/dev/null || true
+    sleep 3
+    kill -KILL "$pid" 2>/dev/null || true
+  fi
+  if [[ -d "$SCRIPT_DIR/.runtime" ]]; then
+    rm -rf "${SCRIPT_DIR:?}/.runtime"
+    log_ok "Removed .runtime/ (Node and tools of process mode)"
+  fi
   if [[ -f "$AUTOSTART_UNIT_FILE" ]]; then
     systemctl --user disable outpost.service >/dev/null 2>&1 || true
     rm -f "$AUTOSTART_UNIT_FILE"

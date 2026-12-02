@@ -87,6 +87,7 @@ goes to `install.log`; on an error the installer shows its end.
 ./install.sh --build     # build the images here instead of downloading them
 ./install.sh --plain     # line-by-line prompts instead of menus (also used without a terminal)
 ./install.sh --verbose   # show the download/build output instead of a progress line
+./install.sh --processes # run without containers: no Podman, core with its own Node.js
 ```
 
 Re-run `./install.sh` (or the one-line command) any time to add or remove

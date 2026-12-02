@@ -13,6 +13,8 @@ source "$ROOT_DIR/lib/common.sh"
 source "$ROOT_DIR/lib/modules.sh"
 # shellcheck source=lib/autostart.sh
 source "$ROOT_DIR/lib/autostart.sh"
+# shellcheck source=lib/runtime.sh
+source "$ROOT_DIR/lib/runtime.sh"
 load_module_hooks
 
 usage() {
@@ -115,7 +117,10 @@ cmd_status() {
   local m state
   printf '%-12s %-10s %s\n' MODULE INSTALLED STATE
   for m in core $(all_modules); do
-    if [[ "$m" != core ]] && is_installed "$m" && ! has_container "$m"; then
+    if [[ "$m" == core ]] && is_process_mode; then
+      if runtime_running; then state="running (without containers)"; else state="stopped (./start.sh)"; fi
+      printf '%-12s %-10s %s\n' "$m" yes "$state"
+    elif [[ "$m" != core ]] && is_installed "$m" && ! has_container "$m"; then
       printf '%-12s %-10s %s\n' "$m" yes "part of core"
     elif [[ "$m" == core ]] || is_installed "$m"; then
       state="$(podman ps -a --filter "name=^outpost-$m\$" --format '{{.Status}}' 2>/dev/null | head -n 1)"
@@ -147,6 +152,11 @@ case "${1:-}" in
   logs)
     require_env
     target="${2:-core}"
+    if is_process_mode; then
+      [[ "$target" == core ]] || require_module "$target"
+      runtime_logs
+      exit 0
+    fi
     if [[ "$target" != core ]]; then
       require_module "$target"
       # Maps, Library and Network log through core

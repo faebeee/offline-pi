@@ -43,35 +43,28 @@ RUN git init -q /src \
  && gcc -O2 -o /usr/local/bin/vcgencmd /src/vcgencmd/vcgencmd.c
 
 # ---------------------------------------------------------------- tools ---
-# The native tools of the modules core serves itself, checksum-pinned:
-# pmtiles (Maps: region downloads), kiwix-serve and kiwix-manage (Library;
-# static builds from kiwix-tools, the same version the library image had).
+# The native tools of the modules core serves itself: pmtiles (Maps: region
+# downloads), kiwix-serve and kiwix-manage (Library; static builds). Their
+# versions and checksums are in tools.lock (read here, never sourced), the
+# same list process mode downloads them from (lib/runtime.sh).
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS tools
 ARG TARGETARCH
-ARG PMTILES_VERSION=1.31.2
-# the release archives' SHA-256 (bump with PMTILES_VERSION: gh release view)
-ARG PMTILES_SHA256_ARM64=f8bd47e7ea866863489cad588fbaf2f31f42e5821f7a03f009b3769f05801cb1
-ARG PMTILES_SHA256_X86_64=3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f
-ARG KIWIX_TOOLS_VERSION=3.8.2
-# download.kiwix.org publishes no checksums: computed from the release
-# archives when pinned (bump with KIWIX_TOOLS_VERSION)
-ARG KIWIX_SHA256_ARM64=a9898fc5363437327350db669bbc03dcc7ecfd498dae727d7184bebe77019514
-ARG KIWIX_SHA256_X86_64=b0ae98dd344aa0469a15ab42feff6d5aafb79541a82fb4e2647c74b073123815
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl \
  && rm -rf /var/lib/apt/lists/*
-RUN if [ "$TARGETARCH" = "arm64" ]; then arch=arm64 sum="$PMTILES_SHA256_ARM64"; else arch=x86_64 sum="$PMTILES_SHA256_X86_64"; fi \
- && curl -fsSL -o /tmp/pmtiles.tar.gz "https://github.com/protomaps/go-pmtiles/releases/download/v${PMTILES_VERSION}/go-pmtiles_${PMTILES_VERSION}_Linux_${arch}.tar.gz" \
- && echo "$sum  /tmp/pmtiles.tar.gz" | sha256sum -c - \
+COPY tools.lock /tmp/tools.lock
+RUN lock() { sed -n "s/^$1=//p" /tmp/tools.lock; } \
+ && if [ "$TARGETARCH" = "arm64" ]; then a=ARM64 pm=arm64 kw=aarch64; else a=X64 pm=x86_64 kw=x86_64; fi \
+ && pv="$(lock PMTILES_VERSION)" kv="$(lock KIWIX_TOOLS_VERSION)" \
+ && curl -fsSL -o /tmp/pmtiles.tar.gz "https://github.com/protomaps/go-pmtiles/releases/download/v${pv}/go-pmtiles_${pv}_Linux_${pm}.tar.gz" \
+ && echo "$(lock "PMTILES_SHA256_LINUX_$a")  /tmp/pmtiles.tar.gz" | sha256sum -c - \
  && tar -xzf /tmp/pmtiles.tar.gz -C /usr/local/bin pmtiles \
- && rm /tmp/pmtiles.tar.gz \
- && /usr/local/bin/pmtiles version
-RUN if [ "$TARGETARCH" = "arm64" ]; then arch=aarch64 sum="$KIWIX_SHA256_ARM64"; else arch=x86_64 sum="$KIWIX_SHA256_X86_64"; fi \
- && curl -fsSL -o /tmp/kiwix.tar.gz "https://download.kiwix.org/release/kiwix-tools/kiwix-tools_linux-${arch}-${KIWIX_TOOLS_VERSION}.tar.gz" \
- && echo "$sum  /tmp/kiwix.tar.gz" | sha256sum -c - \
+ && curl -fsSL -o /tmp/kiwix.tar.gz "https://download.kiwix.org/release/kiwix-tools/kiwix-tools_linux-${kw}-${kv}.tar.gz" \
+ && echo "$(lock "KIWIX_SHA256_LINUX_$a")  /tmp/kiwix.tar.gz" | sha256sum -c - \
  && tar -xzf /tmp/kiwix.tar.gz -C /tmp \
- && install -m 755 "/tmp/kiwix-tools_linux-${arch}-${KIWIX_TOOLS_VERSION}/kiwix-serve" "/tmp/kiwix-tools_linux-${arch}-${KIWIX_TOOLS_VERSION}/kiwix-manage" /usr/local/bin/ \
- && rm -rf /tmp/kiwix* \
+ && install -m 755 "/tmp/kiwix-tools_linux-${kw}-${kv}/kiwix-serve" "/tmp/kiwix-tools_linux-${kw}-${kv}/kiwix-manage" /usr/local/bin/ \
+ && rm -rf /tmp/pmtiles.tar.gz /tmp/kiwix* \
+ && /usr/local/bin/pmtiles version \
  && /usr/local/bin/kiwix-serve --version | head -n 1
 
 # -------------------------------------------------------------- runtime ---

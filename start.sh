@@ -2,7 +2,9 @@
 # start.sh - (re)start Outpost from an existing installation: get the
 # images of this version (download, or build when there are none), recreate
 # the containers, then core starts the modules that are switched on in the
-# dashboard. Run ./install.sh first.
+# dashboard. Run ./install.sh first. Without containers
+# (OUTPOST_RUNTIME=processes): build if the checkout changed, then (re)start
+# core as a plain program (lib/runtime.sh).
 #
 #   ./start.sh [--build] [--no-cache] [--boot]
 #     --build     build the images here instead of downloading them
@@ -28,6 +30,10 @@ source "$ROOT_DIR/lib/modules.sh"
 source "$ROOT_DIR/lib/migrate.sh"
 # shellcheck source=lib/images.sh
 source "$ROOT_DIR/lib/images.sh"
+# shellcheck source=lib/autostart.sh
+source "$ROOT_DIR/lib/autostart.sh"
+# shellcheck source=lib/runtime.sh
+source "$ROOT_DIR/lib/runtime.sh"
 load_module_hooks
 
 BOOT=false
@@ -41,20 +47,22 @@ for arg in "$@"; do
   esac
 done
 
-if ! has_cmd podman; then
-  log_error "podman is required. Run ./install.sh first."
-  exit 1
-fi
-if is_macos; then
-  case "$(macos_machine_state)" in
-    running) ;;
-    stopped) ui_run "Starting the Podman machine" podman machine start || exit 1 ;;
-    none) log_error "No Podman machine. Run ./install.sh first."; exit 1 ;;
-  esac
-fi
 if [[ ! -f "$ENV_FILE" ]]; then
   log_error "Run ./install.sh first."
   exit 1
+fi
+if ! is_process_mode; then
+  if ! has_cmd podman; then
+    log_error "podman is required. Run ./install.sh first (or ./install.sh --processes to run without containers)."
+    exit 1
+  fi
+  if is_macos; then
+    case "$(macos_machine_state)" in
+      running) ;;
+      stopped) ui_run "Starting the Podman machine" podman machine start || exit 1 ;;
+      none) log_error "No Podman machine. Run ./install.sh first."; exit 1 ;;
+    esac
+  fi
 fi
 load_env
 read_lines MODS installed_modules
@@ -89,59 +97,74 @@ fi
 # core mounts the folders of every module it serves, installed or not
 ensure_core_dirs
 
-# --boot: the containers are there from the last start, core starts the
-# modules switched on; nothing to download or recreate
-if [[ "$BOOT" == true ]] && podman container exists outpost-core 2>/dev/null; then
-  ui_run "Starting core" podman start outpost-core
-  log_ok "Outpost started (boot)"
-  exit 0
-fi
-
-# the images of this version; a failed download or build stops here and
-# the running containers keep their old images
-if ! get_images core ${CMODS[@]+"${CMODS[@]}"}; then
-  log_error "The running containers keep their old images."
-  exit 1
-fi
-
-# Modules: create (or recreate after a build) without starting; core starts
-# the ones switched on. --force-recreate: podman-compose only replaces a
-# container when the compose config changed, not when the image did.
-# One at a time, so a module that can't be created (e.g. a device
-# is unplugged: podman resolves devices at creation) doesn't stop the rest.
-# the project used to be called offline-pi: its containers go first
-migrate_project_rename
-
 failed=()
-# create_module SERVICE - create its container; compose backends without
-# --no-start start it instead (core stops it again right away if it is
-# switched off).
-create_module() {
-  compose up --no-start --force-recreate "$1" || compose up -d --force-recreate "$1"
-}
-for m in ${CMODS[@]+"${CMODS[@]}"}; do
-  if ! ui_run "Creating $(module_label "$m")" create_module "$m"; then
-    failed+=("$m")
-    log_warn "Could not create $(module_label "$m"); it stays unavailable until ./start.sh succeeds for it."
+if is_process_mode; then
+  # without containers: core is a plain program (lib/runtime.sh)
+  if [[ "$BOOT" != true || ! -x "$(runtime_node)" ]]; then
+    runtime_prepare || { log_error "Outpost was not started. Fix the error above (full output in ${UI_LOG##*/}) and re-run ./start.sh."; exit 1; }
   fi
-done
-
-# Remove containers of modules that are no longer installed.
-for m in $(all_modules); do
-  if ! is_installed "$m" && podman container exists "outpost-$m" 2>/dev/null; then
-    podman rm -f "outpost-$m" >/dev/null && log_ok "Removed $(module_label "$m") (no longer in MODULES)"
+  runtime_stop_core_container
+  ui_run "Starting core" runtime_start || exit 1
+  if [[ "$BOOT" == true ]]; then
+    log_ok "Outpost started (boot)"
+    exit 0
   fi
-done
-remove_retired_modules
+else
+  # switched back from process mode: that core holds the port
+  runtime_stop_process_core
+  # --boot: the containers are there from the last start, core starts the
+  # modules switched on; nothing to download or recreate
+  if [[ "$BOOT" == true ]] && podman container exists outpost-core 2>/dev/null; then
+    ui_run "Starting core" podman start outpost-core
+    log_ok "Outpost started (boot)"
+    exit 0
+  fi
 
-ui_run "Starting core" compose up -d --force-recreate core
-# images of earlier versions are no longer used: free the disk
-remove_old_images
+  # the images of this version; a failed download or build stops here and
+  # the running containers keep their old images
+  if ! get_images core ${CMODS[@]+"${CMODS[@]}"}; then
+    log_error "The running containers keep their old images."
+    exit 1
+  fi
+
+  # Modules: create (or recreate after a build) without starting; core starts
+  # the ones switched on. --force-recreate: podman-compose only replaces a
+  # container when the compose config changed, not when the image did.
+  # One at a time, so a module that can't be created (e.g. a device
+  # is unplugged: podman resolves devices at creation) doesn't stop the rest.
+  # the project used to be called offline-pi: its containers go first
+  migrate_project_rename
+
+  # create_module SERVICE - create its container; compose backends without
+  # --no-start start it instead (core stops it again right away if it is
+  # switched off).
+  create_module() {
+    compose up --no-start --force-recreate "$1" || compose up -d --force-recreate "$1"
+  }
+  for m in ${CMODS[@]+"${CMODS[@]}"}; do
+    if ! ui_run "Creating $(module_label "$m")" create_module "$m"; then
+      failed+=("$m")
+      log_warn "Could not create $(module_label "$m"); it stays unavailable until ./start.sh succeeds for it."
+    fi
+  done
+
+  # Remove containers of modules that are no longer installed.
+  for m in $(all_modules); do
+    if ! is_installed "$m" && podman container exists "outpost-$m" 2>/dev/null; then
+      podman rm -f "outpost-$m" >/dev/null && log_ok "Removed $(module_label "$m") (no longer in MODULES)"
+    fi
+  done
+  remove_retired_modules
+
+  ui_run "Starting core" compose up -d --force-recreate core
+  # images of earlier versions are no longer used: free the disk
+  remove_old_images
+fi
 
 PORT="${PORT:-8080}"
 # macOS: the containers' host network is the Podman machine's; forward the
 # port from the Mac (not persistent, so on every start)
-if is_macos && ! macos_expose_port "$PORT" "${BIND_ADDRESS:-0.0.0.0}"; then
+if is_macos && ! is_process_mode && ! macos_expose_port "$PORT" "${BIND_ADDRESS:-0.0.0.0}"; then
   log_warn "Could not forward port $PORT from the Mac into the Podman machine."
 fi
 

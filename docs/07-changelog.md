@@ -11,6 +11,17 @@ under **Unreleased**.
 
 ## Unreleased
 
+### Added
+
+- **Running without containers**: `./install.sh --processes` runs Outpost
+  without Podman. Core runs as a plain program with its own Node.js; the
+  installer downloads it and the modules' tools (checked against
+  `tools.lock`) into `.runtime/` and builds Outpost on the machine. A
+  systemd user unit runs it, restarts it after a crash and keeps it to the
+  data folders where systemd can. New setting `OUTPOST_RUNTIME`
+  (`containers` by default). For machines where Podman can't be
+  installed; containers stay the recommended way. See Install.
+
 ### Changed
 
 - The app is called **Outpost** (with a capital O) everywhere: the web

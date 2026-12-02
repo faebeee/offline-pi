@@ -15,6 +15,27 @@ valid_port() {
 
 # install_host_check - Raspberry Pi firmware device, Podman's state DB and
 # API socket, written to .env (detected on every run).
+# install_choose_runtime - containers (Podman, the default) or processes
+# (lib/runtime.sh) into RUNTIME_CHOICE: --processes/--containers, else the
+# current choice, else containers; on a first run without Podman it asks.
+install_choose_runtime() {
+  if [[ -z "$RUNTIME_CHOICE" ]]; then
+    if [[ -f "$ENV_FILE" ]]; then
+      RUNTIME_CHOICE="$(runtime_mode)"
+    elif has_cmd podman || [[ "$UI_ASSUME_YES" == true ]]; then
+      RUNTIME_CHOICE=containers
+    else
+      ui_select "Podman is not installed. How should Outpost run?" containers \
+        "containers|Install Podman (recommended)|each part isolated, ready-made images" \
+        "processes|Without containers|core as a plain program with its own Node.js; builds on this machine"
+      RUNTIME_CHOICE="$UI_REPLY"
+    fi
+  fi
+  if [[ -f "$ENV_FILE" && "$RUNTIME_CHOICE" != "$(runtime_mode)" ]]; then
+    ui_note "Switching to $RUNTIME_CHOICE: the data stays; ./start.sh replaces what runs now."
+  fi
+}
+
 install_host_check() {
   local vcio="" dev group graph_root sock
 
@@ -42,6 +63,9 @@ install_host_check() {
       log_info "Not a Raspberry Pi: no voltage and throttle readings."
     fi
   fi
+
+  # without containers there is no Podman to find
+  is_process_mode && return 0
 
   # Podman's state DB (containers card, read-only) and its API socket (core
   # starts and stops the modules through it). On macOS both are paths in the

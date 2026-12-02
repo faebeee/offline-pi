@@ -4,7 +4,10 @@
 # (ensure_linger) the user's systemd starts at boot without a login, runs
 # `start.sh --boot` (starts the existing core container; core starts the
 # modules switched on) and `stop.sh` at shutdown. Linux only: on macOS the
-# Podman machine has to be started by hand anyway.
+# Podman machine has to be started by hand anyway. Without containers
+# (OUTPOST_RUNTIME=processes) the same unit runs core itself
+# (lib/runtime.sh, runtime_write_unit), so the caller also sources
+# lib/runtime.sh.
 
 AUTOSTART_UNIT="outpost.service"
 
@@ -27,9 +30,12 @@ autostart_enable() {
     log_info "Starting at boot needs systemd (not on macOS): after a restart run ./start.sh."
     return 0
   fi
-  file="$(autostart_unit_file)"
-  mkdir -p "$(dirname "$file")"
-  cat >"$file" <<UNIT
+  if is_process_mode; then
+    runtime_write_unit
+  else
+    file="$(autostart_unit_file)"
+    mkdir -p "$(dirname "$file")"
+    cat >"$file" <<UNIT
 # Written by Outpost's install.sh ($ROOT_DIR). Remove with:
 #   ./manage.sh autostart off
 [Unit]
@@ -47,7 +53,8 @@ TimeoutStartSec=20min
 [Install]
 WantedBy=default.target
 UNIT
-  systemctl --user daemon-reload
+    systemctl --user daemon-reload
+  fi
   if systemctl --user enable "$AUTOSTART_UNIT" >/dev/null 2>&1; then
     log_ok "Outpost starts by itself when this machine boots"
   else
@@ -61,7 +68,10 @@ autostart_disable() {
   autostart_supported || return 0
   file="$(autostart_unit_file)"
   systemctl --user disable "$AUTOSTART_UNIT" >/dev/null 2>&1 || true
-  rm -f "$file"
-  systemctl --user daemon-reload
+  # process mode: the unit also runs core now (./start.sh, ./stop.sh), so it stays
+  if ! is_process_mode; then
+    rm -f "$file"
+    systemctl --user daemon-reload
+  fi
   log_ok "Outpost no longer starts at boot; after a reboot run ./start.sh."
 }

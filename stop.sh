@@ -12,6 +12,12 @@ ROOT_DIR="$SCRIPT_DIR"
 
 # shellcheck source=lib/common.sh
 source "$ROOT_DIR/lib/common.sh"
+# shellcheck source=lib/modules.sh
+source "$ROOT_DIR/lib/modules.sh"
+# shellcheck source=lib/autostart.sh
+source "$ROOT_DIR/lib/autostart.sh"
+# shellcheck source=lib/runtime.sh
+source "$ROOT_DIR/lib/runtime.sh"
 
 for arg in "$@"; do
   case "$arg" in
@@ -19,6 +25,21 @@ for arg in "$@"; do
     *) log_error "Unknown option: $arg (see ./stop.sh --help)"; exit 1 ;;
   esac
 done
+
+# without containers: core is a plain program (lib/runtime.sh)
+if is_process_mode; then
+  if ! runtime_running; then
+    log_ok "Outpost is already stopped."
+    exit 0
+  fi
+  runtime_stop
+  if runtime_running; then
+    log_error "Core is still running; see './manage.sh status'."
+    exit 1
+  fi
+  log_ok "Outpost is stopped. Run ./start.sh to start it again."
+  exit 0
+fi
 
 if ! has_cmd podman; then
   log_error "podman is required. Run ./install.sh first."

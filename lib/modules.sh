@@ -221,7 +221,8 @@ core_api() {
       printf 'header = "Content-Type: application/json"\n'
       printf 'data-binary = "%s"\n' "$body"
     fi
-  } | if is_macos; then
+  } | if is_macos && [[ "$(get_env OUTPOST_RUNTIME)" != processes ]]; then
+    # core runs in the Podman machine: its loopback is there
     podman machine ssh -- curl --config -
   elif has_cmd curl; then
     curl --config -

@@ -5,8 +5,12 @@
 # data (e.g. to an SSD). Runs on a Raspberry Pi / Linux and on macOS.
 #
 #   ./install.sh [--advanced] [--yes] [--build] [--no-cache] [--plain] [--verbose]
+#                [--processes|--containers]
 #     --advanced  also ask for the port, who may connect and a folder per
 #                 module (accounts are made in the web app)
+#     --processes run without containers: no Podman, core as a plain
+#                 program with its own Node (kept in .env: OUTPOST_RUNTIME)
+#     --containers back to containers (the default)
 #     --yes       don't ask: keep the current answers (defaults on a first run)
 #     --build     build the images here instead of downloading them
 #     --no-cache  build them from scratch (implies --build)
@@ -21,6 +25,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 ROOT_DIR="$SCRIPT_DIR"
 
+RUNTIME_CHOICE=""
 for arg in "$@"; do
   case "$arg" in
     -a|--advanced) export INSTALL_ADVANCED=true ;;
@@ -29,7 +34,9 @@ for arg in "$@"; do
     --no-cache) export IMAGES_BUILD=true IMAGES_NO_CACHE=true ;;
     --plain) export UI_PLAIN=true ;;
     -v|--verbose) export UI_VERBOSE=true ;;
-    -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --processes) RUNTIME_CHOICE=processes ;;
+    --containers) RUNTIME_CHOICE=containers ;;
+    -h|--help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $arg (see ./install.sh --help)" >&2; exit 1 ;;
   esac
 done
@@ -49,6 +56,8 @@ source "$ROOT_DIR/lib/migrate.sh"
 source "$ROOT_DIR/lib/images.sh"
 # shellcheck source=lib/autostart.sh
 source "$ROOT_DIR/lib/autostart.sh"
+# shellcheck source=lib/runtime.sh
+source "$ROOT_DIR/lib/runtime.sh"
 # shellcheck source=lib/install.sh
 source "$ROOT_DIR/lib/install.sh"
 load_module_hooks
@@ -58,13 +67,20 @@ ui_banner "Outpost" "installer $UI_DOT $(platform_label)"
 
 # ---------------------------------------------------------- 1. the system --
 ui_step 1 "$STEPS" "System check"
-ensure_podman
+install_choose_runtime
+if [[ "$RUNTIME_CHOICE" == processes ]]; then
+  runtime_supported || exit 1
+  log_ok "Running without containers (core with its own Node.js, no Podman)"
+else
+  ensure_podman
+fi
 
 fresh=false
 if [[ ! -f "$ENV_FILE" ]]; then
   cp "$ENV_EXAMPLE" "$ENV_FILE"
   fresh=true
 fi
+set_env OUTPOST_RUNTIME "$RUNTIME_CHOICE"
 if [[ "$fresh" == true ]]; then
   migrate_old_apps fresh
 else
@@ -96,7 +112,13 @@ if [[ "${INSTALL_ADVANCED:-}" == true ]] && ! ui_confirm "Install and start Outp
   exit 0
 fi
 
-if ! get_images core ${CMODS[@]+"${CMODS[@]}"}; then
+if is_process_mode; then
+  # Node, the tools and the build (start.sh skips what is already there)
+  if ! runtime_prepare; then
+    log_error "Nothing was started. Fix the error above (full output in install.log) and re-run ./install.sh."
+    exit 1
+  fi
+elif ! get_images core ${CMODS[@]+"${CMODS[@]}"}; then
   log_error "Nothing was started. Fix the error above (full output in install.log) and re-run ./install.sh."
   exit 1
 fi
