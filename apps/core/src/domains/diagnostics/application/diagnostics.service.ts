@@ -253,10 +253,14 @@ export class DiagnosticsService {
         fix: 'Run ./start.sh to build and create it.',
       });
     }
-    const c = this.runtime.containers.list.find((x) => x.name === m.container || x.service === module.service);
+    // a module core serves itself (Maps, Library, Network): no container of
+    // its own; the Library's kiwix-serve runs as core's child process
+    const c = module.inCore ? undefined : this.runtime.containers.list.find((x) => x.name === m.container || x.service === module.service);
+    const what = module.inCore ? 'Part of core' : 'Container';
+    const logsOf = module.inCore ? 'core' : m.container;
     const details: (string | null)[] = [m.error && `Last start/stop failed: ${m.error}`];
     if (!m.enabled) {
-      return check('modules', cid, title, 'info', `Switched off (container ${m.state})`, {
+      return check('modules', cid, title, 'info', module.inCore ? 'Switched off' : `Switched off (container ${m.state})`, {
         module: id,
         details,
         fix: 'Start it on the System screen when you need it.',
@@ -269,17 +273,17 @@ export class DiagnosticsService {
         cid,
         title,
         'fail',
-        `Container is ${m.state}${c?.exitCode != null ? ` (exit code ${c.exitCode})` : ''}`,
+        `${what}: ${m.state}${c?.exitCode != null ? ` (exit code ${c.exitCode})` : ''}`,
         {
           module: id,
           details: [...details, ended && `Stopped${ended}.`],
-          fix: `See why on the Logs screen (${m.container}), then press START on the System screen.`,
+          fix: `See why on the Logs screen (${logsOf}), then press START on the System screen.`,
         },
       );
     }
 
     let status: Status = 'ok';
-    const up = c?.startedAt ? `up ${fmtAgo(Date.now() - c.startedAt)}` : 'running';
+    const up = c?.startedAt ? `up ${fmtAgo(Date.now() - c.startedAt)}` : module.inCore ? 'running in core' : 'running';
     let summary = up;
     if (m.health === 'unhealthy') {
       status = 'fail';
@@ -307,7 +311,7 @@ export class DiagnosticsService {
     return check('modules', cid, title, status, summary, {
       module: id,
       details: [...details, c?.memoryBytes != null && `Memory ${fmtBytes(c.memoryBytes)}`],
-      fix: status === 'fail' ? `See the Logs screen (${m.container}); restart it on the System screen.` : null,
+      fix: status === 'fail' ? `See the Logs screen (${logsOf}); restart it on the System screen.` : null,
     });
   }
 

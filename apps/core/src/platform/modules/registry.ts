@@ -50,7 +50,14 @@ export interface Module {
   requires: string[];
   /** installed modules started with it, in order */
   dependsOn: string[];
-  /** podman container name, outpost-<service> */
+  /**
+   * served by core itself (manifest "service": "core"): no container of its
+   * own. With "optional": true it is still chosen in install.sh (MODULES),
+   * like Maps, Library and Network; its domain may run a helper process
+   * (kiwix-serve) and report it through ModulesService.attach().
+   */
+  inCore: boolean;
+  /** podman container name, outpost-<service> (outpost-core for inCore) */
   containerName: string;
   /** http://MODULES_BIND_ADDRESS:<port>, from portEnv or the manifest's port */
   upstream: string | null;
@@ -90,6 +97,7 @@ function parseManifest(raw: string): Module {
     nav: json.nav === 'apps' || json.nav === 'system' ? json.nav : (json.optional ?? true) ? 'apps' : 'system',
     requires: json.requires ?? [],
     dependsOn: json.dependsOn ?? [],
+    inCore: json.service === 'core',
     containerName: `outpost-${json.service}`,
     upstream: json.portEnv && Number.isFinite(port) && port > 0 ? `http://${bindAddress()}:${port}` : null,
   };

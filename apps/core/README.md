@@ -1,9 +1,10 @@
 # core: the API, the passthrough and the module supervisor
 
 core is the part of Outpost that always runs and the only one the LAN
-reaches (`PORT`, 8080). It is **the one API** of outpost: one NestJS
-domain module per feature, each talking to its module's container. It
-serves:
+reaches (`PORT`, 8080). It is **the one API** of Outpost: one NestJS
+domain module per feature. Maps, Library and Network are domains of core
+too (their data in their own `*_DIR` folders, mounted into core); for the
+Library it runs `kiwix-serve` as a child process. It serves:
 
 - `/`: the **web app** ([`apps/web`](../web/README.md)), every screen of
   every module: home (tiles and on/off switches), `/system` (the System
@@ -12,10 +13,11 @@ serves:
 - `/api/<domain>/`: the API (table below), Swagger UI at `/api/docs`, the
   document at `/api/openapi.json`;
 - `/socket.io`: live updates, one Socket.IO namespace per domain;
-- `/svc/<module>/`: a streaming passthrough to each installed module's
-  loopback port for raw files (map tiles, fonts, `.pmtiles` range requests,
-  kiwix articles), WebSockets and SSE included. A stopped module gets `503`
-  (page loads are sent to its screen, which offers START);
+- `/svc/<module>/`: a module's raw files: map tiles, fonts and `.pmtiles`
+  range requests (answered by the maps domain), kiwix articles (a
+  streaming passthrough to `kiwix-serve` on loopback, WebSockets
+  included). A stopped Library gets `503` (page loads are sent to its
+  screen, which offers START);
 - `/ui/`: the shared Outpost package.
 
 Every `/api/` and `/svc/` request and every Socket.IO connection needs a
@@ -31,20 +33,22 @@ core reads the module manifests (`apps/*/module.json`; its Dockerfile copies
 every one into the image, in development it reads the checkout) for the home page, the nav
 (`/api/modules`), the upstream URL of each domain and the passthrough. Installed = listed in `MODULES` (`.env`).
 
-Modules are started and stopped through the Podman REST API on your user's
-`podman.socket` (`PODMAN_SOCKET`, detected by `install.sh`), reached through
-the read-only `/hostfs` mount (read-only doesn't block connecting to a
-socket). The modules switched off are kept in `CORE_DATA_DIR/modules.json`.
-When core starts (after `./start.sh`, or at boot through `outpost.service`) it starts every installed module that is switched
-on and configured (`requires` in its manifest), dependencies first, and stops
-the ones switched off. A crash in between is handled by Podman
-(`restart: on-failure`); a stop isn't undone.
+The modules switched off are kept in `CORE_DATA_DIR/modules.json`. When
+core starts (after `./start.sh`, or at boot through `outpost.service`) it
+brings every installed module into that state. Maps and Network have no
+process of their own: on while installed. The Library's domain supervises
+`kiwix-serve` (`ModulesService.attach`): it starts it when switched on,
+restarts a crash with backoff (at most 5 times in 10 minutes), stops it
+cleanly, and logs its output with core's.
 
-Only admins can switch modules (see [Accounts](#accounts)); set
-`BIND_ADDRESS=127.0.0.1` to keep Outpost on the Pi. The socket gives full
-control over your Podman containers, so core only exposes start and stop of
-module containers, and requires an `X-Pi-Monitor: 1` header so other web
-pages can't trigger it.
+core reads its own container's state through the Podman REST API on your
+user's `podman.socket` (`PODMAN_SOCKET`, detected by `install.sh`), reached
+through the read-only `/hostfs` mount. A future module with a container of
+its own would be started and stopped through it.
+
+Only admins can switch modules (see [Accounts](#accounts)), and a switch
+needs an `X-Pi-Monitor: 1` header so other web pages can't trigger it; set
+`BIND_ADDRESS=127.0.0.1` to keep Outpost on the Pi.
 
 ## Accounts
 
@@ -161,10 +165,13 @@ npm install         # once, every workspace
 npm run dev:core    # builds and serves on :8080 (needs Linux /proc and /sys)
 ```
 
-To reach module containers without Podman, point core at their ports by
-hand: `MODULES=maps MAPS_PORT=8081 npm run dev:core` (the manifests come from
-`apps/*/module.json`; `APPS_DIR` overrides where they are read). The web app
-runs next to it with `npm run dev:web`.
+Maps, Library and Network are domains of core: list them in `MODULES` and
+give core their folders (`MAPS_DATA_DIR`, `KNOWLEDGE_CONTENT_DIR`,
+`NETWORK_DATA_DIR`, ...) and tools (`PMTILES_BIN`, `KIWIX_SERVE_BIN`,
+`KIWIX_MANAGE_BIN`, `IW_BIN`), see `src/platform/storage/module-dirs.ts`.
+For example `MODULES=maps PMTILES_BIN=/path/to/pmtiles npm run dev:core`
+(the manifests come from `apps/*/module.json`; `APPS_DIR` overrides where
+they are read). The web app runs next to it with `npm run dev:web`.
 
 After changing the API (a DTO, a controller), regenerate the client:
 `npm run api:gen` at the root (see

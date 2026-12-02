@@ -1,9 +1,9 @@
 # Architecture
 
 Outpost is one app made of modules. One Podman Compose project runs one
-container per module plus **core**. Core is the only thing the browser
-talks to: it serves the web app, is the one API, and starts and stops the
-modules.
+container, **core**: it serves the web app, is the one API, and serves the
+modules (Maps, Library, Network) as domains of its own. The Library's
+`kiwix-serve` runs as core's child process.
 
 ## The picture
 
@@ -14,19 +14,22 @@ browser ──> core :8080
             ├─ /api/docs         Swagger UI (/api/openapi.json)
             ├─ /socket.io        live updates, one namespace per domain
             ├─ /ui/              @outpost/ui
-            └─ /svc/<module>/*   passthrough to a module's raw files
-core ──HTTP/WS──> maps :8081 · knowledge :8082 · network :8085
-core ──libpod REST──> the user's podman.socket (start/stop)
+            └─ /svc/<module>/*   a module's raw files (maps: core itself;
+                                 library: passed to kiwix-serve)
+core ──spawn──> kiwix-serve :8082 (127.0.0.1, KNOWLEDGE_PORT)
+core ──execFile──> pmtiles (map downloads) · kiwix-manage (library.xml) · iw (hotspot)
+core ──libpod REST──> the user's podman.socket (its own container's state)
 ```
 
-- Core listens on `PORT` (8080) at `BIND_ADDRESS`. Everything else listens on
-  `MODULES_BIND_ADDRESS` (127.0.0.1) on its own internal port.
-- Modules have **no UI of their own**: an API, data and jobs. Every screen is
-  part of the web app.
+- Core listens on `PORT` (8080) at `BIND_ADDRESS`. `kiwix-serve` listens on
+  `MODULES_BIND_ADDRESS` (127.0.0.1) on `KNOWLEDGE_PORT`.
+- Every screen is part of the web app; the modules' logic is in core's
+  domains, their data in their own `*_DIR` folders mounted into core.
 - The browser only ever sees one origin: no CORS, no ports in links.
-- Every container uses host networking (`network_mode: host`). The rootless
-  bridge network can get stuck after the host's network changes, and host
-  networking avoids that.
+- Core uses host networking (`network_mode: host`). The rootless bridge
+  network can get stuck after the host's network changes, and host
+  networking avoids that; the Network domain also needs the host's Wi-Fi
+  (`iw`, `/proc/net/arp`).
 
 ## Core: platform and domains
 
@@ -34,7 +37,7 @@ Core (`apps/core`, NestJS) has two parts:
 
 | Part | Folder | What it holds |
 |---|---|---|
-| Platform | `src/platform/` | The shared kernel, no feature logic: module registry, `ModulesService` and `PodmanService` (start/stop), `RuntimeService` (container state), `UpstreamService` (calling a container), passthrough, OpenAPI, Socket.IO options, error filter, logging, serving the web app |
+| Platform | `src/platform/` | The shared kernel, no feature logic: module registry, `ModulesService` (installed, switched on, start/stop; `attach()` for a process a domain runs), `PodmanService`, `RuntimeService` (container state), `UpstreamService` (calling a module's process), passthrough, module folders and tools (`storage/module-dirs.ts`), OpenAPI, Socket.IO options, error filter, logging, serving the web app |
 | Domains | `src/domains/<name>/` | One folder per feature: `modules`, `system`, `logs`, `info`, `maps`, `library`, `network`, `files`, `board`, `supplies`, `settings`, `diagnostics`. Each has its routes under `/api/<name>/` |
 
 `src/app.module.ts` imports the platform and every domain module. How a
@@ -45,32 +48,34 @@ domain is laid out is in [Core API](03-core-api.md).
 Core reads every `apps/*/module.json` when it starts. The core image copies
 all manifests in at build time; in development core reads them from the
 checkout (`APPS_DIR` overrides where). From the manifests come the home page
-tiles, the nav (`GET /api/modules`), each domain's upstream URL
-(`http://MODULES_BIND_ADDRESS:<port from portEnv, else the manifest's port>`) and the passthrough
-paths. A module is installed when it is listed in `MODULES`.
+tiles, the nav (`GET /api/modules`), the upstream URL of a module with a
+process (`http://MODULES_BIND_ADDRESS:<port from portEnv, else the
+manifest's port>`, the Library) and the `/svc/` paths. A module is
+installed when it is listed in `MODULES`. `"service": "core"` marks a
+module core serves itself (`inCore`): Maps, Library and Network.
 
 ## Supervisor
 
-Core starts and stops module containers through the libpod REST API on the
-user's `podman.socket` (`src/platform/modules/podman.service.ts`). The
-socket's host path is `PODMAN_SOCKET`, reached through the read-only
-`/hostfs` mount (connecting to a socket works on a read-only mount).
+`ModulesService` keeps which installed modules are switched **off**
+(`CORE_DATA_DIR/modules.json`) and brings each into that state when core
+starts (`reconcile`).
 
-- The modules switched **off** on the home page are stored in
-  `CORE_DATA_DIR/modules.json`.
-- When core starts (after `./start.sh`, or at boot through the systemd
-  user unit `outpost.service`), `ModulesService.reconcile` brings every
-  installed module into its desired state: it starts the modules switched on
-  whose `requires` are set, `dependsOn` first, and stops the ones switched
-  off.
-- Every container, core included, has `restart: on-failure`, so Podman
-  restarts a crash but not a stop from the web app;
-  `podman-restart.service` (which starts only `restart: always`
+- A module core serves with a process of its own (the Library's
+  `kiwix-serve`) is attached by its domain (`ModulesService.attach(id,
+  { state, start, stop })`): the domain supervises the child (restart with
+  backoff, a clean stop, its output in core's log) and the dashboard's
+  start and stop call it. Maps and Network have no process: on while
+  installed.
+- A module with a container of its own (none today) would be started and
+  stopped through the libpod REST API on the user's `podman.socket`
+  (`src/platform/modules/podman.service.ts`; host path `PODMAN_SOCKET`,
+  reached through the read-only `/hostfs` mount).
+- Core has `restart: on-failure`, so Podman restarts a crash but not a
+  stop; `podman-restart.service` (which starts only `restart: always`
   containers) is not used.
 
-The socket gives full control over the user's containers, so core only
-exposes start and stop of module containers, behind the `X-Pi-Monitor`
-header and an admin's session.
+Start and stop are behind the `X-Pi-Monitor` header and an admin's
+session.
 
 ## Accounts and login
 

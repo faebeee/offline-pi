@@ -58,6 +58,9 @@ if [[ ! -f "$ENV_FILE" ]]; then
 fi
 load_env
 read_lines MODS installed_modules
+# the installed modules with a container of their own (Maps, Library and
+# Network are served by core)
+read_lines CMODS container_modules
 
 # Every bind-mounted directory must be there (an unplugged SSD would
 # otherwise make podman fail with a less helpful error). At boot the drive
@@ -83,6 +86,8 @@ if [[ -n "${missing:-}" ]]; then
   log_error "$missing is not available (is the drive mounted?). Re-run ./install.sh to pick another."
   exit 1
 fi
+# core mounts the folders of every module it serves, installed or not
+ensure_core_dirs
 
 # --boot: the containers are there from the last start, core starts the
 # modules switched on; nothing to download or recreate
@@ -94,7 +99,7 @@ fi
 
 # the images of this version; a failed download or build stops here and
 # the running containers keep their old images
-if ! get_images core ${MODS[@]+"${MODS[@]}"}; then
+if ! get_images core ${CMODS[@]+"${CMODS[@]}"}; then
   log_error "The running containers keep their old images."
   exit 1
 fi
@@ -114,7 +119,7 @@ failed=()
 create_module() {
   compose up --no-start --force-recreate "$1" || compose up -d --force-recreate "$1"
 }
-for m in ${MODS[@]+"${MODS[@]}"}; do
+for m in ${CMODS[@]+"${CMODS[@]}"}; do
   if ! ui_run "Creating $(module_label "$m")" create_module "$m"; then
     failed+=("$m")
     log_warn "Could not create $(module_label "$m"); it stays unavailable until ./start.sh succeeds for it."

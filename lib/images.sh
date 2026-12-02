@@ -135,6 +135,7 @@ service_label() {
 remove_old_images() {
   local s img
   for s in core $(all_modules); do
+    has_container "$s" 2>/dev/null || [[ "$s" == core ]] || continue
     for img in $(podman images --format '{{.Repository}}:{{.Tag}}' "$OUTPOST_REGISTRY/outpost-$s" 2>/dev/null); do
       [[ "$img" == "$(image_ref "$s")" ]] && continue
       podman rmi "$img" >/dev/null 2>&1 || true

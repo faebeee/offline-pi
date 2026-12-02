@@ -10,21 +10,16 @@ build/
 coverage/
 
 # --------------------------------------------- generated map data & tools ---
-# go-pmtiles CLI — `npm run maps:setup` (repo root)
-/bin/*
-!/bin/.gitkeep
-
-# region archives are hundreds of MB — `npm run region:add`
+# region archives are hundreds of MB (a development MAPS_DATA_DIR)
 /data/regions/
 # local registry of what this machine has downloaded
 /data/regions.json
-# sqlite database holding points of interest (-wal / -shm are WAL sidecars)
-/data/offline-maps.db
-/data/offline-maps.db-*
-# 554-entry Geofabrik catalog — `npm run maps:setup` (repo root)
+# the old places database, moved into CORE_DATA_DIR/places.json by core
+/data/offline-maps.db*
+# the Geofabrik catalog, fetched by core's maps setup
 /data/geofabrik-index.json
 
-# vendored fonts & sprites — `npm run assets:fetch`
+# vendored fonts & sprites, fetched by core's maps setup
 /assets/fonts/
 /assets/sprites/
 

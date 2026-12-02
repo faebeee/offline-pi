@@ -69,6 +69,7 @@ Without `--advanced`, `PORT` and `BIND_ADDRESS` keep their current values
 | `SYNC_AUTO_MINUTES` | `15` | [Sync](../03-modules/15-sync.md): with automatic sync on for a device, how often the two sync again while they stay in reach. |
 | `NOTES_MAX_MB` | `32` | The most all [notes](../03-modules/16-notes.md) may take together, in MB (minimum 1). Past it, new and longer notes are refused until old ones are deleted or shortened. |
 | `MISSIONS_MAX_MB` | `32` | The same for all [missions](../03-modules/17-missions.md) together. |
+| `PLACES_MAX_MB` | `16` | The most all places saved on the map may take together, in MB (`CORE_DATA_DIR/places.json`). Past it, new places are refused until old ones are deleted. |
 | `PODMAN_GRAPH_ROOT` | empty | Podman's storage root on the host; its `db.sql` lists the containers. Empty: core searches the default locations. Detected. |
 | `PODMAN_SOCKET` | empty | Host path of the Podman API socket, used to start and stop modules. Detected. |
 | `VCIO_DEVICE` | `/dev/null` | Firmware mailbox for `vcgencmd` (voltages, throttling). `/dev/null` when the host is not a Raspberry Pi. Detected. |
@@ -77,20 +78,18 @@ Without `--advanced`, `PORT` and `BIND_ADDRESS` keep their current values
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `MAPS_PORT` | `8081` | Internal port (loopback only). |
-| `MAPS_DATA_DIR` | `./data/maps` | Region archives (can be many GB) and the POI database. Point it at the SSD. |
+| `MAPS_DATA_DIR` | `./data/maps` | Region archives and unfinished downloads (can be many GB). Point it at the SSD. Saved places are in `CORE_DATA_DIR` (`places.json`). |
 | `MAPS_ASSETS_DIR` | `./data/maps-assets` | Vendored fonts and sprites (about 100 MB). |
-| `MAPS_ALLOWED_ORIGINS` | empty | Extra origins allowed to call the maps API, for example `http://maps.local:8080`. |
-| `MAPS_DATABASE_URL` | empty | Empty: SQLite in `MAPS_DATA_DIR`. Or a Postgres URL for the POIs. |
-| `MAPS_DB_LOGGING` | `false` | Log the database queries of the maps container. |
+
+Maps is part of core: no port and no container of its own.
 
 ## Library (knowledge)
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `KNOWLEDGE_PORT` | `8082` | Internal port. |
+| `KNOWLEDGE_PORT` | `8082` | Internal port of `kiwix-serve`, which core runs for the Library (loopback only). |
 | `KNOWLEDGE_CONTENT_DIR` | `./data/knowledge` | ZIM files of the books chosen on the Library screen, from a few MB to hundreds of GB. Nothing is downloaded until you choose. Point it at the SSD. |
-| `KNOWLEDGE_AUTO_SYNC` | `true` | `true`: resume downloads of the selected books when the container starts (after a restart or a power cut). `false`: only from the Library screen or `./manage.sh knowledge sync`. |
+| `KNOWLEDGE_AUTO_SYNC` | `true` | `true`: resume downloads of the selected books when Outpost starts (after a restart or a power cut). `false`: only from the Library screen or `./manage.sh knowledge sync`. |
 | `KNOWLEDGE_BOOK_SCRIPTS` | `false` | `false`: book pages open without their scripts, so a book can't act with your login. `true`: books run their scripts (some interactive books need them). Read by core: `./start.sh` after a change. |
 
 ## Assistant
@@ -105,10 +104,9 @@ Without `--advanced`, `PORT` and `BIND_ADDRESS` keep their current values
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `NETWORK_PORT` | `8085` | Internal port. |
 | `NETWORK_DATA_DIR` | `./data/network` | Block list and the devices seen on the hotspot in the last 30 days (a few KB). The blocking helper watches `blocked.macs` in it. |
 | `NETWORK_IFACE` | empty | Hotspot interface, e.g. `wlan0`, set by `./install.sh` when it asks about the hotspot. Empty: the first Wi-Fi interface in access-point mode. |
-| `NETWORK_LEASES_PATH` | `/var/lib/NetworkManager` | Folder with the hotspot's DHCP lease files (IP and hostname), mounted read-only. `install.sh` points it at `NETWORK_DATA_DIR` on hosts without NetworkManager. |
+| `NETWORK_LEASES_PATH` | `/var/lib/NetworkManager` | Folder with the hotspot's DHCP lease files (IP and hostname), read by core through the read-only host mount. `install.sh` points it at `NETWORK_DATA_DIR` on hosts without NetworkManager. |
 
 ## Files
 

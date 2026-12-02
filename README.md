@@ -31,18 +31,20 @@ and off on the dashboard.
 | [Notes](apps/notes/README.md) (core) | `/notes` | `/api/notes` | | Nested notes with simple formatting (Tiptap editor), for every account; single notes can be shared with paired outposts. |
 | [Missions](apps/missions/README.md) (core) | `/missions` | `/api/missions` | | Mission planning: briefing, waypoints on the offline map, timetable, team, checklist, comms and risks; printable; single missions can be shared with paired outposts. |
 | [Sync](apps/sync/README.md) (core) | `/sync` | `/api/sync` | | Share board posts, supplies, files, map regions and books with another outpost: paired devices over the network, or bundles on a USB drive. Admins only. |
-| [Maps](apps/maps/README.md) | `/maps` | `/api/maps` | `8081` | Self-hosted vector maps: download a region once, then pan, zoom and search with no internet connection. |
+| [Maps](apps/maps/README.md) (core) | `/maps` | `/api/maps` | | Self-hosted vector maps: download a region once, then pan, zoom and search with no internet connection. |
 | [Assistant](apps/assistant/README.md) (core) | `/assistant` | `/api/assistant` | | Ask a language model through the Ollama installed on the Pi, without internet; only its models are listed. Shown once `./install.sh` found Ollama and you said yes. |
-| [Network](apps/network/README.md) | `/network` | `/api/network` | `8085` | Who is on the Pi's Wi-Fi hotspot: MAC address, vendor (offline IEEE registry), IP, hostname, signal, traffic; block and unblock devices, switch the hotspot on and off (through the host helper [`host/network-guard`](host/network-guard)). |
+| [Network](apps/network/README.md) (core) | `/network` | `/api/network` | | Who is on the Pi's Wi-Fi hotspot: MAC address, vendor (offline IEEE registry), IP, hostname, signal, traffic; block and unblock devices, switch the hotspot on and off (through the host helper [`host/network-guard`](host/network-guard)). |
 | [Files](apps/files/README.md) (core) | `/files` | `/api/files` | | A shared folder for everyone on the Pi's network: upload, download, folders, rename; uploads and downloads stream through `/api/files/raw/`. |
 | [Board](apps/board/README.md) (core) | `/board` | `/api/board` | | Notice board: notices, needs, offers and check-ins; needs and offers can be marked done. |
 | [Supplies](apps/supplies/README.md) (core) | `/supplies` | `/api/supplies` | | The household's emergency stock: what, how much, where, best-before dates; warns about expired, expiring and low items and says how many days the water lasts. |
-| [Library](apps/knowledge/README.md) | `/library` | `/api/library` | `8082` | Offline Wikipedia, medical and survival guides via `kiwix-serve`; you choose the books on the Library screen, the container downloads them itself. |
+| [Library](apps/knowledge/README.md) (core) | `/library` | `/api/library` | `8082` (`kiwix-serve`, run by core) | Offline Wikipedia, medical and survival guides via `kiwix-serve`; you choose the books on the Library screen, core downloads them. |
 
-Modules listen on `127.0.0.1` only; the LAN sees just `PORT` (8080), where
+Outpost is one container, core. Maps, Library and Network are still
+chosen at install, but core serves them; for the Library it runs
+`kiwix-serve` on `127.0.0.1` only. The LAN sees just `PORT` (8080), where
 core serves the one web app ([`apps/web`](apps/web/README.md)), the one API
-(`/api/<domain>/`, Swagger UI at `/api/docs`) and a passthrough for module
-files (`/svc/<module>/`: map tiles, kiwix articles).
+(`/api/<domain>/`, Swagger UI at `/api/docs`) and the modules' raw files
+(`/svc/<module>/`: map tiles, kiwix articles).
 
 [`host/hotspot-pi`](host/hotspot-pi) is a host-level extra (no container):
 join a known Wi-Fi at boot or open a hotspot so phones can reach the Pi.
@@ -126,9 +128,9 @@ The data stays where it was.
 ./start.sh                      # restart everything (after editing .env)
 ./stop.sh                       # stop everything (./start.sh brings it back)
 ./manage.sh status              # every module: installed, running
-./manage.sh start maps          # same as the switch on the home page
-./manage.sh stop knowledge
-./manage.sh logs [module]       # follow logs (default: core)
+./manage.sh start knowledge     # same as the switch on the home page
+./manage.sh stop knowledge      # (the Library; Maps and Network are on while installed)
+./manage.sh logs                # follow core's log (every module logs there)
 ./manage.sh autostart off       # don't start at boot (on|off|status)
 ./manage.sh users               # the accounts and their roles
 ./manage.sh users reset-password admin  # forgotten password: set a new one
@@ -168,14 +170,14 @@ documents every variable. The main ones:
 | `ASSISTANT_OLLAMA_URL` | empty | The Ollama the Assistant uses (e.g. `http://127.0.0.1:11434`), set by `install.sh` when it finds one on the Pi. Empty: no Assistant. |
 | `CORE_UPDATE_CHECK` | `true` | Ask GitHub once a day (while online) whether a newer release exists, and show admins a banner. `false`: no request. |
 | `CORE_DATA_DIR` | `./data/core` | Dashboard history, power events, module on/off state, Board posts, Supplies list, Notes (`notes.json`), Missions (`missions.json`), the accounts (`users.json`: back it up), logins, and the paired devices of Sync (`sync/`). |
-| `MAPS_DATA_DIR` | `./data/maps` | Map regions (GBs) and POIs. Point at the SSD. |
+| `MAPS_DATA_DIR` | `./data/maps` | Map regions (GBs) and unfinished downloads. Point at the SSD. |
 | `MAPS_ASSETS_DIR` | `./data/maps-assets` | Map fonts and sprites (~100 MB). |
 | `KNOWLEDGE_CONTENT_DIR` | `./data/knowledge` | ZIM files chosen on the Library screen (MB to hundreds of GB). Point at the SSD. |
 | `NETWORK_DATA_DIR` | `./data/network` | Hotspot block list and devices seen (a few KB). |
 | `NETWORK_IFACE` / `NETWORK_LEASES_PATH` | | Hotspot interface (empty: auto) and its DHCP leases folder. |
 | `FILES_DATA_DIR` | `./data/files` | The shared files (grows with every upload). Point at the SSD. |
 | `FILES_MAX_UPLOAD_MB` / `FILES_MIN_FREE_MB` | `4096` / `1024` | Largest upload; free space every upload must leave. |
-| `*_PORT` | `8081`... | Internal (loopback) port of each module. |
+| `KNOWLEDGE_PORT` | `8082` | Internal (loopback) port of the Library's `kiwix-serve`. |
 | `OUTPOST_REGISTRY` / `OUTPOST_BUILD` | `ghcr.io/faebeee` / `false` | Where the ready-made images come from; `true` always builds them locally. |
 
 Edit `.env` and run `./start.sh` to apply a change; storage paths are changed
@@ -204,13 +206,13 @@ at the root and let Turborepo order the builds:
 npm install            # every JS workspace, one package-lock.json
 npm run build          # turbo run build (packages first)
 npm run typecheck
-npm run dev:core       # the API on :8080 (and dev:maps for the maps container)
+npm run dev:core       # the API on :8080
 npm run dev:web        # the web app on :5173, proxied to core
 npm run api:gen        # after changing core's API: OpenAPI + typed client
 ```
 
 Core (`apps/core`, NestJS) has one domain module per feature
-(`src/domains/<name>/`) that talks to its module's container; the web app
+(`src/domains/<name>/`); the web app
 (`apps/web`, React + TanStack Router/Query) uses the client generated from
 core's OpenAPI document (`packages/api-client`), so a new endpoint is one
 `npm run api:gen` away from a typed hook in the UI. The UI follows the

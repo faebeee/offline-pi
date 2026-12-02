@@ -40,13 +40,55 @@ module_dirs() {
   manifest_list "$ROOT_DIR/apps/$1/module.json" dirs
 }
 
-# all_modules - optional modules (compose service names) by nav order.
+# all_modules - optional modules (their folder under apps/, the id in
+# MODULES) by nav order.
 all_modules() {
   local f
   for f in "$ROOT_DIR"/apps/*/module.json; do
     [[ "$(manifest_field "$f" optional)" == true ]] || continue
-    printf '%s %s\n' "$(manifest_field "$f" num)" "$(manifest_field "$f" service)"
+    printf '%s %s\n' "$(manifest_field "$f" num)" "$(basename "$(dirname "$f")")"
   done | sort -n | awk '{print $2}'
+}
+
+# has_container MODULE - it runs in a container of its own (compose service
+# MODULE); false for a module core serves itself ("service": "core": Maps,
+# Library, Network).
+has_container() {
+  [[ "$(manifest_field "$ROOT_DIR/apps/$1/module.json" service)" != core ]]
+}
+
+# container_modules - the installed modules with a container, one per line.
+container_modules() {
+  local m
+  for m in $(installed_modules); do
+    if has_container "$m"; then printf '%s\n' "$m"; fi
+  done
+  return 0
+}
+
+# core_mounted_dirs - "VAR:default" of every folder core's compose service
+# mounts for a module it serves itself, installed or not (compose can't
+# mount conditionally, so each must exist; see ensure_core_dirs).
+core_mounted_dirs() {
+  printf '%s\n' "MAPS_DATA_DIR:./data/maps" "MAPS_ASSETS_DIR:./data/maps-assets" \
+    "KNOWLEDGE_CONTENT_DIR:./data/knowledge" "NETWORK_DATA_DIR:./data/network"
+}
+
+# ensure_core_dirs - creates the folders of core_mounted_dirs that belong to
+# a module that isn't installed (an installed one's folder is checked by
+# start.sh instead: a missing one may be an unplugged drive).
+ensure_core_dirs() {
+  local entry var dir m
+  for entry in $(core_mounted_dirs); do
+    var="${entry%%:*}"
+    for m in $(installed_modules); do
+      [[ " $(module_dirs "$m" | tr '\n' ' ') " == *" $var "* ]] && continue 2
+    done
+    dir="$(get_env "$var")"
+    dir="${dir:-${entry#*:}}"
+    [[ -d "$dir" ]] || mkdir -p "$dir"
+  done
+  return 0
 }
 
 # active_dir_vars - every *_DIR in use, once each: those of core and the
@@ -91,17 +133,24 @@ retired_modules() {
 }
 
 # remove_retired_modules - containers and images of retired modules.
+# Also those of modules core now serves itself (Maps, Library, Network had
+# containers of their own before).
 remove_retired_modules() {
-  local entry m
+  local entry m why gone=""
   has_cmd podman || return 0
-  for entry in $(retired_modules); do
-    m="${entry%%:*}"
+  for entry in $(retired_modules); do gone+="${entry%%:*} "; done
+  for m in $(all_modules); do
+    if ! has_container "$m"; then gone+="$m "; fi
+  done
+  for m in $gone; do
+    why="retired module"
+    is_module "$m" && why="now part of core"
     if podman container exists "outpost-$m" 2>/dev/null; then
-      podman rm -f "outpost-$m" >/dev/null && log_ok "Removed outpost-$m (retired module)"
+      podman rm -f "outpost-$m" >/dev/null && log_ok "Removed outpost-$m ($why)"
     fi
     for img in $(podman images --format '{{.Repository}}:{{.Tag}}' 2>/dev/null); do
       case "$img" in
-        */outpost-"$m":*) podman rmi "$img" >/dev/null 2>&1 && log_ok "Removed image $img (retired module)" ;;
+        */outpost-"$m":*) podman rmi "$img" >/dev/null 2>&1 && log_ok "Removed image $img ($why)" ;;
       esac
     done
   done

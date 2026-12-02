@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, Headers, HttpCode, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Headers, HttpCode, NotFoundException, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { rm } from 'node:fs/promises';
 import { ActivityStore } from '../../../platform/activity/activity.store';
 import type { Request } from 'express';
 import { ApiHeader, ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger';
@@ -18,35 +19,45 @@ import {
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
 import type { SessionUser } from '../../../platform/auth/auth.service';
 import { assertControl, assertCsrf } from '../../../platform/http/control-guard';
-import { InstanceService } from '../../../platform/instance/instance.service';
-import { MapsClient } from '../infrastructure/maps.client';
+import { DownloadService } from '../application/download.service';
+import { JobsService } from '../application/jobs.service';
+import { RegionSearchService } from '../application/region-search.service';
+import { SetupService } from '../application/setup.service';
+import { StyleService } from '../application/style.service';
+import { ArchiveService } from '../infrastructure/archive.service';
+import { parseBbox, PlacesStore } from '../infrastructure/places.store';
+import { RegistryService } from '../infrastructure/registry.service';
+import { MapsInstalledGuard } from './maps-installed.guard';
 
 /**
- * Domain "maps": offline vector maps (the maps container). JSON API here;
- * tiles, fonts, sprites and .pmtiles files go through the passthrough at
- * /svc/maps/. Live job progress: socket namespace /maps.
+ * Domain "maps": offline vector maps, served by core itself. JSON API
+ * here; tiles, fonts, sprites, styles and .pmtiles files at /svc/maps/
+ * (MapsFilesController). Live job progress: socket namespace /maps.
+ * 404 while Maps is not installed.
  *
  * Every change needs the CSRF header; deleting a finished region or
  * replacing one (force) deletes shared data, so only an admin may.
  */
 @ApiTags('maps')
 @Controller('api/maps')
+@UseGuards(MapsInstalledGuard)
 export class MapsController {
   constructor(
-    private readonly maps: MapsClient,
-    private readonly instance: InstanceService,
+    private readonly setupService: SetupService,
+    private readonly registry: RegistryService,
+    private readonly archives: ArchiveService,
+    private readonly search: RegionSearchService,
+    private readonly downloads: DownloadService,
+    private readonly jobsService: JobsService,
+    private readonly placesStore: PlacesStore,
+    private readonly styles: StyleService,
     private readonly activity: ActivityStore,
   ) {}
-
-  /** The sync fields of a POI change made here (domain sync merges by them). */
-  private stamp() {
-    return { origin: this.instance.id, originName: this.instance.name, hlc: this.instance.now() };
-  }
 
   /** What the first-run setup still has to do. */
   @Get('status')
   status(): Promise<MapsStatus> {
-    return this.maps.status();
+    return this.setupService.status();
   }
 
   /** Start the first-run setup (pmtiles, fonts, sprites, catalogue). */
@@ -55,12 +66,12 @@ export class MapsController {
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
   setup(@Headers('x-pi-monitor') piMonitor: string | undefined): Promise<Job> {
     assertCsrf(piMonitor);
-    return this.maps.setup();
+    return Promise.resolve(this.setupService.start());
   }
 
   @Get('regions')
-  regions(): Promise<RegionsResponse> {
-    return this.maps.regions();
+  async regions(): Promise<RegionsResponse> {
+    return { regions: await this.registry.readAvailable() };
   }
 
   @Delete('regions/:name')
@@ -73,14 +84,21 @@ export class MapsController {
     @Req() req: Request,
   ): Promise<void> {
     assertControl(piMonitor, user);
-    await this.maps.deleteRegion(name);
+    if (!(await this.registry.get(name))) throw new NotFoundException(`no region named "${name}"`);
+    // closed first: the open handle would keep serving the deleted file
+    await this.archives.close(name);
+    await rm(this.registry.regionFile(name), { force: true });
+    await this.registry.remove(name);
     this.activity.record(req, 'maps.delete-region', name);
   }
 
   /** Candidate boundaries for a new region (Geofabrik index, Nominatim). */
   @Get('places')
-  places(@Query('q') q: string): Promise<PlacesResponse> {
-    return this.maps.places(q ?? '');
+  async places(@Query('q') q: string): Promise<PlacesResponse> {
+    const query = (typeof q === 'string' ? q : '').trim();
+    if (query.length < 2) throw new BadRequestException('search for at least two characters');
+    if (query.length > 120) throw new BadRequestException('search query too long');
+    return { places: await this.search.search(query) };
   }
 
   /** Estimate a download; it waits in "awaiting-confirmation". */
@@ -95,7 +113,7 @@ export class MapsController {
     // force replaces an existing region: a delete
     if (body.force) assertControl(piMonitor, user);
     else assertCsrf(piMonitor);
-    return this.maps.createDownload(body);
+    return this.downloads.start(body);
   }
 
   @Post('downloads/:id/confirm')
@@ -103,13 +121,13 @@ export class MapsController {
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
   confirmDownload(@Param('id') id: string, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<Job> {
     assertCsrf(piMonitor);
-    return this.maps.confirmDownload(id);
+    return Promise.resolve(this.jobsService.confirm(id));
   }
 
   /** Unfinished downloads (paused, failed, interrupted by a restart). */
   @Get('downloads')
-  partialDownloads(): Promise<PartialDownloadsResponse> {
-    return this.maps.partialDownloads();
+  async partialDownloads(): Promise<PartialDownloadsResponse> {
+    return { downloads: await this.downloads.list() };
   }
 
   /** Go on with an unfinished download from where it stopped. */
@@ -118,7 +136,7 @@ export class MapsController {
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
   resumeDownload(@Param('name') name: string, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<Job> {
     assertCsrf(piMonitor);
-    return this.maps.resumeDownload(name);
+    return this.downloads.resume(name);
   }
 
   /** Delete an unfinished download and everything it fetched. */
@@ -127,17 +145,17 @@ export class MapsController {
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
   async discardDownload(@Param('name') name: string, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<void> {
     assertCsrf(piMonitor);
-    await this.maps.discardDownload(name);
+    await this.downloads.discard(name);
   }
 
   @Get('jobs')
   jobs(): Promise<JobsResponse> {
-    return this.maps.jobs();
+    return Promise.resolve({ jobs: this.jobsService.list() });
   }
 
   @Get('jobs/:id')
   job(@Param('id') id: string): Promise<Job> {
-    return this.maps.job(id);
+    return Promise.resolve(this.jobsService.get(id));
   }
 
   /** Pause a running download: what it fetched is kept for a resume. */
@@ -146,7 +164,7 @@ export class MapsController {
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
   pauseJob(@Param('id') id: string, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<Job> {
     assertCsrf(piMonitor);
-    return this.maps.pauseJob(id);
+    return Promise.resolve(this.jobsService.pause(id));
   }
 
   /**
@@ -157,27 +175,28 @@ export class MapsController {
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
   cancelJob(@Param('id') id: string, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<Job> {
     assertCsrf(piMonitor);
-    return this.maps.cancelJob(id);
+    return Promise.resolve(this.jobsService.cancel(id));
   }
 
   @Get('pois')
   @ApiQuery({ name: 'bbox', required: false, description: 'minLon,minLat,maxLon,maxLat' })
   pois(@Query('bbox') bbox?: string): Promise<PoisResponse> {
-    return this.maps.pois(bbox);
+    const box = typeof bbox === 'string' && bbox.trim() ? parseBbox(bbox) : undefined;
+    return Promise.resolve({ pois: this.placesStore.list(box) });
   }
 
   @Post('pois')
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
   createPoi(@Body() body: CreatePoiRequest, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<Poi> {
     assertCsrf(piMonitor);
-    return this.maps.createPoi(body, this.stamp());
+    return this.placesStore.create(body);
   }
 
   @Patch('pois/:id')
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
   updatePoi(@Param('id') id: string, @Body() body: UpdatePoiRequest, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<Poi> {
     assertCsrf(piMonitor);
-    return this.maps.updatePoi(id, body, this.stamp());
+    return this.placesStore.update(id, body);
   }
 
   @Delete('pois/:id')
@@ -185,18 +204,15 @@ export class MapsController {
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
   async deletePoi(@Param('id') id: string, @Headers('x-pi-monitor') piMonitor: string | undefined, @Req() req: Request): Promise<void> {
     assertCsrf(piMonitor);
-    // its name for the activity log; the place may already be gone
-    const name = await this.maps
-      .pois()
-      .then((r) => r.pois.find((p) => p.id === id)?.name)
-      .catch(() => undefined);
-    await this.maps.deletePoi(id, this.instance.now());
+    // its name for the activity log
+    const name = this.placesStore.get(id)?.name;
+    await this.placesStore.remove(id);
     this.activity.record(req, 'maps.delete-place', name || id);
   }
 
   /**
    * MapLibre style for one region, or "_all" for every region at once. Its
-   * source URLs point at /svc/maps/ on the host the browser used.
+   * source URLs point at /svc/maps/ on the host and scheme the browser used.
    */
   @Get('styles/:name')
   @ApiQuery({ name: 'theme', required: false, enum: ['light', 'dark', 'white', 'grayscale', 'black'] })
@@ -207,6 +223,6 @@ export class MapsController {
     @Headers('host') host: string | undefined,
     @Req() req: Request,
   ): Promise<Record<string, unknown>> {
-    return this.maps.style(name, theme ?? 'light', host, req.secure);
+    return this.styles.style(name, theme ?? 'light', req.secure, host);
   }
 }

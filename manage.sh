@@ -115,7 +115,9 @@ cmd_status() {
   local m state
   printf '%-12s %-10s %s\n' MODULE INSTALLED STATE
   for m in core $(all_modules); do
-    if [[ "$m" == core ]] || is_installed "$m"; then
+    if [[ "$m" != core ]] && is_installed "$m" && ! has_container "$m"; then
+      printf '%-12s %-10s %s\n' "$m" yes "part of core"
+    elif [[ "$m" == core ]] || is_installed "$m"; then
       state="$(podman ps -a --filter "name=^outpost-$m\$" --format '{{.Status}}' 2>/dev/null | head -n 1)"
       printf '%-12s %-10s %s\n' "$m" yes "${state:-no container (run ./start.sh)}"
     else
@@ -144,8 +146,16 @@ case "${1:-}" in
     ;;
   logs)
     require_env
-    if [[ -n "${2:-}" && "$2" != core ]]; then require_module "$2"; fi
-    podman logs -f "outpost-${2:-core}"
+    target="${2:-core}"
+    if [[ "$target" != core ]]; then
+      require_module "$target"
+      # Maps, Library and Network log through core
+      if ! has_container "$target"; then
+        log_info "$(module_label "$target") is part of core: following core's log."
+        target=core
+      fi
+    fi
+    podman logs -f "outpost-$target"
     ;;
   users) require_env; shift; cmd_users "$@" ;;
   autostart)

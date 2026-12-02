@@ -1,10 +1,12 @@
 # Outpost: one Podman Compose project ("outpost", see lib/common.sh).
 #
-# core is the only service reachable from the LAN: on PORT it serves the web
-# app (/), the one API (/api/<domain>/, a NestJS domain module per feature,
-# which talks to the module containers) and a passthrough for the modules'
-# raw files (/svc/maps/, /svc/library/, /svc/network/). Modules
-# bind MODULES_BIND_ADDRESS (127.0.0.1) on their own internal port.
+# core is the only service: on PORT it serves the web app (/), the one API
+# (/api/<domain>/, a NestJS domain module per feature) and the modules' raw
+# files (/svc/maps/, /svc/library/). Maps, Library and Network are part of
+# core: chosen in install.sh (MODULES) like before, but served by core,
+# which runs kiwix-serve for the Library as a child process (on
+# MODULES_BIND_ADDRESS, KNOWLEDGE_PORT). A future module with a container
+# of its own gets a service here and binds MODULES_BIND_ADDRESS.
 #
 # Every service, core included, uses restart: on-failure: podman restarts a
 # crash, and podman-restart.service (only restart: always) leaves Outpost
@@ -49,10 +51,26 @@ services:
       # its .env through /hostfs and resolves relative *_DIRs against it
       OUTPOST_DIR: ${OUTPOST_DIR:-}
       FILES_DIR: /app/files
+      # the folders of the modules core serves (mounted below; the *_DIR
+      # values from .env are host paths, see platform/storage/module-dirs.ts)
+      MAPS_PATH: /app/maps
+      MAPS_ASSETS_PATH: /app/maps-assets
+      KNOWLEDGE_PATH: /app/knowledge
+      NETWORK_PATH: /app/network
+      # NetworkManager's dnsmasq leases, through the read-only host root
+      NETWORK_LEASES: /hostfs${NETWORK_LEASES_PATH:-/var/lib/NetworkManager}
     volumes:
       - ${CORE_DATA_DIR:-./data/core}:/app/data
       # the Files screen's shared folder (grows with every upload)
       - ${FILES_DATA_DIR:-./data/files}:/app/files
+      # Maps: regions and partial downloads (large), fonts and sprites
+      - ${MAPS_DATA_DIR:-./data/maps}:/app/maps
+      - ${MAPS_ASSETS_DIR:-./data/maps-assets}:/app/maps-assets
+      # Library: the books (large) and library.xml
+      - ${KNOWLEDGE_CONTENT_DIR:-./data/knowledge}:/app/knowledge
+      # Network: block list, seen devices, hotspot request (the host
+      # helpers in host/network-guard watch this folder)
+      - ${NETWORK_DATA_DIR:-./data/network}:/app/network
       # Host root, read-only: /sys, /etc/os-release, every mounted filesystem
       # (storage card), podman's state DB and healthcheck logs (containers
       # card), and podman.socket (module start/stop; connecting to a unix
@@ -71,96 +89,5 @@ services:
       retries: 3
       start_period: 15s
 
-  # ------------------------------------------------------------------ maps --
-  maps:
-    build:
-      context: .
-      dockerfile: apps/maps/Dockerfile
-    image: ${OUTPOST_REGISTRY:-ghcr.io/faebeee}/outpost-maps:${OUTPOST_TAG:-local}
-    container_name: outpost-maps
-    # runs as node (uid 1000); keep-id maps the host user onto it so the bind
-    # mounts stay writable (needs x-podman.in_pod: false below)
-    userns_mode: "keep-id:uid=1000,gid=1000"
-    network_mode: host
-    environment:
-      PORT: ${MAPS_PORT:-8081}
-      HOST: ${MODULES_BIND_ADDRESS:-127.0.0.1}
-      ALLOWED_ORIGINS: ${MAPS_ALLOWED_ORIGINS:-}
-      DATABASE_URL: ${MAPS_DATABASE_URL:-}
-      DB_LOGGING: ${MAPS_DB_LOGGING:-false}
-    volumes:
-      - ${MAPS_DATA_DIR:-./data/maps}:/app/apps/maps/data
-      - ${MAPS_ASSETS_DIR:-./data/maps-assets}:/app/apps/maps/assets
-    restart: on-failure
-    healthcheck:
-      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:' + (process.env.PORT || 8081) + '/api/status').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))\""]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
-
-  # ------------------------------------------------------------- knowledge --
-  knowledge:
-    build:
-      context: .
-      dockerfile: apps/knowledge/Dockerfile
-    image: ${OUTPOST_REGISTRY:-ghcr.io/faebeee}/outpost-knowledge:${OUTPOST_TAG:-local}
-    container_name: outpost-knowledge
-    # runs as user (uid 1001), see maps
-    userns_mode: "keep-id:uid=1001,gid=1001"
-    network_mode: host
-    environment:
-      PORT: ${KNOWLEDGE_PORT:-8082}
-      BIND_ADDRESS: ${MODULES_BIND_ADDRESS:-127.0.0.1}
-      # core's passthrough serves kiwix under /svc/library/ (kiwix-serve
-      # --urlRootLocation, so its links point there); the web app's Library
-      # screen is /library
-      URL_ROOT: /svc/library
-      # resume downloads of the books selected on the Library screen on start
-      # (nothing is downloaded before something is selected)
-      AUTO_SYNC: ${KNOWLEDGE_AUTO_SYNC:-true}
-    volumes:
-      - ${KNOWLEDGE_CONTENT_DIR:-./data/knowledge}:/data
-    restart: on-failure
-    healthcheck:
-      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:$${PORT:-8082}$${URL_ROOT}/ || exit 1"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 20s
-
-
-  # --------------------------------------------------------------- network --
-  network:
-    build:
-      context: .
-      dockerfile: apps/network/Dockerfile
-    image: ${OUTPOST_REGISTRY:-ghcr.io/faebeee}/outpost-network:${OUTPOST_TAG:-local}
-    container_name: outpost-network
-    # Host networking: `iw station dump` and /proc/net/arp describe the Pi's
-    # Wi-Fi. Runs as the container's root = the host user (rootless), so it
-    # can read but not change the firewall; blocks are enforced by the host
-    # helper host/network-guard (watches NETWORK_DATA_DIR/blocked.macs).
-    network_mode: host
-    environment:
-      PORT: ${NETWORK_PORT:-8085}
-      HOST: ${MODULES_BIND_ADDRESS:-127.0.0.1}
-      NETWORK_IFACE: ${NETWORK_IFACE:-}
-    volumes:
-      - ${NETWORK_DATA_DIR:-./data/network}:/app/data
-      # the DHCP leases (IP, hostname) of NetworkManager's hotspot, read-only
-      - ${NETWORK_LEASES_PATH:-/var/lib/NetworkManager}:/leases:ro
-    restart: on-failure
-    healthcheck:
-      test: ["CMD-SHELL", "python -c \"import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ.get('PORT', '8085') + '/api/status', timeout=4)\""]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
-
-
-
-
-# userns_mode keep-id cannot be combined with a pod.
 x-podman:
   in_pod: false

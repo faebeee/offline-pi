@@ -35,12 +35,13 @@ export function ModuleSwitches() {
           const pending = m.id === pendingId ? control.variables?.action : undefined;
           const d = describe(m, pending);
           const busy = !!pending || !!m.busy;
-          const can = isAdmin && data.control && m.installed && !m.missing.length && !busy;
+          // a module core serves runs without Podman; one without a process of its own can't be switched off
+          const can = isAdmin && (data.control || m.inCore) && m.controllable && m.installed && !m.missing.length && !busy;
           const why = !m.installed
             ? "Not installed: add it with ./install.sh"
             : m.missing.length
               ? `Not configured (${m.missing.join(", ")}): run ./install.sh`
-              : !data.control
+              : !data.control && !m.inCore
                 ? data.controlError
                 : d.line;
           const on = m.installed && m.enabled;

@@ -6,17 +6,15 @@ everything.
 
 ## Workspaces
 
-The root `package.json` declares the workspaces `apps/*`, `apps/maps/*` and
-`packages/*`.
+The root `package.json` declares the workspaces `apps/*` and `packages/*`.
 
 | Workspace | Folder | What it is |
 |---|---|---|
-| `@outpost/core` | `apps/core` | The API, passthrough and supervisor (NestJS) |
+| `@outpost/core` | `apps/core` | The API, the modules (Maps, Library, Network), passthrough and supervisor (NestJS) |
 | `@outpost/web` | `apps/web` | The web app (Vite, React, TanStack) |
-| `@outpost/maps-backend` | `apps/maps/backend` | The maps container's code |
 | `@outpost/ui` | `packages/ui` | Outpost design system (plain CSS and JS, no build) |
 | `@outpost/api-client` | `packages/api-client` | Client generated from core's OpenAPI |
-| `@outpost/maps-shared` | `packages/maps-shared` | The maps container's contract (types) |
+| `@outpost/maps-shared` | `packages/maps-shared` | Shared map types and limits (used by the web app) |
 
 Rules:
 
@@ -52,9 +50,6 @@ Run these from the project root.
 | `npm run typecheck` | Typecheck every workspace |
 | `npm run dev:core` | Build and run core on `:8080` |
 | `npm run dev:web` | Vite dev server for the web app on `:5173` |
-| `npm run dev:maps` | The maps backend and `maps-shared` in watch mode |
-| `npm run maps:setup` | First-run setup of the maps backend in the checkout |
-| `npm run maps:assets:fetch` | Fetch the map fonts and sprites |
 | `npm run api:gen` | Build core, write `packages/api-client/openapi.json`, regenerate the client |
 
 Any workspace's dev task also works with
@@ -118,9 +113,12 @@ in core need a restart of `dev:core`.
 
 - Core reads Linux `/proc` and `/sys` for the System screen, so that screen
   needs a Linux host.
-- Without Podman, point core at module processes by hand:
-  `MODULES=maps MAPS_PORT=8081 npm run dev:core`, with
-  `npm run dev:maps` next to it.
+- Maps, Library and Network run inside core. To try them, list them in
+  `MODULES` and point core at their folders and tools, for example
+  `MODULES=maps,knowledge MAPS_DATA_DIR=./data/maps PMTILES_BIN=/path/to/pmtiles
+  KIWIX_SERVE_BIN=/path/to/kiwix-serve KIWIX_MANAGE_BIN=/path/to/kiwix-manage
+  npm run dev:core` (macOS builds: go-pmtiles and kiwix-tools releases).
+  The variables are in `apps/core/src/platform/storage/module-dirs.ts`.
 - `CORE_URL` points the dev server at another core, for example the Pi:
   `CORE_URL=http://raspberrypi.local:8080 npm run dev:web`.
 - To test the real images, run `./start.sh`: with local changes it builds

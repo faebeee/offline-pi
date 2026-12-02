@@ -1,7 +1,8 @@
 // The network domain's contract: the devices on the Pi's Wi-Fi hotspot and
-// the block list. The network container (Python) speaks snake_case;
-// infrastructure/network.mappers.ts maps it onto these classes.
-import { IsOptional, IsString, MaxLength } from 'class-validator';
+// the block list (application/network.ts builds these from iw, the lease
+// files and the data folder; the files there keep the container's
+// snake_case, infrastructure/network.store.ts).
+import { IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 
 /** The host helper (host/network-guard) that turns the block list into a firewall rule. */
 export class BlockEnforcer {
@@ -120,4 +121,20 @@ export class SetDeviceNameRequest {
   @IsString()
   @MaxLength(40)
   name?: string | null;
+}
+
+/**
+ * Switch the hotspot (hotspot.request for the host helper). Only the
+ * scripts on the Pi send it (./manage.sh network hotspot); not in the
+ * OpenAPI document, refused for every browser session.
+ */
+export class HotspotSwitchRequest {
+  @IsIn(['on', 'off'])
+  state!: 'on' | 'off';
+
+  /** the Wi-Fi interface to run it on (only with "on") */
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Za-z0-9._-]{1,15}$/)
+  interface?: string;
 }

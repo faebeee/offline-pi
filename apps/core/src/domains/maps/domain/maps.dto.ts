@@ -1,6 +1,5 @@
-// The maps domain's contract. It mirrors @outpost/maps-shared (the maps
-// container's own types); infrastructure/maps.mappers.ts checks at compile
-// time that the container's shapes fit these classes.
+// The maps domain's contract (the API the web app sees). The shapes kept on
+// disk and sent between outposts are in maps.model.ts.
 import { Type } from 'class-transformer';
 import { IsBoolean, IsInt, IsLatitude, IsLongitude, IsOptional, IsString, Length, Matches, Max, Min } from 'class-validator';
 
@@ -231,7 +230,7 @@ export class MapsStatus {
   ready!: boolean;
 }
 
-/** Where the browser loads a region's map data from (core's passthrough). */
+/** Where the browser loads a region's map data from (/svc/maps/). */
 export class MapsLinks {
   /** e.g. /svc/maps/pmtiles/{name}.pmtiles */
   pmtiles!: string;

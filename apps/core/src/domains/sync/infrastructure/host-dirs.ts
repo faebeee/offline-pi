@@ -16,12 +16,6 @@ export function hostDir(envVar: string, fallback: string): string | null {
   return HOST_ROOT === '/' ? resolve(APPS_DIR, '..', dir) : null;
 }
 
-/** MAPS_DATA_DIR/regions: the regions' .pmtiles files. */
-export function mapsRegionsDir(): string | null {
-  const d = hostDir('MAPS_DATA_DIR', './data/maps');
-  return d ? join(d, 'regions') : null;
-}
-
 /**
  * A path on the host that a bundle may be imported from (a USB drive):
  * absolute, no "..", not in the kernel's or the system's folders.

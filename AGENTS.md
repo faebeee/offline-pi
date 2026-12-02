@@ -2,9 +2,10 @@
 
 Outpost is **one app** meant to run offline on a host like a Raspberry Pi:
 one Podman Compose project, one set of scripts, one `.env`, one port. It is
-made of **modules** (maps, library, network, ...), each a container behind
-**core**. Core is the **one API** (NestJS, one domain module per feature)
-and serves the **one web app** (`apps/web`, React + TanStack), so the user
+made of **modules** (maps, library, network, ...), chosen at install and
+served by **core**, the one container. Core is the **one API** (NestJS, one
+domain module per feature, the modules included) and serves the **one web
+app** (`apps/web`, React + TanStack), so the user
 works with every module through a single UI. The code is a **Turborepo
 monorepo on npm workspaces**: every module is an app in `apps/`, shared code
 lives in `packages/`. Read this before adding a feature or a module or
@@ -19,7 +20,7 @@ compose.macos.yml        # added on macOS (lib/common.sh): what the remote API l
 .env                     # gitignored; written by install.sh only
 get.sh                   # one-line install: installs git, clones, runs install.sh
 install.sh               # choose modules + data folder, get images, autostart, start.sh
-start.sh                 # get images, (re)create containers; core starts modules
+start.sh                 # get the image, (re)create core; core starts the modules
 stop.sh                  # stop core, then every module (nothing removed)
 update.sh                # move to the newest release tag, then its install.sh --yes
 manage.sh                # status, start/stop, logs, users, module commands
@@ -45,7 +46,7 @@ tsconfig.base.json       # shared TypeScript base config
 .github/dependabot.yml   # keeps pinned actions and base images current
 .github/release-signers  # SSH keys release tags are signed with (update.sh checks)
 .shellcheckrc            # shellcheck settings
-apps/<name>/             # one module: Dockerfile, code, module.json, README
+apps/<name>/             # one module or screen: module.json, README (code in core and web)
 apps/core/               # the API (domains), passthrough, supervisor (always on)
 apps/logs/               # a screen served by core: module.json + README only
 apps/diagnostics/        # the same: troubleshooting checks (core domain diagnostics)
@@ -61,11 +62,10 @@ apps/missions/           # mission planning, served by core (domain missions)
 apps/web/                # the web app: every screen of every module
 apps/web/sw/sw.js        # its service worker (installed app, offline shell)
 apps/landing/            # the project's landing page (static, not on the Pi)
-apps/maps/backend/       # a module's container code (API, data, jobs)
 apps/assistant/          # questions to the host's Ollama, served by core (domain assistant)
 packages/ui/             # @outpost/ui: Outpost design system (DESIGN.md)
 packages/api-client/     # @outpost/api-client: generated from core's OpenAPI
-packages/maps-shared/    # @outpost/maps-shared: maps container contract
+packages/maps-shared/    # @outpost/maps-shared: map types and limits for the web app
 host/hotspot-pi/         # host-level utility, no container (see below)
 host/network-guard/      # host-level: enforces the network module's block list (root)
 host/hotspot-name/       # host-level: <name>.local on the hotspot (avahi + dnsmasq, root)
@@ -83,8 +83,9 @@ data/                    # gitignored default home of every *_DIR
   and, where it makes sense, `dev` scripts. `turbo.json` orders them
   (`^build` first), so `npm run build`, `npm run typecheck` and
   `npx turbo run dev --filter=<workspace>` work from the root.
-- Modules without a JS build (network: Python, knowledge: kiwix) live in
-  `apps/` without a `package.json`; npm and turbo ignore them.
+- A module or screen served by core (maps, knowledge, network, files, ...)
+  is an `apps/<name>/` folder with only its `module.json` and README; npm
+  and turbo ignore it (no `package.json`).
 - `@outpost/core` depends on `@outpost/web`, so `turbo prune
   @outpost/core` and `turbo run build --filter=@outpost/core` include
   the web app; core's image serves its `dist/`. The web app's packages are
@@ -112,8 +113,10 @@ browser ──> core :8080 (http:// and https:// on the same port)
             ├─ /api/docs         Swagger UI (/api/openapi.json)
             ├─ /socket.io        live updates, one namespace per domain
             ├─ /ui/              @outpost/ui
-            └─ /svc/<module>/*   passthrough to a module's raw files
-core ──HTTP/WS──> maps :8081 · knowledge :8082 · network :8085
+            └─ /svc/<module>/*   a module's raw files (maps: core itself;
+                                 library: passed to kiwix-serve)
+core ──spawn──> kiwix-serve :8082 (Library, 127.0.0.1, KNOWLEDGE_PORT)
+core ──execFile──> pmtiles (map downloads) · kiwix-manage · iw (hotspot)
 core ──HTTP──> the host's Ollama :11434 (Assistant, if set up)
 ```
 
@@ -122,39 +125,54 @@ core ──HTTP──> the host's Ollama :11434 (Assistant, if set up)
   - `/`: the web app (`apps/web`), with an `index.html` fallback for its
     client-side routes (`src/platform/web/web.ts`),
   - `/api/<domain>/*`: its API. Each feature is a **domain module** in
-    `src/domains/<name>/` that talks to its module's container
-    (see "Core: domains"),
+    `src/domains/<name>/` (see "Core: domains"),
   - `/socket.io`: one Socket.IO server, one namespace per domain
-    (`/system`, `/maps`, `/logs`); domains bridge their container's live
-    feed (SSE, WebSocket) onto it,
-  - `/svc/<module path>/`: a streaming passthrough to each installed module
-    (`src/platform/passthrough/passthrough.ts`) for what is not JSON: map
-    tiles, fonts, sprites, `.pmtiles` range requests, kiwix articles.
-    WebSockets, SSE and range requests included. **Read only** (GET/HEAD;
-    anything else is 405) and without the browser's cookie or token: the
-    containers trust whatever reaches them, so every change goes through
-    core's API, where login, role and CSRF header are checked,
+    (`/system`, `/maps`, `/logs`, ...),
+  - `/svc/<module path>/`: a module's raw files, for what is not JSON.
+    Maps (tiles, fonts, sprites, `.pmtiles` range requests) is answered by
+    its domain (`ModulesService.servedByCore`); the Library's kiwix
+    articles go through a streaming passthrough to `kiwix-serve`
+    (`src/platform/passthrough/passthrough.ts`, WebSockets and range
+    requests included). **Read only** (GET/HEAD; anything else is 405) and
+    without the browser's cookie or token: a module's process trusts
+    whatever reaches it, so every change goes through core's API, where
+    login, role and CSRF header are checked,
   - `/ui/`: the shared Outpost package.
 
   Everything under `/api/` and `/svc/` and every Socket.IO connection needs
   a login (see "Accounts and login").
-- **Modules** listen on `MODULES_BIND_ADDRESS` (127.0.0.1) on an internal
-  port, so they are never exposed on their own. They have **no UI of their
-  own**: an API, data and jobs. The browser only ever talks to one origin:
-  no CORS, no ports in links.
-- **Start/stop**: core talks to the user's `podman.socket` (libpod REST,
-  `src/modules/podman.service.ts`). Which installed modules run is chosen
-  on the dashboard and stored in `CORE_DATA_DIR/modules.json` (the modules
-  switched *off*). Every service, core included, uses
-  `restart: on-failure`: podman restarts a crash but not a stop (no
-  `restart: always`, so `podman-restart.service` skips Outpost). **At
+- **Modules** (Maps, Library, Network) are optional features served by
+  core (`"service": "core"`, `"optional": true` in the manifest; `inCore`
+  in the registry): their logic is in core's domains, their data in their
+  own `*_DIR`, mounted into core (paths and tools:
+  `src/platform/storage/module-dirs.ts`: `MODULE_DIRS`, `MODULE_BINS`;
+  never hard-code a container path). A native program a module needs runs
+  as core's child process on `MODULES_BIND_ADDRESS` (127.0.0.1), never
+  exposed on its own (the Library's `kiwix-serve`), or is called with
+  `execFile`, never through a shell (`pmtiles`, `kiwix-manage`, `iw`);
+  core's image carries them, checksum-pinned (`apps/core/Dockerfile`,
+  stage `tools`). The browser only ever talks to one origin: no CORS, no
+  ports in links.
+- **Start/stop**: which installed modules run is chosen on the dashboard
+  and stored in `CORE_DATA_DIR/modules.json` (the modules switched
+  *off*). A domain that runs a process for its module calls
+  `ModulesService.attach(id, { state, start, stop })` (start must be
+  idempotent: `attach()` and `reconcile()` may both call it) and
+  supervises it (restart with backoff, a clean stop, its output in core's
+  logger; `domains/library/infrastructure/process-supervisor.ts`). A
+  module without a process is on while installed (not `controllable`).
+  Core uses `restart: on-failure`: podman restarts a crash but not a stop
+  (no `restart: always`, so `podman-restart.service` skips Outpost). **At
   boot** the systemd user unit `outpost.service` (`lib/autostart.sh`,
   enabled by `install.sh`, with lingering) runs `start.sh --boot`, which
   starts the existing core container. When core starts it brings every
-  module into its desired state (`ModulesService.reconcile`).
-- **Installed vs running**: `MODULES` in `.env` (written by `install.sh`) is
-  what gets built and has a container. The dashboard can only start
-  installed modules; adding one means re-running `./install.sh`.
+  module into its desired state (`ModulesService.reconcile`). Core still
+  talks to the user's `podman.socket` (libpod REST,
+  `src/platform/modules/podman.service.ts`) for its own container's state
+  and would start a module with a container of its own through it.
+- **Installed vs running**: `MODULES` in `.env` (written by `install.sh`)
+  says which modules are shown, get their data folder and run their
+  hooks. Adding one means re-running `./install.sh`.
 
 ## Core: domains
 
@@ -168,24 +186,25 @@ apps/core/src/domains/<name>/
   <name>.module.ts      # Nest module, imported in src/app.module.ts
   api/                  # <name>.controller.ts: routes under /api/<name>/
   application/          # use cases with logic (may combine domains)
-  infrastructure/       # <name>.client.ts: talks to the container, mappers
+  infrastructure/       # stores (JsonFile), files, parsers, clients of a process or the host
   domain/               # <name>.dto.ts: the domain's model = the API contract
   <name>.events.ts      # Socket.IO namespace /<name> (optional)
 ```
 
-- **Talking to a container**: `UpstreamService.client('<module id>')` gives
-  an `UpstreamClient` (base URL from the manifest). It maps failures to the
-  errors the web app expects: not installed 404, not running 503 (with
-  `Retry-After`), upstream 4xx/5xx with the upstream message. Controllers may
-  call the infrastructure client directly for 1:1 calls; anything with logic
-  goes in `application/`.
+- **A module's domain** answers 404 while the module isn't installed
+  (`ModulesService.isInstalled(id)`; Maps: `maps-installed.guard.ts`),
+  like the screens expect.
+- **Talking to a module's process** (kiwix-serve):
+  `UpstreamService.client('<module id>')` gives an `UpstreamClient` (base
+  URL from the manifest). It maps failures to the errors the web app
+  expects: not installed 404, not running 503 (with `Retry-After`),
+  upstream 4xx/5xx with the upstream message. Anything with logic goes in
+  `application/`.
 - **The contract**: request and response types are **classes** in
   `*.dto.ts` files; the `@nestjs/swagger` CLI plugin (`nest-cli.json`) turns
   them, the controllers' return types and their doc comments into the OpenAPI
   document. No interfaces for API types (the plugin can't see them). Request
   DTOs need `class-validator` decorators (`ValidationPipe` whitelists).
-  Map the container's shapes to the domain model in `infrastructure/`
-  (e.g. network: snake_case -> camelCase).
 - **Operation ids** are `<controller without "Controller"><Method>`
   (`MapsController.regions` -> `mapsRegions` -> `useMapsRegions()`), so name
   controller methods for the client.
@@ -233,8 +252,15 @@ guide: `docs/03-modules/14-users.md`.
   - the rules in `auth.middleware.ts` compare `rulePath()` (lower case,
     slashes collapsed), and routing is case-sensitive (`main.ts`): never
     match a raw `req.path` against a prefix;
-  - a container's API is never reachable from the browser except through a
-    core domain: the passthrough is read only (see above);
+  - a module's process (kiwix-serve) is never reachable from the browser
+    except through core: the passthrough is read only (see above);
+  - a native tool runs with `execFile`/`spawn` and an argument list, never
+    through a shell, with a timeout; its input is checked first (MACs,
+    interface names, file names);
+  - what only the Pi's own scripts may do (the hotspot switch) checks
+    `SessionUser.local` and refuses every browser session, admins
+    included, and stays out of the OpenAPI document
+    (`@ApiExcludeEndpoint()`; `POST /api/network/hotspot`);
   - a check followed by an `await` and then a write must check again after
     the `await` (`UsersStore.create`: the first-run setup and duplicate
     names), and a rate limit counts an attempt when it starts;
@@ -341,17 +367,19 @@ and `RunService` get a case for it. Tests: `npm test` in `apps/core`
 A feature may combine domains: import the other domain's Nest module and
 inject its exported client or service. A screen may also use another
 domain's hooks and namespaces (e.g. a Maps layer drawn from another domain's
-`useXxx()` hook and its Socket.IO namespace). Never call another module's container from the browser.
+`useXxx()` hook and its Socket.IO namespace). Never call a module's process (kiwix-serve) from the browser except through `/svc/`.
 
 ## Adding a module
 
-1. `apps/<name>/` with a `Dockerfile` and the code. `<name>` is the
-   compose service name, the container is `outpost-<name>`. A JS module
-   is a workspace (`package.json` named `@outpost/<name>`, or nested
-   workspaces like `apps/maps/backend`, added to the root `workspaces`);
-   run `npm install` at the root to update the lockfile.
-2. `apps/<name>/module.json`, **one key per line** (the shell scripts
-   read it with `sed`, arrays on one line):
+A module (an optional feature chosen in `install.sh`) is served by core,
+like Maps, Library and Network: its logic is a domain of core, its data a
+`*_DIR` of its own mounted into core, a native tool it needs is in core's
+image. No container, no port, no image of its own: installs stay fast and
+small.
+
+1. `apps/<name>/module.json` (and an `apps/<name>/README.md`; nothing
+   else there), **one key per line** (the shell scripts read it with
+   `sed`, arrays on one line). `<name>` is the module's id in `MODULES`:
 
    ```json
    {
@@ -360,12 +388,8 @@ domain's hooks and namespaces (e.g. a Maps layer drawn from another domain's
      "label": "Radio",
      "icon": "signal",
      "description": "One line for the home page tile.",
-     "service": "<name>",
+     "service": "core",
      "path": "/radio/",
-     "portEnv": "RADIO_PORT",
-     "port": 8089,
-     "stripPrefix": true,
-     "health": "/api/status",
      "dirs": ["RADIO_DATA_DIR"],
      "optional": true,
      "requires": [],
@@ -373,16 +397,16 @@ domain's hooks and namespaces (e.g. a Maps layer drawn from another domain's
    }
    ```
 
-   - `path`: the module's route in the web app (`/radio/`); core's
-     passthrough to the container is `/svc` + path (`/svc/radio/`).
-     `stripPrefix: true` forwards `/svc/radio/x` as `/x`, `false` keeps the
-     prefix (for servers that support a URL root, like kiwix's
-     `--urlRootLocation=/svc/library`).
-   - A screen core serves itself (System, Logs, Board) has
-     `"service": "core"`, no `portEnv` and `"optional": false`: no
-     container, always on; its domain and screen are added as in steps 6
-     and 7. A feature whose data is small and needs no program or device
-     of its own belongs here, with its data in `CORE_DATA_DIR`.
+   - `service`: `"core"`. `optional: true` makes it a module chosen in
+     `install.sh`; `false` a screen that is always there (System, Board,
+     Files, ...: their data in `CORE_DATA_DIR`, or a `*_DIR` of their own
+     like Files' `FILES_DATA_DIR`).
+   - `path`: the module's route in the web app (`/radio/`); its raw files
+     are under `/svc` + path (`/svc/radio/`), answered by its domain
+     (`ModulesService.servedByCore`) or, with `portEnv`/`port` (and
+     `stripPrefix`, `health`), passed through to a process core runs for
+     it on loopback (the Library: `kiwix-serve`, `stripPrefix: false` for
+     its `--urlRootLocation=/svc/library`).
    - `admin`: optional, `true` makes the screen admins only (System, Logs,
      Settings, Diagnostics, Users): hidden from users' nav and tiles
      (`adminOnly` in `/api/modules`), its route wrapped in `<AdminOnly>`
@@ -393,24 +417,38 @@ domain's hooks and namespaces (e.g. a Maps layer drawn from another domain's
    - `nav`: `"apps"` (top of the nav) or `"system"` (the bottom group);
      default: optional modules are apps, core screens system. Board is a
      core screen with `"nav": "apps"`.
-   - `port`: the default internal port, the same as in `.env.example`
-     and `compose.yml`. Core uses it when `portEnv` is not in `.env`
+   - `port`: the default internal port of its process, the same as in
+     `.env.example`. Core uses it when `portEnv` is not in `.env`
      (`install.sh` writes `.env` once, so an older install lacks the
      variables of modules added later).
    - `requires`: env vars that must be non-empty before it may start (e.g.
-     `RADIO_DEVICE`, set by its configure hook). For a screen core serves
-     itself: while one is empty the screen counts as not installed, hidden
-     from nav and home, its API 404 (the Assistant without
-     `ASSISTANT_OLLAMA_URL`). `dependsOn`: installed
+     `RADIO_DEVICE`, set by its configure hook). While one is empty the
+     module counts as not configured; a screen core serves always counts
+     as not installed then, hidden from nav and home, its API 404 (the
+     Assistant without `ASSISTANT_OLLAMA_URL`). `dependsOn`: installed
      modules started with it.
-   - `dirs`: its bind-mounted `*_DIR` vars (checked by `start.sh`).
+   - `dirs`: its `*_DIR` vars (checked by `start.sh`, set by
+     `storage_configure`).
    - core picks up the manifest at the next build (its Dockerfile copies
      every `apps/*/module.json` into the image; in development it reads them
      from the checkout): home tile, nav entry, start/stop, the upstream URL
-     and the passthrough come from it.
-3. A service block in `compose.yml` (see "Compose rules").
+     and the `/svc/` path come from it.
+2. Its folders in core's compose service: a volume
+   `${RADIO_DATA_DIR:-./data/radio}:/app/radio` and the variable
+   `RADIO_PATH: /app/radio`, a `MODULE_DIRS` entry in
+   `src/platform/storage/module-dirs.ts` (`RADIO_PATH`, else `RADIO_DATA_DIR`
+   for development), and the pair in `core_mounted_dirs`
+   (`lib/modules.sh`), so the folder exists when the module isn't
+   installed (compose can't mount conditionally).
+3. A native tool it needs: in the `tools` stage of `apps/core/Dockerfile`
+   (pinned version and checksum, per architecture) or from Debian in the
+   runtime stage, with a `MODULE_BINS` entry. Called with `execFile`
+   (never a shell); a long-running one supervised by its domain and
+   attached with `ModulesService.attach()` (see "How it fits together").
+   A device: `devices:` on core's service from an `.env` variable, like
+   `VCIO_DEVICE`.
 4. Its settings in `.env.example`, prefixed with the module name
-   (`RADIO_PORT`, `RADIO_DATA_DIR`, ...), with the next free internal port.
+   (`RADIO_DATA_DIR`, `RADIO_PORT` if it has a process, ...).
 5. Optional `lib/modules/<name>.sh` with hooks (dashes in the name become
    underscores, e.g. `field_radio_configure`):
    - `<name>_configure`: install.sh, every run while installed: prompts
@@ -420,29 +458,28 @@ domain's hooks and namespaces (e.g. a Maps layer drawn from another domain's
      anything optional only with `INSTALL_ADVANCED=true` (`--advanced`).
    - `<name>_post_start`: install.sh, last of all, after start.sh: what
      may cut the connection (Network switches the hotspot here).
-   - `<name>_post_build`: install.sh, once the images are there (one-off
-     setup). An image must build from the checkout alone: CI builds it.
-   - `<name>_manage` / `<name>_usage`: `./manage.sh <name> <cmd>`; return 2
-     for "unknown command" (prints the usage).
+   - `<name>_manage` / `<name>_usage`: `./manage.sh <name> <cmd>`, through
+     core's API (`core_api`, the local token; never `podman exec`); return
+     2 for "unknown command" (prints the usage).
 6. Its domain in core (`apps/core/src/domains/<name>/`, see "Core:
-   domains") and its screen in the web app (`apps/web/src/routes/<path>.tsx`
-   + `src/features/<name>/`, see "Web UI"). The container itself serves no
-   UI.
-7. A row in the root `README.md` module table and an `apps/<name>/README.md`,
-   plus its user page in `docs/03-modules/` and a row in the module table
-   of `docs/01-overview/README.md`.
-8. Its `*_DIR` vars in `uninstall.sh`'s config block, its name in the
-   image pattern there, and the service in both matrices of
-   `.github/workflows/images.yml`.
+   domains"; 404 while not installed) and its screen in the web app
+   (`apps/web/src/routes/<path>.tsx` + `src/features/<name>/`, see "Web
+   UI").
+7. A row in the root `README.md` module table and its README, plus its
+   user page in `docs/03-modules/` and a row in the module table of
+   `docs/01-overview/README.md`.
+8. Its `*_DIR` vars in `uninstall.sh`'s config block.
 
-**Or inside core.** A feature whose data is small and that needs no
-program, device or host access of its own (Board, Supplies, Files) is a
-domain of core, not a container: `apps/<name>/module.json` with
-`"service": "core"`, `"optional": false`, `"nav": "apps"` and no
-`portEnv`; its data in `CORE_DATA_DIR` through `JsonFile`
-(`src/platform/storage/json-file.ts`), or a `*_DIR` of its own mounted into
-core when it grows (Files: `FILES_DATA_DIR`). Steps 1 (manifest only), 6 and
-7 apply. Fewer containers make installs faster and simpler; prefer this.
+**With a container of its own** (only when a module can't live in core,
+e.g. it needs a runtime core's image can't carry): `apps/<name>/Dockerfile`
+and its code, `"service": "<name>"` (the compose service; the container is
+`outpost-<name>`), a service block in `compose.yml` (see "Compose rules")
+binding `MODULES_BIND_ADDRESS` on its `portEnv`, a `health` path, the
+service in both matrices of `.github/workflows/images.yml` and in
+`uninstall.sh`'s image pattern, and optionally a `<name>_post_build` hook
+(install.sh, once the images are there). The scripts create and start it
+(`container_modules`), core starts and stops it through `podman.socket`
+and passes `/svc/<path>` through to it.
 
 **Limits on what grows.** Every store and every input from outside has an
 upper bound, so a full disk, a hostile peer or a script can't take the Pi
@@ -507,12 +544,15 @@ then sources `lib/common.sh` (and what else it needs).
 - **`start.sh`** `[--build] [--no-cache] [--boot]`: requires `.env`
   (`log_error "Run ./install.sh first."`, never prompts). Checks every
   `*_DIR` exists (`active_dir_vars`; with `--boot` it waits up to 2 min for
-  a drive to mount), `get_images`,
-  `compose up -d --no-start --force-recreate <modules>`, removes containers
-  of modules no longer installed and the containers and images of retired
-  modules (`retired_modules` in `lib/modules.sh`, e.g. files, now part
-  of core), then `compose up -d --force-recreate core`
-  (core starts the modules). `--force-recreate` is required: podman-compose
+  a drive to mount; `ensure_core_dirs` creates the folders core mounts
+  for modules that aren't installed), `get_images` (core and the
+  installed modules with a container: `container_modules`),
+  `compose up -d --no-start --force-recreate <those modules>`, removes
+  containers of modules no longer installed and the containers and images
+  of retired modules and of modules core now serves (`retired_modules`,
+  `has_container` in `lib/modules.sh`: files, maps, knowledge, network,
+  ...), then `compose up -d --force-recreate core` (core starts the
+  modules). `--force-recreate` is required: podman-compose
   only replaces a container when the compose config changed, not the image.
   On macOS it starts the Podman machine if needed and forwards `PORT` from
   the Mac into it (`macos_expose_port`). Waits until core answers, then
@@ -564,7 +604,9 @@ then sources `lib/common.sh` (and what else it needs).
   scripts parse their config with an allow-list of keys
   (`read_config` in `hotspot-fallback.sh`). Core writes to `CORE_DATA_DIR` (`modules.json`, `history.json`,
   `board.json`, `supplies.json`, `users.json`, `sessions.json`,
-  `cli.token`, `update.json`, `instance.json`, `sync/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `device-names.json`, `activity.json`) and the Files folder (`FILES_DATA_DIR`).
+  `cli.token`, `update.json`, `instance.json`, `sync/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `device-names.json`, `activity.json`, `places.json`) and the Files folder (`FILES_DATA_DIR`),
+  and the folders of the modules it serves (`MAPS_DATA_DIR`,
+  `MAPS_ASSETS_DIR`, `KNOWLEDGE_CONTENT_DIR`, `NETWORK_DATA_DIR`).
 - Every compose call goes through `compose` in `lib/common.sh`, which adds
   `-p outpost -f compose.yml --env-file .env` and prefers `podman compose`
   over `podman-compose`. On macOS it always uses `podman-compose` (`podman
@@ -664,7 +706,8 @@ Every bind-mounted directory that can grow is relocatable through its own
 path in `compose.yml`. That is what lets a user put data on an SSD instead of
 the SD card.
 
-- `compose.yml`: `- ${MAPS_DATA_DIR:-./data/maps}:/app/data`.
+- `compose.yml` (core's service): `- ${MAPS_DATA_DIR:-./data/maps}:/app/maps`
+  and `MAPS_PATH: /app/maps` (see "Adding a module", step 2).
 - `.env.example`: a comment per dir saying what grows there; its default
   `./data/<name>` also gives its name inside the data folder.
 - `install.sh` asks for **one** data folder on every run
@@ -702,7 +745,7 @@ apps/web/src/
 - **Data only through `@outpost/api-client`**: generated hooks for REST
   (`useMapsRegions()`, ...), `useSocketEvent("/<domain>", ...)`
   (`src/app/realtime.ts`) for live updates, updating the Query cache. No
-  hand-written `fetch` to `/api`, never a module's container directly; raw
+  hand-written `fetch` to `/api`, never a module's process directly; raw
   files (tiles, `.pmtiles`, kiwix pages) through `/svc/<module>/`.
 - **Every screen** is `<Screen module="<id>" title=...>` (header with the
   account button and theme toggle, content, module nav; the status strip is shared) and, for a

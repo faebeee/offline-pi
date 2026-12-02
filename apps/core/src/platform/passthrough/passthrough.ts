@@ -12,10 +12,12 @@ const logger = new Logger('Gateway');
 const HOP = ['connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'te', 'trailer', 'upgrade'];
 
 /**
- * Passthrough from core's port to the modules on loopback, for what is not
- * JSON API: map tiles, fonts, sprites, pmtiles range requests, kiwix
- * articles. /svc/maps/x goes to http://127.0.0.1:MAPS_PORT/x (or
- * /svc/library/x when the module wants the prefix, stripPrefix: false).
+ * Passthrough from core's port to a module's process on loopback, for what
+ * is not JSON API: kiwix articles (/svc/library/x goes to
+ * http://127.0.0.1:KNOWLEDGE_PORT/svc/library/x, stripPrefix: false keeps
+ * the prefix). A module core serves itself without a process (Maps:
+ * tiles, fonts, sprites, pmtiles ranges) is answered by its domain's
+ * routes instead (ModulesService.servedByCore).
  * Everything the web app does goes through core's API (/api/<domain>/...). Streams both ways, so SSE, range requests (pmtiles)
  * and large downloads pass through unbuffered; WebSocket upgrades are piped
  * by attachUpgrade(). The browser keeps one origin, so the modules need no
@@ -23,6 +25,8 @@ const HOP = ['connection', 'keep-alive', 'proxy-connection', 'transfer-encoding'
  */
 export function gatewayMiddleware(modules: ModulesService) {
   return (req: Request, res: Response, next: NextFunction) => {
+    // a module core serves itself (Maps): its domain's routes answer
+    if (modules.servedByCore(req.path)) return next();
     const m = modules.forPath(req.path);
     if (!m) {
       if (req.path === SVC_PREFIX || req.path.startsWith(`${SVC_PREFIX}/`)) {

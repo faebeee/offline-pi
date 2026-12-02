@@ -29,8 +29,10 @@ import type {
   EmergencyArticle,
   EmergencyIndex,
   LibraryCatalog,
+  LibraryFileList,
   LibrarySearchParams,
   LibrarySync,
+  PruneResult,
   SearchResponse,
   SelectionRequest,
   StartSyncRequest
@@ -543,6 +545,177 @@ export const useLibraryStartSync = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getLibraryStartSyncMutationOptions(options), queryClient);
+    }
+    export const getLibraryFilesUrl = () => {
+
+
+
+
+  return `/api/library/files`
+}
+
+/**
+ * @summary The book files on disk: which are served and selected, what is missing, what prune would delete. Admins only.
+ */
+export const libraryFiles = async ( options?: Parameters<typeof apiFetch>[1]): Promise<LibraryFileList> => {
+
+  return apiFetch<LibraryFileList>(getLibraryFilesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getLibraryFilesQueryKey = () => {
+    return [
+    `/api/library/files`
+    ] as const;
+    }
+
+
+export const getLibraryFilesQueryOptions = <TData = Awaited<ReturnType<typeof libraryFiles>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof libraryFiles>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLibraryFilesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof libraryFiles>>> = ({ signal }) => libraryFiles({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof libraryFiles>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type LibraryFilesQueryResult = NonNullable<Awaited<ReturnType<typeof libraryFiles>>>
+export type LibraryFilesQueryError = ErrorType<unknown>
+
+
+/** @summary The book files on disk: which are served and selected, what is missing, what prune would delete. Admins only. */
+export function useLibraryFiles<TData = Awaited<ReturnType<typeof libraryFiles>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof libraryFiles>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof libraryFiles>>,
+          TError,
+          Awaited<ReturnType<typeof libraryFiles>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The book files on disk: which are served and selected, what is missing, what prune would delete. Admins only. */
+export function useLibraryFiles<TData = Awaited<ReturnType<typeof libraryFiles>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof libraryFiles>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof libraryFiles>>,
+          TError,
+          Awaited<ReturnType<typeof libraryFiles>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The book files on disk: which are served and selected, what is missing, what prune would delete. Admins only. */
+export function useLibraryFiles<TData = Awaited<ReturnType<typeof libraryFiles>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof libraryFiles>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The book files on disk: which are served and selected, what is missing, what prune would delete. Admins only. */
+export function useLibraryFiles<TData = Awaited<ReturnType<typeof libraryFiles>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof libraryFiles>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getLibraryFilesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getLibraryPruneUrl = () => {
+
+
+
+
+  return `/api/library/prune`
+}
+
+/**
+ * @summary Delete old versions of books and books (and partial downloads) no longer selected. Admins only.
+ */
+export const libraryPrune = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PruneResult> => {
+
+  return apiFetch<PruneResult>(getLibraryPruneUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getLibraryPruneMutationKey = () => ['libraryPrune'] as const;
+
+export const getLibraryPruneMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof libraryPrune>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof libraryPrune>>, TError,void, TContext> => {
+
+const mutationKey = getLibraryPruneMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof libraryPrune>>, void> = () => {
+
+
+          return  libraryPrune(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LibraryPruneMutationResult = NonNullable<Awaited<ReturnType<typeof libraryPrune>>>
+
+    export type LibraryPruneMutationError = ErrorType<unknown>
+
+
+    /** @summary Delete old versions of books and books (and partial downloads) no longer selected. Admins only. */
+export const useLibraryPrune = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof libraryPrune>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof libraryPrune>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getLibraryPruneMutationOptions(options), queryClient);
     }
     export const getLibraryCatalogUrl = () => {
 

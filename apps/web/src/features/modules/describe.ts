@@ -8,6 +8,8 @@ export function describe(m: ModuleStatus, pending?: "start" | "stop"): { tone: S
   const busy = pending ?? m.busy;
   if (busy) return { tone: "cau", badge: busy === "start" ? "Starting" : "Stopping", line: "" };
   if (m.missing.length) return { tone: "cau", badge: "Not configured", line: "Run ./install.sh" };
+  // part of core without a process of its own: on while installed
+  if (m.inCore && !m.controllable) return { tone: "ok", badge: "Running", line: "Part of Outpost" };
   if (m.state === "missing") return { tone: "crit", badge: "No container", line: "Run ./start.sh" };
   if (m.state === "running") {
     if (m.health === "unhealthy") return { tone: "crit", badge: "Unhealthy", line: "Running" };

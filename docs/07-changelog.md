@@ -23,12 +23,38 @@ under **Unreleased**.
   `/etc/hotspot-fallback.env` and run
   `./manage.sh network hotspot-name outpost`; the new Wi-Fi name starts
   with the next boot, and phones join it once.
+- **Maps, Library and Network are part of core**: Outpost is now one
+  container. They are still chosen in `./install.sh`, but have no
+  container, image or port of their own; core's image carries the tools
+  they need (`pmtiles`, `kiwix-serve`, `iw`). Faster updates, less memory,
+  less to download. Updating removes the old `outpost-maps`,
+  `outpost-knowledge` and `outpost-network` containers and images; every
+  data folder stays where it is.
+- Maps: the places you saved move from `MAPS_DATA_DIR/offline-maps.db` to
+  `CORE_DATA_DIR/places.json` at the first start (the old file is kept as
+  `offline-maps.db.migrated`). New setting `PLACES_MAX_MB` (16). Fonts and
+  sprites are fetched by core at its first start when online. A Postgres
+  database for the places (`MAPS_DATABASE_URL`) is no longer supported.
+- Library: core downloads the books itself and runs `kiwix-serve`; it can
+  still be switched off on the home page. A download the old container
+  left half-finished may start over once. `./manage.sh knowledge sync`
+  now returns at once; the progress is on the Library screen.
+- Network: `./manage.sh network` commands go through core;
+  `./manage.sh network hotspot on IFACE` picks the interface. The host
+  helper (`./manage.sh network install-guard`) is unchanged.
 
 ### Fixed
 
 - Maps over `https://`: the map stayed empty because its tiles, fonts and
   symbols were loaded from `http://` addresses, which the browser blocks
   on a secure page. They now use the address the page was opened with.
+
+### Removed
+
+- The settings `MAPS_PORT`, `NETWORK_PORT`, `MAPS_DATABASE_URL`,
+  `MAPS_DB_LOGGING` and `MAPS_ALLOWED_ORIGINS` (no longer read; they can
+  stay in `.env`). `./manage.sh logs maps` (and `knowledge`, `network`)
+  now follow core's log.
 
 ## 0.6.0 (2026-12-01)
 

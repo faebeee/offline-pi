@@ -4,7 +4,8 @@ import { InstanceService } from '../../../platform/instance/instance.service';
 import { POST_KINDS } from '../../board/domain/board.dto';
 import { SharedFolder } from '../../files/infrastructure/shared-folder';
 import { ContentDir } from '../../library/infrastructure/content-dir';
-import { MapsClient } from '../../maps/infrastructure/maps.client';
+import { RegistryService } from '../../maps/infrastructure/registry.service';
+import { ModulesService } from '../../../platform/modules/modules.service';
 import { PeerStockStore } from '../../supplies/infrastructure/peer-stock.store';
 import type { LocalItems, PeerView, SyncInstance, SyncStatus } from '../domain/sync.dto';
 import { BUNDLE_DIR } from '../infrastructure/files-index';
@@ -24,7 +25,8 @@ export class SyncService {
     private readonly pairing: PairingService,
     private readonly runs: RunService,
     private readonly folder: SharedFolder,
-    private readonly maps: MapsClient,
+    private readonly regionRegistry: RegistryService,
+    private readonly modules: ModulesService,
     private readonly content: ContentDir,
     private readonly peerStock: PeerStockStore,
     private readonly autoSync: AutoSyncService,
@@ -78,10 +80,12 @@ export class SyncService {
       }
     };
     await visit('', 1).catch(() => undefined);
-    const regions = await this.maps
-      .regions()
-      .then((r) => r.regions.map((x) => ({ id: x.name, label: x.label, bytes: x.bytes })))
-      .catch(() => []);
+    const regions = this.modules.isInstalled('maps')
+      ? await this.regionRegistry
+          .readAvailable()
+          .then((list) => list.map((x) => ({ id: x.name, label: x.label, bytes: x.bytes })))
+          .catch(() => [])
+      : [];
     const books = [...(await this.content.installed())].map(([key, b]) => ({ id: key, label: b.file.replace(/\.zim$/, ''), bytes: b.size }));
     return {
       kinds: POST_KINDS.map((k) => ({ id: k, label: KIND_LABEL[k] ?? k, bytes: null })),

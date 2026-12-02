@@ -12,8 +12,12 @@ export class ModuleStatus {
   nav!: 'apps' | 'system';
   /** only shown to admins (e.g. Users) */
   adminOnly!: boolean;
-  /** podman container name, outpost-<service> */
+  /** podman container name, outpost-<service> (outpost-core for a module core serves) */
   container!: string;
+  /** served by core itself (Maps, Library, Network): no container of its own */
+  inCore!: boolean;
+  /** can be switched on and off on the dashboard (a container, or a process core runs for it) */
+  controllable!: boolean;
   installed!: boolean;
   /** switched on (persisted); modules not installed are never enabled */
   enabled!: boolean;

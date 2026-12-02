@@ -150,8 +150,10 @@ done on the Pi:
 ./manage.sh knowledge prune    # delete old versions, asks first
 ```
 
-These commands need the Library module to be running. See
-[Everyday commands](../04-operations/01-everyday-commands.md).
+These commands go through Outpost's core, so Outpost and the Library
+module need to be running. Downloads run in the background: follow them on
+the Library screen or on the Logs screen (core, lines marked `library`).
+See [Everyday commands](../04-operations/01-everyday-commands.md).
 
 ## Storage needs
 

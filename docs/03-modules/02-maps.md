@@ -10,12 +10,14 @@ module nav (`/maps`).
 The first time you open Maps you may see `ONE-TIME SETUP` with a
 `NEEDS INTERNET` badge. Maps needs three things on disk before it can
 download regions: the extraction tool, the map fonts and sprites, and the
-region catalog. Each shows `READY` or `TO DO`.
+region catalog. Each shows `READY` or `TO DO`. The extraction tool comes
+with Outpost.
 
-Connect the Pi to the internet and press RUN SETUP. Progress and the last
-log lines appear below. If it fails, check the connection and press
-RETRY SETUP. `./install.sh` normally runs this setup for you, so you only
-see it if that step did not finish.
+Outpost fetches the fonts, sprites and the catalog by itself the first time
+it runs with internet, and tries again every few minutes until it worked.
+To do it right away, connect the Pi to the internet and press RUN SETUP.
+Progress and the last log lines appear below. If it fails, check the
+connection and press RETRY SETUP.
 
 ## The map screen
 
@@ -81,7 +83,7 @@ so a download never has to start from zero again:
   with an error and keeps what it has: press RESUME DOWNLOAD when you have
   internet again.
 - If the Pi or Outpost restarts while it downloads, the download stops
-  there. It is not resumed on its own.
+  there and keeps what it has. It is not resumed on its own: press RESUME.
 - **CANCEL AND DELETE** (hold to confirm) stops it and deletes what it
   downloaded. Starting the region again then downloads everything anew.
 
@@ -117,7 +119,10 @@ To update a region to newer map data, delete it and download it again.
 ## Saved places
 
 Saved places are your own markers, for example a water source or a meeting
-point. They are stored on the Pi and work offline.
+point. They are stored on the Pi (`places.json` in Outpost's own data
+folder, up to 20 000 places) and work offline. Places saved before the
+update that made Maps part of Outpost move there by themselves at the first
+start.
 
 - **Add**: right-click the map, long-press it on a touch screen, or open
   the PLACES tab and press SAVE PLACE AT MAP CENTRE. Give it a name and
@@ -198,6 +203,5 @@ on the map offline, save it as a place and use the PLACES tab.
 
 Internet is needed only for the one-time setup and for each region
 download (including the search for it). Everything else, the tiles, styles,
-fonts and your places, comes from the Pi. If Maps shows an error that the
-map server does not answer, the Maps module is not reachable: check it on
-[Home](01-home.md) and press RETRY.
+fonts and your places, comes from the Pi. Maps is part of Outpost itself
+(no container of its own): when Outpost runs, Maps runs.

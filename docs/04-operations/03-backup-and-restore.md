@@ -9,7 +9,7 @@ you cannot get back and how to copy it by hand.
 | What | Where | Can you get it back without a backup? |
 |---|---|---|
 | Settings | `.env` in the project folder | Partly: `install.sh` asks again, but ports and module settings are lost. Small, always back it up. |
-| Points of interest | `MAPS_DATA_DIR` (`offline-maps.db`) | **No.** Places you saved yourself. |
+| Places on the map | `CORE_DATA_DIR` (`places.json`) | **No.** Places you saved yourself. (Before this version: `MAPS_DATA_DIR/offline-maps.db`, moved by core at its first start and kept as `offline-maps.db.migrated`.) |
 | Shared files | `FILES_DATA_DIR` | **No.** Whatever people uploaded. Plain files and folders: copy them as they are. |
 | Accounts | `CORE_DATA_DIR` (`users.json`) | **No.** User names, roles and password hashes. Without it Outpost asks for a new admin account, and everyone else needs a new account. |
 | Logins | `CORE_DATA_DIR` (`sessions.json`, `cli.token`) | Not needed: without them everyone logs in again; core writes a new `cli.token` at every start. |
@@ -24,7 +24,7 @@ you cannot get back and how to copy it by hand.
 | Connect Wi-Fi | `CORE_DATA_DIR` (`connect.json`) | Partly: an admin enters the Wi-Fi again on the Connect screen (holds the Wi-Fi password). |
 | Dashboard data | `CORE_DATA_DIR` (`history.json`, `modules.json`) | Not needed: 24 h history, power events and which modules are switched off. Small. |
 | Map regions | `MAPS_DATA_DIR` (`regions/`, `regions.json`) | Yes, download them again in Maps (needs internet, can be many GB). |
-| Map fonts and sprites | `MAPS_ASSETS_DIR` | Yes, `install.sh` downloads them again. |
+| Map fonts and sprites | `MAPS_ASSETS_DIR` | Yes, core downloads them again at its next start when online. |
 | Library books | `KNOWLEDGE_CONTENT_DIR` (`zim/`) | Yes, download them again (needs internet, can be hundreds of GB). |
 | Book selection | `KNOWLEDGE_CONTENT_DIR` (`selection.txt`) | Yes, choose the books again on the Library screen. Small. |
 
@@ -38,11 +38,12 @@ grep '_DIR=' .env
 
 ## Make a backup
 
-Stop Outpost's modules first, so no database is written while you copy
-it. The simplest way is to stop the module with data you care about:
+Core saves its files whole on every change (a copy never catches half a
+file), but a download in progress keeps writing. For a copy that matches
+one moment, stop Outpost first and start it again afterwards:
 
 ```sh
-./manage.sh stop maps
+./stop.sh
 ```
 
 Then copy `.env` and the directories to another disk, for example a USB
@@ -51,20 +52,22 @@ stick mounted at `/media/backup`:
 ```sh
 mkdir -p /media/backup/outpost
 cp .env /media/backup/outpost/
+rsync -a --no-perms --no-owner --no-group /path/to/core/ /media/backup/outpost/core/
 rsync -a --no-perms --no-owner --no-group /path/to/maps/ /media/backup/outpost/maps/
 ```
 
 Replace `/path/to/...` with the paths from `.env`. The `--no-perms
 --no-owner --no-group` options make the copy work on exFAT drives too.
-`MAPS_DATA_DIR` holds both your points of interest and the map regions, so
-the copy can be large. Keeping the regions saves you from downloading them
-again, which matters when there is no internet. Copy `CORE_DATA_DIR` and
-`KNOWLEDGE_CONTENT_DIR` the same way if you want them.
+`CORE_DATA_DIR` holds the accounts, notes, places and everything else you
+can't download again; it is small. `MAPS_DATA_DIR` holds the map regions
+and can be large: keeping them saves downloading them again, which matters
+when there is no internet. Copy `KNOWLEDGE_CONTENT_DIR` the same way if you
+want the books.
 
-Switch it on again afterwards:
+Start Outpost again afterwards:
 
 ```sh
-./manage.sh start maps
+./start.sh
 ```
 
 ## Restore onto a new SD card
@@ -86,9 +89,9 @@ Switch it on again afterwards:
 5. Run `./install.sh`. It finds the existing `.env`, keeps your answers as
    defaults and asks for every data directory again. If you put the data
    somewhere else, give the new location here.
-6. `install.sh` builds everything and starts Outpost. Maps downloads its
-   fonts and sprites during the build if you did not restore
-   `MAPS_ASSETS_DIR`.
+6. `install.sh` gets everything and starts Outpost. Maps downloads its
+   fonts and sprites at its first start (when online) if you did not
+   restore `MAPS_ASSETS_DIR`.
 
 Some values in `.env` describe the old system (`PODMAN_SOCKET`,
 `PODMAN_GRAPH_ROOT`, `VCIO_DEVICE`); `install.sh` detects them again on every

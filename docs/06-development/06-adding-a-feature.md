@@ -40,16 +40,16 @@ A request body would also need `class-validator` decorators (`@IsString()`,
 ## 2. The logic
 
 Counting is logic, so it goes in `application/`, built on the existing
-client in `infrastructure/`:
+store in `infrastructure/`:
 
 ```ts
 // apps/core/src/domains/maps/application/maps-summary.service.ts
 @Injectable()
 export class MapsSummaryService {
-  constructor(private readonly maps: MapsClient) {}
+  constructor(private readonly places: PlacesStore) {}
 
-  async summary(): Promise<MapsSummary> {
-    const { pois } = await this.maps.pois();
+  summary(): MapsSummary {
+    const pois = this.places.list();
     const since = Date.now() - 7 * 24 * 3600 * 1000;
     return {
       places: pois.length,
@@ -59,8 +59,9 @@ export class MapsSummaryService {
 }
 ```
 
-Add the service to `providers` in `maps.module.ts`. When the maps container
-is not running, `MapsClient` throws the `503`, and the web app shows it.
+Add the service to `providers` in `maps.module.ts`. While Maps is not
+installed, the controller's guard (`maps-installed.guard.ts`) answers `404`,
+and the web app shows it.
 
 ## 3. The route
 
@@ -68,7 +69,7 @@ is not running, `MapsClient` throws the `503`, and the web app shows it.
 // apps/core/src/domains/maps/api/maps.controller.ts
 /** Saved place counts for the Maps screen. */
 @Get('summary')
-summary(): Promise<MapsSummary> {
+summary(): MapsSummary {
   return this.summaries.summary();
 }
 ```

@@ -1,28 +1,18 @@
 import { Injectable } from '@nestjs/common';
-import { readFile, readdir, stat, statfs } from 'node:fs/promises';
-import { isAbsolute, join, resolve } from 'node:path';
-import { HOST_ROOT } from '../../../platform/host/host';
-import { APPS_DIR } from '../../../platform/modules/registry';
+import { mkdir, open, readFile, readdir, rename, stat, statfs, unlink } from 'node:fs/promises';
+import { join } from 'node:path';
+import { MODULE_DIRS } from '../../../platform/storage/module-dirs';
 
 /** A Kiwix name: the ZIM file name without date suffix and ".zim". */
 export const KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
-/** A ZIM file name (same rule as knowledge.sh fetch-bg). */
+/** A ZIM file name (no path). */
 export const ZIM_FILE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*\.zim$/;
 
-/** The knowledge container's one fetch (fetch-bg), from .cache/fetch.json. */
-export type FetchStatus = {
-  file: string;
-  state: 'running' | 'done' | 'failed';
-  error: string | null;
-  /** The book's size in bytes. */
-  bytes: number;
-  /** Unix seconds. */
-  startedAt: number | null;
-  finishedAt: number | null;
-};
+/** The first line of selection.txt (the format knowledge.sh wrote, kept for existing installs). */
+const SELECTION_HEADER = '# Selected in the Library screen of the web app; one Kiwix name per line.';
 
-/** "wikipedia_en_all_maxi_2026-10.zim" -> "wikipedia_en_all_maxi" (same rule as knowledge.sh). */
+/** "wikipedia_en_all_maxi_2026-10.zim" -> "wikipedia_en_all_maxi" (the rule knowledge.sh used). */
 export function zimKey(file: string): string {
   return file
     .replace(/^.*\//, '')
@@ -30,59 +20,116 @@ export function zimKey(file: string): string {
     .replace(/_\d{4}-\d{2}(-\d{2})?[a-z]?$/, '');
 }
 
+/** The keys of a selection.txt text: comments and blanks stripped, each once, in order. */
+export function parseSelection(text: string): string[] {
+  const keys = text
+    .split('\n')
+    .map((l) => l.replace(/#.*/, '').replace(/\s+/g, ''))
+    .filter((k) => KEY_PATTERN.test(k));
+  return [...new Set(keys)];
+}
+
+/** Writes FILE atomically: a temp file, flushed, renamed into place. */
+export async function writeAtomic(file: string, text: string): Promise<void> {
+  const tmp = `${file}.tmp`;
+  const fh = await open(tmp, 'w', 0o644);
+  try {
+    await fh.writeFile(text);
+    await fh.sync();
+  } finally {
+    await fh.close();
+  }
+  await rename(tmp, file);
+}
+
 /**
- * KNOWLEDGE_CONTENT_DIR, read through core's read-only host mount (HOST_ROOT,
- * /hostfs in the container): the selection, the installed ZIMs, the sync
- * status and the free space. Only the knowledge container writes there
- * (container/knowledge.sh).
+ * KNOWLEDGE_CONTENT_DIR (MODULE_DIRS.knowledge), the layout knowledge.sh
+ * kept, so existing installs keep their books and selection:
+ *
+ *   selection.txt  the selected keys, one per line
+ *   zim/           complete, verified ZIM files (what kiwix-serve may serve)
+ *   .partial/      downloads in progress (resumable)
+ *   .cache/        the Kiwix catalog, sync.json and fetch.json (status)
+ *   library.xml    what kiwix-serve serves (--monitorLibrary)
  */
 @Injectable()
 export class ContentDir {
-  /** The directory as core sees it, or null when it can't be resolved. */
-  path(): string | null {
-    const dir = process.env.KNOWLEDGE_CONTENT_DIR || './data/knowledge';
-    // install.sh writes absolute paths; a relative one is relative to the
-    // checkout, which only development (HOST_ROOT=/) can resolve
-    if (isAbsolute(dir)) return join(HOST_ROOT, dir);
-    return HOST_ROOT === '/' ? resolve(APPS_DIR, '..', dir) : null;
+  /** The folder; tests point it elsewhere. */
+  root: string = MODULE_DIRS.knowledge;
+
+  path(): string {
+    return this.root;
+  }
+
+  get zimDir() {
+    return join(this.root, 'zim');
+  }
+  get partialDir() {
+    return join(this.root, '.partial');
+  }
+  get cacheDir() {
+    return join(this.root, '.cache');
+  }
+  get libraryFile() {
+    return join(this.root, 'library.xml');
+  }
+  get selectionFile() {
+    return join(this.root, 'selection.txt');
+  }
+
+  async ensure(): Promise<void> {
+    for (const d of [this.zimDir, this.partialDir, this.cacheDir]) await mkdir(d, { recursive: true });
   }
 
   async readText(...parts: string[]): Promise<string | null> {
-    const dir = this.path();
-    if (!dir) return null;
     try {
-      return await readFile(join(dir, ...parts), 'utf8');
+      return await readFile(join(this.root, ...parts), 'utf8');
     } catch {
       return null;
     }
   }
 
+  /** Whether selection.txt exists (a first start selects what is on disk). */
+  async hasSelection(): Promise<boolean> {
+    return stat(this.selectionFile).then(() => true, () => false);
+  }
+
   /** The selected keys (selection.txt), in order. */
   async selection(): Promise<string[]> {
     const text = await this.readText('selection.txt');
-    if (!text) return [];
-    const keys = text
-      .split('\n')
-      .map((l) => l.replace(/#.*/, '').trim())
-      .filter((k) => KEY_PATTERN.test(k));
-    return [...new Set(keys)];
+    return text ? parseSelection(text) : [];
+  }
+
+  /** Replaces the selection (atomically, in knowledge.sh's format). */
+  async writeSelection(keys: string[]): Promise<void> {
+    await mkdir(this.root, { recursive: true });
+    await writeAtomic(this.selectionFile, [SELECTION_HEADER, ...keys].join('\n') + '\n');
+  }
+
+  /** Every ZIM in zim/, sorted by name (a later file of a key is newer). */
+  async zimFiles(): Promise<string[]> {
+    try {
+      return (await readdir(this.zimDir)).filter((f) => ZIM_FILE_PATTERN.test(f)).sort();
+    } catch {
+      return [];
+    }
+  }
+
+  /** Every file in .partial/. */
+  async partialFiles(): Promise<string[]> {
+    try {
+      return (await readdir(this.partialDir)).sort();
+    } catch {
+      return [];
+    }
   }
 
   /** Installed ZIMs by key: the newest file of each and its size. */
   async installed(): Promise<Map<string, { file: string; size: number }>> {
-    const dir = this.path();
     const out = new Map<string, { file: string; size: number }>();
-    if (!dir) return out;
-    let files: string[];
-    try {
-      files = (await readdir(join(dir, 'zim'))).filter((f) => f.endsWith('.zim')).sort();
-    } catch {
-      return out;
-    }
-    for (const file of files) {
+    for (const file of await this.zimFiles()) {
       try {
-        // sorted, so a later file of the same key is newer
-        out.set(zimKey(file), { file, size: (await stat(join(dir, 'zim', file))).size });
+        out.set(zimKey(file), { file, size: (await stat(join(this.zimDir, file))).size });
       } catch {
         // vanished meanwhile
       }
@@ -90,65 +137,32 @@ export class ContentDir {
     return out;
   }
 
-  /**
-   * The last fetch (knowledge.sh fetch-bg), or null when there was none or
-   * the file is unreadable. "running" can be stale only until the container
-   * starts again (it marks it failed).
-   */
-  async fetchStatus(): Promise<FetchStatus | null> {
-    const text = await this.readText('.cache', 'fetch.json');
-    if (!text) return null;
-    let raw: Record<string, unknown>;
+  /** Size of a file under the folder, or null when it isn't there. */
+  async size(...parts: string[]): Promise<number | null> {
     try {
-      raw = JSON.parse(text) as Record<string, unknown>;
+      const st = await stat(join(this.root, ...parts));
+      return st.isFile() ? st.size : null;
     } catch {
       return null;
     }
-    if (!raw || typeof raw !== 'object') return null;
-    const time = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null);
-    const state = raw.state;
-    if (typeof raw.file !== 'string' || !ZIM_FILE_PATTERN.test(raw.file)) return null;
-    if (state !== 'running' && state !== 'done' && state !== 'failed') return null;
-    return {
-      file: raw.file,
-      state,
-      error: typeof raw.error === 'string' && raw.error ? raw.error : null,
-      bytes: typeof raw.bytes === 'number' && Number.isFinite(raw.bytes) && raw.bytes > 0 ? raw.bytes : 0,
-      startedAt: time(raw.startedAt),
-      finishedAt: time(raw.finishedAt),
-    };
   }
 
   /** Whether zim/ has exactly this file (a plain ZIM file name, no path). */
   async hasZim(file: string): Promise<boolean> {
-    const dir = this.path();
-    if (!dir || !ZIM_FILE_PATTERN.test(file)) return false;
-    try {
-      return (await stat(join(dir, 'zim', file))).isFile();
-    } catch {
-      return false;
-    }
+    return ZIM_FILE_PATTERN.test(file) && (await this.size('zim', file)) !== null;
+  }
+
+  async remove(...parts: string[]): Promise<void> {
+    await unlink(join(this.root, ...parts)).catch((err: NodeJS.ErrnoException) => {
+      if (err.code !== 'ENOENT') throw err;
+    });
   }
 
   /** Bytes free for downloads, or null when unknown. */
   async freeBytes(): Promise<number | null> {
-    const dir = this.path();
-    if (!dir) return null;
     try {
-      const fs = await statfs(dir);
+      const fs = await statfs(this.root);
       return fs.bavail * fs.bsize;
-    } catch {
-      return null;
-    }
-  }
-
-  /** Blocks a partial download really uses (bytes), or null when unknown. */
-  async partialUsage(file: string): Promise<{ used: number } | null> {
-    const dir = this.path();
-    if (!dir || file.includes('/')) return null;
-    try {
-      const st = await stat(join(dir, '.partial', file));
-      return { used: st.blocks * 512 };
     } catch {
       return null;
     }

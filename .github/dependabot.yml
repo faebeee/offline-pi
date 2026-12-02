@@ -9,8 +9,5 @@ updates:
   - package-ecosystem: docker
     directories:
       - /apps/core
-      - /apps/maps
-      - /apps/knowledge
-      - /apps/network
     schedule:
       interval: monthly

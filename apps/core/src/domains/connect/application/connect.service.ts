@@ -3,7 +3,7 @@ import { networkInterfaces, type NetworkInterfaceInfo } from 'node:os';
 import type { SessionUser } from '../../../platform/auth/auth.service';
 import { CA_PATH } from '../../../platform/tls/routes';
 import { hotspotName, permittedIp, TlsService } from '../../../platform/tls/tls.service';
-import { NetworkClient } from '../../network/infrastructure/network.client';
+import { NetworkService } from '../../network/application/network.service';
 import type { ConnectAddress, ConnectInfo, ConnectWifi, SetWifiRequest } from '../domain/connect.dto';
 import { ConnectStore } from '../infrastructure/connect.store';
 
@@ -45,13 +45,15 @@ export function connectAddresses(
 export class ConnectService {
   constructor(
     private readonly store: ConnectStore,
-    private readonly network: NetworkClient,
+    private readonly network: NetworkService,
     private readonly tls: TlsService,
   ) {}
 
   async info(user: SessionUser | undefined): Promise<ConnectInfo> {
     const [status, hotspotWifi, name] = await Promise.all([
+      // not installed (404) or iw failing: no hotspot to describe
       this.network.status().catch(() => null),
+      // hotspot-wifi.json from the host helper; null until it reported
       this.network.hotspotWifi(),
       hotspotName(),
     ]);

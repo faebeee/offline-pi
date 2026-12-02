@@ -1,5 +1,5 @@
 // The books the Library screen offers for download (formerly zims.txt in
-// the knowledge container). Nothing is downloaded until the user selects it;
+// the old knowledge container). Nothing is downloaded until the user selects it;
 // any other Kiwix name can be added on the screen too.
 //
 // key: the ZIM file name WITHOUT the date suffix and ".zim", exactly as on

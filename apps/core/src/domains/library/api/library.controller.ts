@@ -4,37 +4,38 @@ import type { Request } from 'express';
 import { ApiHeader, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
 import type { SessionUser } from '../../../platform/auth/auth.service';
-import { assertCsrf } from '../../../platform/http/control-guard';
+import { assertControl, assertCsrf } from '../../../platform/http/control-guard';
+import { AdminOnly } from '../../../platform/http/security.guard';
 import { CatalogService } from '../application/catalog.service';
 import { EmergencyService } from '../application/emergency.service';
+import { LibraryFilesService } from '../application/library-files.service';
 import { LibrarySearch } from '../application/search.service';
 import {
   BooksResponse,
   EmergencyArticle,
   EmergencyIndex,
   LibraryCatalog,
+  LibraryFileList,
   LibrarySync,
+  PruneResult,
   SearchResponse,
   SelectionRequest,
   StartSyncRequest,
 } from '../domain/library.dto';
 import { KiwixClient } from '../infrastructure/kiwix.client';
-import { KnowledgeCommands } from '../infrastructure/knowledge.commands';
-import { SyncStatusReader } from '../infrastructure/sync-status.reader';
 
 /**
- * Domain "library": offline Wikipedia, medical and survival guides (the
- * knowledge container, kiwix-serve). Articles open in kiwix's viewer through
- * the passthrough (/svc/library/).
+ * Domain "library": offline Wikipedia, medical and survival guides
+ * (kiwix-serve, run by core). Articles open in kiwix's viewer through the
+ * passthrough (/svc/library/).
  */
 @ApiTags('library')
 @Controller('api/library')
 export class LibraryController {
   constructor(
     private readonly kiwix: KiwixClient,
-    private readonly syncStatus: SyncStatusReader,
     private readonly catalogs: CatalogService,
-    private readonly commands: KnowledgeCommands,
+    private readonly libraryFiles: LibraryFilesService,
     private readonly emergency: EmergencyService,
     private readonly activity: ActivityStore,
     private readonly librarySearch: LibrarySearch,
@@ -60,8 +61,8 @@ export class LibraryController {
 
   /** Whether selected books are being downloaded in the background, and how far. */
   @Get('sync')
-  sync(): Promise<LibrarySync> {
-    return this.syncStatus.read();
+  sync(): LibrarySync {
+    return this.libraryFiles.syncView();
   }
 
   /** Download missing selected books now (update: also newer versions). Runs in the background. */
@@ -70,8 +71,25 @@ export class LibraryController {
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
   async startSync(@Body() body: StartSyncRequest, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<LibrarySync> {
     assertCsrf(piMonitor);
-    await this.commands.sync(body.update ?? false);
-    return this.syncStatus.read();
+    this.libraryFiles.assertAvailable();
+    this.libraryFiles.syncInBackground(body.update ?? false);
+    return this.libraryFiles.syncView();
+  }
+
+  /** The book files on disk: which are served and selected, what is missing, what prune would delete. Admins only. */
+  @Get('files')
+  @AdminOnly()
+  files(): Promise<LibraryFileList> {
+    return this.libraryFiles.files();
+  }
+
+  /** Delete old versions of books and books (and partial downloads) no longer selected. Admins only. */
+  @Post('prune')
+  @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
+  async prune(@Headers('x-pi-monitor') piMonitor: string | undefined, @CurrentUser() user: SessionUser | undefined): Promise<PruneResult> {
+    assertControl(piMonitor, user);
+    this.libraryFiles.assertAvailable();
+    return { deleted: await this.libraryFiles.prune(false) };
   }
 
   /** The books on offer, which are selected and which are installed. */

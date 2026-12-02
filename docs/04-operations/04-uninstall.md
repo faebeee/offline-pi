@@ -24,8 +24,9 @@ It works with or without `.env` and even when Podman is already gone.
 3. It stops and removes every container (`compose down`, plus any
    `outpost-*` container left over, for example of a module you removed
    from `MODULES`).
-4. It removes the images (`outpost-core`, `outpost-maps`,
-   `outpost-knowledge`, `outpost-network` and the Kiwix base image).
+4. It removes the images (`outpost-core`, and those of older versions:
+   `outpost-maps`, `outpost-knowledge`, `outpost-network` and the Kiwix
+   base image).
 5. For each data directory, it shows the path and size and asks whether to
    delete it (default no). With `--purge` it deletes without asking each
    one.

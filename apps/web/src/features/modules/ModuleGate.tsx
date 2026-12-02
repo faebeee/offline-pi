@@ -68,13 +68,15 @@ function Gate({
     );
   }
   const starting = control.isPending || m.busy === "start" || (m.state === "running" && m.health === "starting");
+  // a module core serves starts without Podman
+  const canControl = (data.control || m.inCore) && m.controllable;
   return fallback(
     <div className="vstack">
       <Banner
         tone="info"
         title={`${m.label} is not running`}
         action={
-          data.control &&
+          canControl &&
           isAdmin && (
             <button
               type="button"
@@ -87,8 +89,10 @@ function Gate({
           )
         }
       >
-        {!data.control
-          ? data.controlError
+        {!canControl
+          ? m.inCore
+            ? m.error || "It is part of Outpost: see the Logs screen (core) for why it stopped."
+            : data.controlError
           : isAdmin
             ? "Start it here; the page opens as soon as it is up."
             : "Ask an admin to start it; the page opens as soon as it is up."}

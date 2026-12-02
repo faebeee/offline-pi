@@ -13,13 +13,20 @@ import { MissionsStore } from '../../missions/infrastructure/missions.store';
 import { NotesStore } from '../../notes/infrastructure/notes.store';
 import { SharedFolder } from '../../files/infrastructure/shared-folder';
 import { ContentDir } from '../../library/infrastructure/content-dir';
-import { KnowledgeCommands } from '../../library/infrastructure/knowledge.commands';
-import { MapsClient } from '../../maps/infrastructure/maps.client';
+import { LibraryFilesService } from '../../library/application/library-files.service';
+import { JobsService as MapsJobs } from '../../maps/application/jobs.service';
+import { ImportService as MapsImports } from '../../maps/application/import.service';
+import { assertMapsInstalled } from '../../maps/api/maps-installed.guard';
+import type { ImportRegionRequest } from '../../maps/domain/maps.model';
+import { MAPS_PATHS } from '../../maps/infrastructure/paths';
+import { PlacesStore } from '../../maps/infrastructure/places.store';
+import { RegistryService } from '../../maps/infrastructure/registry.service';
+import { ModulesService } from '../../../platform/modules/modules.service';
 import { PeerStockStore } from '../../supplies/infrastructure/peer-stock.store';
 import { DATASETS, type Dataset, type ExportRequest, type PreviewDataset, type PreviewItem, type RunState, type SyncPreview } from '../domain/sync.dto';
 import { WIRE_VERSION, type BookWire, type BundleManifest, type FileEntryWire, type RegionWire } from '../domain/wire';
 import { FilesIndex } from '../infrastructure/files-index';
-import { hostImportPath, mapsRegionsDir } from '../infrastructure/host-dirs';
+import { hostImportPath } from '../infrastructure/host-dirs';
 import { sign } from '../infrastructure/peer-auth';
 import { PeerClient } from '../infrastructure/peer.client';
 import { PeersStore, type PeerState, type StoredPeer } from '../infrastructure/peers.store';
@@ -96,7 +103,7 @@ class Cancelled extends Error {
  *  - supplies: a read-only copy of the peer's stock (PeerStockStore);
  *  - files: new and changed files; a file changed on both sides is kept as
  *    a copy "name (from <peer>).ext"; deletions are not synced;
- *  - maps / library: the maps and knowledge containers download each file
+ *  - maps / library: the maps domain and the library domain download each file
  *    themselves (core can only read their folders), from the peer or, for a
  *    bundle, from this core on loopback.
  */
@@ -118,9 +125,13 @@ export class RunService {
     private readonly peerStock: PeerStockStore,
     private readonly folder: SharedFolder,
     private readonly filesIndex: FilesIndex,
-    private readonly maps: MapsClient,
+    private readonly regionRegistry: RegistryService,
+    private readonly places: PlacesStore,
+    private readonly mapsImports: MapsImports,
+    private readonly mapsJobs: MapsJobs,
+    private readonly modules: ModulesService,
     private readonly content: ContentDir,
-    private readonly knowledge: KnowledgeCommands,
+    private readonly library: LibraryFilesService,
     private readonly sender: SenderService,
     private readonly notes: NotesStore,
     private readonly missions: MissionsStore,
@@ -299,7 +310,8 @@ export class RunService {
         const remote = await source.regions();
         let local: RegionWire[];
         try {
-          local = (await this.maps.regions()).regions;
+          assertMapsInstalled(this.modules);
+          local = (await this.regionRegistry.readAvailable()) as RegionWire[];
         } catch (err) {
           throw new Error(`Maps on this device: ${(err as Error).message}`);
         }
@@ -328,7 +340,7 @@ export class RunService {
           ds.items.push(item(region.name, `${region.label} (map of ${region.build.slice(0, 4)}-${region.build.slice(4, 6)})`, action, region.bytes));
           ds.bytes += region.bytes;
         }
-        ds.freeBytes = await freeAt(mapsRegionsDir());
+        ds.freeBytes = await freeAt(MAPS_PATHS.data);
         ds.enough = ds.freeBytes === null || ds.freeBytes - ds.bytes >= GB / 2;
         const parts = [
           plan.regions.length && `${plural(plan.regions.length, 'region')}, ${fmtBytes(ds.bytes)}`,
@@ -672,20 +684,18 @@ export class RunService {
   }
 
   /**
-   * Merges the places added on the map (POIs, in the maps container): per
-   * place the later change wins, deletions travel too. Returns a summary.
+   * Merges the places added on the map (POIs, PlacesStore): per place the
+   * later change wins, deletions travel too. Returns a summary.
    */
   private async receivePlaces(source: Source, state: PeerState | null): Promise<string> {
     this.step('Places on the map', 'maps');
-    // places from before sync get this device's origin first, so they compare right
-    await this.maps.stampPois({ origin: this.instance.id, originName: this.instance.name });
     let since = source.kind === 'peer' ? (state?.poiCursor ?? 0) : 0;
     const t = { added: 0, updated: 0, deleted: 0, skipped: 0 };
     for (let page = 1; ; page++) {
       const c = await source.poiChanges(since);
       if (c.pois.length || c.tombstones.length) {
         for (const p of c.pois) if (typeof p?.hlc === 'string') this.instance.receive(p.hlc);
-        const r = await this.maps.applyPois({ pois: c.pois, tombstones: c.tombstones });
+        const r = await this.places.applyRemote(c.pois, c.tombstones);
         for (const k of Object.keys(t) as (keyof typeof t)[]) t[k] += r[k] ?? 0;
       }
       if (source.kind === 'bundle' || !c.more) {
@@ -698,43 +708,47 @@ export class RunService {
     return parts.length ? `places: ${parts.join(', ')}` : '';
   }
 
-  /** The maps container downloads the region; this waits for its job. */
+  /** The maps domain imports the region (a job); this waits for it. */
   private async receiveRegion(source: Source, r: RegionPlan): Promise<void> {
     const { addedAt: _a, ...region } = r.region;
     let job;
     try {
-      // the maps container checks every field again (it is untrusted input)
-      const body = { url: source.blobUrl('maps', r.region.name), region, force: r.action === 'update' } as unknown as Parameters<MapsClient['importRegion']>[0];
-      job = await this.maps.importRegion(body);
+      // the import checks every field again (it is untrusted input)
+      const body = { url: source.blobUrl('maps', r.region.name), region, force: r.action === 'update' } as unknown as ImportRegionRequest;
+      job = await this.mapsImports.start(body);
     } catch (err) {
       throw new Error(err instanceof HttpException ? String((err.getResponse() as { message?: string }).message ?? err.message) : (err as Error).message);
     }
     for (;;) {
       await sleep(POLL_MS);
       if (this.cancelled) {
-        await this.maps.cancelJob(job.id).catch(() => undefined);
+        try {
+          this.mapsJobs.cancel(job.id);
+        } catch {
+          // gone already
+        }
         throw new Cancelled();
       }
-      job = await this.maps.job(job.id);
+      job = this.mapsJobs.get(job.id);
       if (job.progress) this.progress(job.progress.bytes ?? 0, job.progress.total ?? r.region.bytes);
       if (job.state === 'done') return;
       if (job.state === 'failed' || job.state === 'cancelled') throw new Error(job.error ?? `the map download ${job.state}`);
     }
   }
 
-  /** The knowledge container downloads the book; this follows its fetch status. */
+  /** The library domain downloads the book in the background; this follows its fetch status. */
   private async receiveBook(source: Source, b: BookPlan): Promise<void> {
-    await this.knowledge.fetch(source.blobUrl('library', b.book.file), b.book.file, b.book.bytes);
+    this.library.assertAvailable();
+    await this.library.fetch(source.blobUrl('library', b.book.file), b.book.file, b.book.bytes);
     for (;;) {
       await sleep(POLL_MS);
       if (this.cancelled) throw new Cancelled();
-      const s = await this.content.fetchStatus();
+      const s = this.library.fetchStatus();
       if (s && s.file === b.book.file) {
         if (s.state === 'done') return;
         if (s.state === 'failed') throw new Error(s.error ?? 'the download failed');
+        if (s.downloadedBytes) this.progress(Math.min(s.downloadedBytes, b.book.bytes), b.book.bytes);
       }
-      const used = await this.content.partialUsage(b.book.file);
-      if (used) this.progress(Math.min(used.used, b.book.bytes), b.book.bytes);
     }
   }
 

@@ -102,9 +102,8 @@ KNOWLEDGE_CONTENT_DIR=/media/Data/outpost/knowledge
 Use a subfolder of the mount point as the data directory, not the mount
 point itself (see the next section).
 
-If you plug the drive in while Outpost is already running, the maps and
-library containers still see the folder as it was when they started. Stop
-and start them on the dashboard (or run `./start.sh`).
+If you plug the drive in while Outpost is already running, core still
+sees the folder as it was when it started. Run `./start.sh`.
 
 ### Undo the automount
 

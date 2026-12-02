@@ -106,7 +106,8 @@ off. It is switched on the Pi:
   applied at the very end of the install, after Outpost is up, since
   switching drops every device on the hotspot, maybe also the SSH session
   you are installing over.
-- `./manage.sh network hotspot on` or `off`, any time.
+- `./manage.sh network hotspot on` or `off`, any time; `on wlan1` starts it
+  on that Wi-Fi interface.
 
 - **Off**: every device on the hotspot loses its connection. The Pi joins
   its preferred Wi-Fi if it is in range. You need another way to reach the
@@ -145,8 +146,12 @@ the Pi. Without `host/hotspot-pi` there is no hotspot to switch on.
 ./manage.sh network block aa:bb:cc:dd:ee:ff "unknown laptop"
 ./manage.sh network unblock aa:bb:cc:dd:ee:ff
 ./manage.sh network hotspot off
+./manage.sh network hotspot on wlan1     # on that Wi-Fi interface
 ./manage.sh network hotspot-name          # open Outpost at outpost.local on the hotspot (sudo)
 ```
+
+Every command but `install-guard` and `hotspot-name` asks Outpost itself,
+so it has to run (`./start.sh`).
 
 `hotspot-name` sets up the name devices on the hotspot open Outpost by;
 see [A name for the hotspot](../02-installation/03-network-and-hotspot.md#a-name-for-the-hotspot).

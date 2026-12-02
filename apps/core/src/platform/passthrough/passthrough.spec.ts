@@ -102,7 +102,7 @@ test('passthrough: no module cookie reaches the browser, the client\'s X-Forward
   await new Promise<void>((r) => up.listen(0, '127.0.0.1', r));
   const mod = { id: 'maps', label: 'Maps', path: '/maps/', svcPath: '/svc/maps/', upstream: `http://127.0.0.1:${(up.address() as AddressInfo).port}`, stripPrefix: true };
   const app = express();
-  app.use(gatewayMiddleware({ forPath: (p: string) => (p.startsWith('/svc/maps/') ? mod : undefined) } as unknown as ModulesService));
+  app.use(gatewayMiddleware({ servedByCore: () => undefined, forPath: (p: string) => (p.startsWith('/svc/maps/') ? mod : undefined) } as unknown as ModulesService));
   const core = app.listen(0, '127.0.0.1');
   await new Promise<void>((r) => core.once('listening', r));
   try {

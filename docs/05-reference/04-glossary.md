@@ -15,14 +15,14 @@ Terms used across these docs and in the project, in alphabetical order.
 | **kiwix** | The open-source reader for ZIM files. The Library module runs `kiwix-serve`, which serves the books and their search. |
 | **Lingering** | A systemd setting (`loginctl enable-linger`) that starts a user's services at boot without a login. Keeps Outpost running after you log out. |
 | **Manifest** | A module's `apps/<name>/module.json`: id, label, path, port variable, health check, data directories, requirements. Core and the scripts read it. |
-| **Module** | One feature of Outpost with its own container behind core (maps, knowledge, network), or a screen core serves itself (System, Logs, Info). |
+| **Module** | One feature of Outpost you choose at install (Maps, Library, Network), served by core with its data in its own folder; or a screen that is always there (System, Logs, Info). |
 | **Module gate** | The part of a screen that shows "not installed", "not configured" or "not running, START" instead of the screen while its module is not running. |
 | **Outpost design system** | The design system of the web app: tokens, fonts, icons, components, motion and illustrations in `packages/ui`, specified in `DESIGN.md`. |
-| **Passthrough** | Core's streaming forwarder from `/svc/<module>/` to a module's container, for raw files the API doesn't wrap: map tiles, `.pmtiles` ranges, kiwix articles. |
+| **Passthrough** | Core's streaming forwarder from `/svc/<module>/` to a module's process (the Library's `kiwix-serve`), for raw files the API doesn't wrap: kiwix articles. Map tiles and `.pmtiles` ranges under `/svc/maps/` are answered by core itself. |
 | **PMTiles** | A single-file archive of map tiles that is read with HTTP range requests. Each map region is one `.pmtiles` file. |
 | **Podman** | The container engine Outpost uses, rootless (as your user, not root). Never Docker. |
 | **Podman machine** | On macOS, the small Linux VM in which Podman runs the containers (`podman machine start`). |
-| **podman.socket** | The user's Podman API socket. Core uses it to start and stop module containers. |
+| **podman.socket** | The user's Podman API socket. Core reads its own container's state through it (System screen, Diagnostics). |
 | **outpost.service** | The systemd user unit `install.sh` sets up so Outpost starts when the host boots (`./manage.sh autostart on\|off`). |
 | **podman-restart.service** | A Podman systemd user service that starts the containers with `restart: always` after a reboot. Outpost doesn't use it; it has `outpost.service`. |
 | **POI** | Point of interest: a place saved on the Maps screen, kept in the maps database. |

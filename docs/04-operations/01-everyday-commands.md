@@ -65,10 +65,9 @@ machine running (`podman machine stop` stops it too).
 | Command | What it does |
 |---|---|
 | `./manage.sh status` | Every module: installed or not, and the container's state. |
-| `./manage.sh start <module>` | Switches a module on, like the switch on the home page. |
-| `./manage.sh stop <module>` | Switches a module off. It stays off after a reboot. |
-| `./manage.sh logs` | Follows core's log (Ctrl+C to quit). |
-| `./manage.sh logs <module>` | Follows a module's log. |
+| `./manage.sh start knowledge` | Switches the Library on, like the switch on the home page. |
+| `./manage.sh stop knowledge` | Switches the Library off (stops its `kiwix-serve`). It stays off after a reboot. Maps and Network are on while installed. |
+| `./manage.sh logs` | Follows core's log (Ctrl+C to quit). Maps, Library and Network log there too. |
 | `./manage.sh users` | Lists the accounts and their roles. |
 | `./manage.sh users reset-password <name>` | Sets a new password for an account (asked twice, not shown) and logs it out on every device. |
 | `./manage.sh users setup-code` | The code for creating the admin account, while none exists. |
@@ -112,8 +111,9 @@ password is forgotten. It needs core to be running and can't be used with
 
 ## Library commands
 
-These run the `knowledge` tool inside the Library container, so the module
-must be running.
+These go through core's API, so Outpost must be running. A download runs in
+the background; its progress is on the Library screen and in
+`./manage.sh logs core`.
 
 | Command | What it does |
 |---|---|

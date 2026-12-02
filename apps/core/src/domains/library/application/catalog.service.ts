@@ -5,8 +5,7 @@ import { CATALOG } from '../domain/catalog';
 import { STARTER_SET } from '../domain/emergency';
 import type { CatalogBook, CatalogGroup, LibraryCatalog } from '../domain/library.dto';
 import { ContentDir, zimKey } from '../infrastructure/content-dir';
-import { KnowledgeCommands } from '../infrastructure/knowledge.commands';
-import { SyncStatusReader } from '../infrastructure/sync-status.reader';
+import { LibraryFilesService } from './library-files.service';
 
 /**
  * The Library screen's book selection: the offered books (domain/catalog.ts)
@@ -17,17 +16,16 @@ import { SyncStatusReader } from '../infrastructure/sync-status.reader';
 export class CatalogService {
   constructor(
     private readonly content: ContentDir,
-    private readonly syncStatus: SyncStatusReader,
-    private readonly commands: KnowledgeCommands,
+    private readonly files: LibraryFilesService,
   ) {}
 
   async catalog(): Promise<LibraryCatalog> {
-    const [selection, installed, sync, freeBytes] = await Promise.all([
+    const [selection, installed, freeBytes] = await Promise.all([
       this.content.selection(),
       this.content.installed(),
-      this.syncStatus.read(),
       this.content.freeBytes(),
     ]);
+    const sync = this.files.syncView();
     const selected = new Set(selection);
     const running = sync.state === 'running';
     const current = running && sync.file ? zimKey(sync.file) : null;
@@ -82,7 +80,8 @@ export class CatalogService {
     const kept = [...selection, ...installed.keys()];
     if (kept.some((k) => !next.has(k))) assertControl(piMonitor, user);
     else assertCsrf(piMonitor);
-    await this.commands.apply([...next]);
+    this.files.assertAvailable();
+    await this.files.apply([...next]);
     return this.catalog();
   }
 }

@@ -1,7 +1,7 @@
 // What two instances (or a bundle) exchange. Not part of core's API for
 // the web app: these travel between cores on /api/sync/peer/* and in a
 // bundle's manifest.json.
-import type { PoiChanges } from '@outpost/maps-shared';
+import type { PoiChanges } from '../../maps/domain/maps.model';
 import type { Region } from '../../maps/domain/maps.dto';
 import type { SuppliesSettings, SuppliesStatus, SupplyItem } from '../../supplies/domain/supplies.dto';
 import type { Dataset } from './sync.dto';

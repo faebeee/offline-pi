@@ -32,7 +32,7 @@ const stripHtml = (s: string) =>
     .trim();
 
 /**
- * kiwix-serve in the knowledge container: the OPDS catalogue (Atom XML) and
+ * kiwix-serve (run by core, KiwixServer): the OPDS catalogue (Atom XML) and
  * full-text search (format=xml), parsed into the library domain's model.
  * kiwix runs with --urlRootLocation=/svc/library, so its URLs already point
  * at core's passthrough.

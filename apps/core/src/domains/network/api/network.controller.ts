@@ -1,30 +1,37 @@
-import { BadRequestException, Body, Controller, Delete, Get, Headers, HttpCode, Ip, Param, Post, Put, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Header, Headers, HttpCode, Ip, Param, Post, Put, Req } from '@nestjs/common';
 import { ActivityStore } from '../../../platform/activity/activity.store';
 import type { Request } from 'express';
-import { ApiHeader, ApiParam, ApiTags } from '@nestjs/swagger';
+import { ApiExcludeEndpoint, ApiHeader, ApiParam, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
 import type { SessionUser } from '../../../platform/auth/auth.service';
 import { assertControl } from '../../../platform/http/control-guard';
-import { BlockRequest, HotspotClient, NetworkStatus, SetDeviceNameRequest } from '../domain/network.dto';
+import { NetworkService } from '../application/network.service';
+import { clientsText, statusText } from '../application/network-cli';
+import { BlockRequest, HotspotClient, HotspotState, HotspotSwitchRequest, NetworkStatus, SetDeviceNameRequest } from '../domain/network.dto';
 import { DeviceNamesStore, MAX_DEVICE_NAMES, normalizeMac } from '../infrastructure/device-names.store';
-import { NetworkClient } from '../infrastructure/network.client';
 
 /** "::ffff:10.42.0.5" -> "10.42.0.5" */
 const plainIp = (ip: string | undefined) => ip?.replace(/^::ffff:/, '');
 
+/** The scripts on the Pi (manage.sh, the local token from CORE_DATA_DIR/cli.token) only: 403 for every browser session, admins included. */
+function assertLocal(user: SessionUser | undefined): void {
+  if (user?.local !== true) throw new ForbiddenException('Only the scripts on the Pi can do this (./manage.sh network).');
+}
+
 /**
- * Domain "network": the devices on the Pi's Wi-Fi hotspot (the network
- * container reads them) and blocking them. Blocks are control actions like
- * module start/stop: X-Pi-Monitor header and an admin. The host helper
- * host/network-guard enforces them in the firewall. Switching the hotspot
- * itself is not in the API on purpose: only ./install.sh and
- * ./manage.sh network hotspot on|off (on the Pi) do it.
+ * Domain "network": the devices on the Pi's Wi-Fi hotspot (core reads them
+ * with iw, the DHCP leases and the ARP table) and blocking them. Blocks are
+ * control actions like module start/stop: X-Pi-Monitor header and an
+ * admin. The host helper host/network-guard enforces them in the
+ * firewall. Switching the hotspot itself is not in the web app on purpose:
+ * only ./install.sh and ./manage.sh network hotspot on|off (on the Pi, with
+ * the scripts' local token) do it.
  */
 @ApiTags('network')
 @Controller('api/network')
 export class NetworkController {
   constructor(
-    private readonly network: NetworkClient,
+    private readonly network: NetworkService,
     private readonly names: DeviceNamesStore,
     private readonly activity: ActivityStore,
   ) {}
@@ -66,7 +73,7 @@ export class NetworkController {
   ): Promise<HotspotClient> {
     assertControl(piMonitor, user);
     const c = this.named(await this.network.block(mac, body.note, plainIp(ip)));
-    this.activity.record(req, 'network.block', this.device(mac));
+    this.activity.record(req, 'network.block', this.device(c.mac));
     return c;
   }
 
@@ -83,7 +90,7 @@ export class NetworkController {
   ): Promise<HotspotClient> {
     assertControl(piMonitor, user);
     const c = this.named(await this.network.unblock(mac, plainIp(ip)));
-    this.activity.record(req, 'network.unblock', this.device(mac));
+    this.activity.record(req, 'network.unblock', this.device(c.mac));
     return c;
   }
 
@@ -99,10 +106,9 @@ export class NetworkController {
     @Req() req: Request,
   ): Promise<void> {
     assertControl(piMonitor, user);
-    await this.network.forget(mac);
-    this.activity.record(req, 'network.forget', this.device(mac));
-    const m = normalizeMac(mac);
-    if (m) await this.names.set(m, null);
+    const m = this.network.forget(mac);
+    this.activity.record(req, 'network.forget', this.device(m));
+    await this.names.set(m, null);
   }
 
   /**
@@ -128,5 +134,39 @@ export class NetworkController {
     if (!(await this.names.set(m, body.name ?? null))) throw new BadRequestException(`At most ${MAX_DEVICE_NAMES} devices can have a name.`);
     const after = this.names.get(m);
     if (after !== before) this.activity.record(req, 'network.name', after ? `${m} (${after})` : `${m} (was ${before})`);
+  }
+
+  // ------------------------------------------------ the scripts on the Pi
+
+  /** ./manage.sh network hotspot on [IFACE]|off: asks the host helper to switch the hotspot. Local token only. */
+  @Post('hotspot')
+  @HttpCode(200)
+  @ApiExcludeEndpoint()
+  switchHotspot(
+    @Body() body: HotspotSwitchRequest,
+    @Headers('x-pi-monitor') piMonitor: string | undefined,
+    @CurrentUser() user: SessionUser | undefined,
+  ): Promise<HotspotState> {
+    assertControl(piMonitor, user);
+    assertLocal(user);
+    return this.network.switchHotspot(body.state === 'on', body.interface);
+  }
+
+  /** ./manage.sh network status, as text. Local token only. */
+  @Get('cli/status')
+  @Header('Content-Type', 'text/plain; charset=utf-8')
+  @ApiExcludeEndpoint()
+  async cliStatus(@CurrentUser() user: SessionUser | undefined): Promise<string> {
+    assertLocal(user);
+    return statusText(await this.network.status());
+  }
+
+  /** ./manage.sh network clients, as text. Local token only. */
+  @Get('cli/clients')
+  @Header('Content-Type', 'text/plain; charset=utf-8')
+  @ApiExcludeEndpoint()
+  async cliClients(@CurrentUser() user: SessionUser | undefined): Promise<string> {
+    assertLocal(user);
+    return clientsText((await this.network.clients()).map(this.named));
   }
 }

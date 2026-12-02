@@ -76,6 +76,8 @@ install_host_check
 ui_step 2 "$STEPS" "Modules"
 install_choose_modules
 read_lines MODS installed_modules
+# the ones with a container of their own (Maps, Library and Network are part of core)
+read_lines CMODS container_modules
 install_assistant
 
 # ----------------------------------------------------------- 3. settings --
@@ -94,7 +96,7 @@ if [[ "${INSTALL_ADVANCED:-}" == true ]] && ! ui_confirm "Install and start Outp
   exit 0
 fi
 
-if ! get_images core ${MODS[@]+"${MODS[@]}"}; then
+if ! get_images core ${CMODS[@]+"${CMODS[@]}"}; then
   log_error "Nothing was started. Fix the error above (full output in install.log) and re-run ./install.sh."
   exit 1
 fi

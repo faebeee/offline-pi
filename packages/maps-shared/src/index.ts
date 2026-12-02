@@ -1,6 +1,6 @@
 /**
- * The HTTP contract between the backend and the viewer. Both sides import these
- * types so a change to the registry shape breaks the typecheck on both ends.
+ * Shared map types and limits: the web app imports them (core's domain maps
+ * has its own model, domain/maps.model.ts; keep the limits in step).
  */
 
 export type Bbox = [minLon: number, minLat: number, maxLon: number, maxLat: number];

@@ -9,6 +9,18 @@ import { RuntimeService } from '../runtime/runtime.service';
 const DATA_DIR = process.env.DATA_DIR ?? join(process.cwd(), 'data');
 const STATE_FILE = join(DATA_DIR, 'modules.json');
 
+/**
+ * What a domain tells about a module core serves itself (inCore): the state
+ * of the process it runs for it (kiwix-serve), and how to start and stop it
+ * from the dashboard. Without start/stop the module is always on while
+ * installed.
+ */
+export interface InCoreModule {
+  state(): { state: string; health: string | null };
+  start?(): Promise<void>;
+  stop?(): Promise<void>;
+}
+
 function installedIds(): Set<string> {
   const list = (process.env.MODULES ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   return new Set(list);
@@ -31,6 +43,7 @@ export class ModulesService implements OnModuleInit {
   private off = new Set<string>();
   private busy = new Map<string, 'start' | 'stop'>();
   private errors = new Map<string, string>();
+  private inCore = new Map<string, InCoreModule>();
 
   constructor(
     private readonly podman: PodmanService,
@@ -42,6 +55,24 @@ export class ModulesService implements OnModuleInit {
     this.installed = installedIds();
     this.off = await this.loadOff();
     void this.reconcile();
+  }
+
+  /**
+   * A domain serving module ID inside core says how its process is doing
+   * and how to start and stop it (see InCoreModule). Brought into its
+   * desired state at once.
+   */
+  attach(id: string, handler: InCoreModule): void {
+    this.inCore.set(id, handler);
+    const m = this.get(id);
+    if (m && this.installed.has(id) && this.modules.length) void this.apply(m).catch((err) => this.logger.warn(`${id}: ${(err as Error).message}`));
+  }
+
+  /** The /svc/<path> of an installed module core serves itself without a process behind it (Maps): its domain answers. */
+  servedByCore(path: string): Module | undefined {
+    return this.modules.find(
+      (m) => m.inCore && !m.upstream && this.installedModule(m) && (path === m.svcPath.slice(0, -1) || path.startsWith(m.svcPath)),
+    );
   }
 
   /** Module whose passthrough path (/svc/<path>) owns this request (installed and proxied, core excluded). */
@@ -74,7 +105,7 @@ export class ModulesService implements OnModuleInit {
     const m = this.get(id);
     if (!m) return false;
     if (!m.optional) return this.isInstalled(id);
-    return this.isInstalled(id) && this.containerState(m).state === 'running';
+    return this.isInstalled(id) && !this.off.has(m.id) && this.containerState(m).state === 'running';
   }
 
   /** requires[] entries that are still unset: a module can't start without them. */
@@ -83,6 +114,13 @@ export class ModulesService implements OnModuleInit {
   }
 
   private containerState(m: Module): { state: string; health: string | null } {
+    if (m.inCore) {
+      if (!this.installedModule(m)) return { state: 'missing', health: null };
+      const h = this.inCore.get(m.id);
+      if (h) return h.state();
+      // a domain without a process of its own: running with core
+      return { state: this.off.has(m.id) ? 'exited' : 'running', health: null };
+    }
     const c = this.runtime.containers.list.find((x) => x.service === m.service || x.name === m.containerName);
     if (!c) return { state: 'missing', health: null };
     return { state: c.state, health: c.health };
@@ -102,7 +140,9 @@ export class ModulesService implements OnModuleInit {
         optional: m.optional,
         nav: m.nav,
         adminOnly: m.adminOnly,
-        container: m.containerName,
+        container: m.inCore ? 'outpost-core' : m.containerName,
+        inCore: m.inCore,
+        controllable: m.optional && (!m.inCore || !!(this.inCore.get(m.id)?.start && this.inCore.get(m.id)?.stop)),
         installed,
         enabled: installed && !this.off.has(m.id),
         busy: this.busy.get(m.id) ?? null,
@@ -127,6 +167,8 @@ export class ModulesService implements OnModuleInit {
     if (!m) throw new Error(`unknown module "${id}"`);
     if (!m.optional) throw new Error(`${m.label} is always on`);
     if (!this.installed.has(m.id)) throw new Error(`${m.label} is not installed: run ./install.sh`);
+    const handler = this.inCore.get(m.id);
+    if (m.inCore && !handler?.[action]) throw new Error(`${m.label} is part of core and always on`);
     if (action === 'start') {
       const missing = this.missing(m);
       if (missing.length) throw new Error(`${m.label} is not configured (${missing.join(', ')}): run ./install.sh`);
@@ -138,8 +180,11 @@ export class ModulesService implements OnModuleInit {
     this.busy.set(m.id, action);
     this.errors.delete(m.id);
     try {
-      await this.podman.run(m.containerName, action);
-      await this.runtime.refresh();
+      if (m.inCore) await handler![action]!();
+      else {
+        await this.podman.run(m.containerName, action);
+        await this.runtime.refresh();
+      }
     } catch (err) {
       const message = (err as Error).message;
       this.errors.set(m.id, message);
@@ -159,15 +204,26 @@ export class ModulesService implements OnModuleInit {
     const order = this.dependencyOrder();
     for (const m of order) {
       if (!this.installed.has(m.id)) continue;
-      const wantOn = !this.off.has(m.id);
       try {
-        if (wantOn && !this.missing(m).length) await this.podman.run(m.containerName, 'start');
-        else if (!wantOn) await this.podman.run(m.containerName, 'stop');
+        await this.apply(m);
       } catch (err) {
         this.logger.warn(`${m.id}: ${(err as Error).message}`);
       }
     }
     await this.runtime.refresh();
+  }
+
+  /** One installed module into its desired state: its container, or the process its domain runs. */
+  private async apply(m: Module): Promise<void> {
+    const wantOn = !this.off.has(m.id) && !this.missing(m).length;
+    if (m.inCore) {
+      const h = this.inCore.get(m.id);
+      if (wantOn) await h?.start?.();
+      else await h?.stop?.();
+      return;
+    }
+    if (wantOn) await this.podman.run(m.containerName, 'start');
+    else if (this.off.has(m.id)) await this.podman.run(m.containerName, 'stop');
   }
 
   private dependencyOrder(): Module[] {

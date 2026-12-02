@@ -1,8 +1,8 @@
 # How it works
 
 Outpost is one Podman Compose project named `outpost`. It has one set
-of scripts, one settings file (`.env`) and one port. Inside, it is a small
-group of containers.
+of scripts, one settings file (`.env`) and one port. Inside, it is one
+container: core.
 
 ## Core and modules
 
@@ -15,22 +15,18 @@ to. On `PORT` (8080 by default) it serves:
 | `/` | The web app: every screen of every module. |
 | `/api/<domain>/` | The API. Swagger UI at `/api/docs`. |
 | `/socket.io` | Live updates (dashboard readings, download progress, log lines). |
-| `/svc/<module>/` | A passthrough to a module's raw files: map tiles, fonts, Kiwix articles. |
+| `/svc/<module>/` | A module's raw files: map tiles, fonts, Kiwix articles. |
 
-Core also shows the System and Logs screens itself, and it starts and stops
-the other modules.
+**Modules** are the features you choose at install: **Maps**, **Library**
+and **Network**. They are part of core too, with their data in their own
+folders (`MAPS_DATA_DIR`, `KNOWLEDGE_CONTENT_DIR`, `NETWORK_DATA_DIR`). The
+Library needs one program of its own, `kiwix-serve`: core runs it as a
+child process that listens only on `127.0.0.1` (the Pi itself), port
+`8082`, and forwards to it. Core's image carries every tool the modules
+need (`kiwix-serve`, `pmtiles` for map downloads, `iw` for the hotspot).
 
-**Modules** (Maps, Library, Network) are one container each, named
-`outpost-<name>`. They have no user interface of their own: just an API,
-their data and background jobs. Each listens only on `127.0.0.1` (the Pi
-itself) on an internal port, so nobody on the network can reach a module
-directly. Core forwards to them.
-
-| Module | Container | Internal port |
-|---|---|---|
-| Maps | `outpost-maps` | `8081` |
-| Library | `outpost-knowledge` | `8082` |
-| Network | `outpost-network` | `8085` |
+The other screens (Files, Board, Supplies, Notes, Missions, System, Logs,
+...) are always there.
 
 ## One port, one origin
 
@@ -38,7 +34,7 @@ Because everything goes through core, you only ever open one address,
 `http://<pi>:8080`. There are no other ports to remember or open in a
 firewall, and links between screens never point at another port.
 
-All containers use the host's network directly (`network_mode: host`). That
+Core uses the host's network directly (`network_mode: host`). That
 avoids a known problem with rootless Podman networking getting stuck after
 the Wi-Fi reconnects.
 
@@ -47,13 +43,13 @@ the Wi-Fi reconnects.
 A module goes through three states:
 
 1. **Installed**: it is listed in `MODULES` in `.env`. `install.sh` writes
-   that list when you pick modules. Only installed modules are built and get
-   a container. To add or remove one, re-run `./install.sh`.
-2. **Switched on**: you choose on the home page (or with
-   `./manage.sh start|stop <module>`) which installed modules should run.
+   that list when you pick modules. Only installed modules show up and get
+   their data folder. To add or remove one, re-run `./install.sh`.
+2. **Switched on**: the Library can be switched off on the home page (or
+   with `./manage.sh start|stop knowledge`), which stops its `kiwix-serve`.
    Core remembers the modules you switched **off** in
-   `CORE_DATA_DIR/modules.json`.
-3. **Running**: the container is up.
+   `CORE_DATA_DIR/modules.json`. Maps and Network are on while installed.
+3. **Running**: for the Library, `kiwix-serve` is up.
 
 A module can also need settings before it can start (`requires` in its
 manifest). Until `install.sh` has set them, the home page shows the module
@@ -66,14 +62,16 @@ as "Not configured" and core does not start it.
   enables "lingering" for your user, so Outpost keeps running after you
   log out.
 - When core starts, it brings every installed module to the state you
-  chose: it starts the ones switched on (a module after the ones it needs) and stops the
-  ones switched off.
-- Core and the modules have the restart policy `on-failure`. Podman
-  restarts a container that crashed, but not one you stopped. A module you switched off stays off
-  after a reboot until you switch it on again.
+  chose: it starts the Library's `kiwix-serve` if it is switched on.
+- Core has the restart policy `on-failure`: Podman restarts it after a
+  crash, but not when you stopped it. Core restarts a crashed
+  `kiwix-serve` itself (a few times, then it shows the Library as
+  stopped). A module you switched off stays off after a reboot until you
+  switch it on again.
 
-Core starts and stops modules through your user's Podman API socket
-(`podman.socket`), which `install.sh` enables.
+Core reads the state of its own container through your user's Podman API
+socket (`podman.socket`), which `install.sh` enables. A future module with
+a container of its own would be started and stopped through it.
 
 ## Data directories
 

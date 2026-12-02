@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [core, maps, knowledge, network]
+        service: [core]
         arch: [amd64, arm64]
         include:
           - arch: amd64
@@ -80,7 +80,7 @@ jobs:
       id-token: write
     strategy:
       matrix:
-        service: [core, maps, knowledge, network]
+        service: [core]
     steps:
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Log in to ghcr.io

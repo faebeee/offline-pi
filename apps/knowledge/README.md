@@ -9,9 +9,10 @@ served over your LAN through core at `/library` (module label "Library").
   books on the Library screen ("Choose books", `/library/catalog`): a
   curated list plus any other Kiwix book by name. Only what you tick is
   downloaded; unticking an installed book deletes it
-- Everything runs inside the container: catalog lookup, resumable and
-  checksum-verified downloads (`aria2c` + Kiwix `.meta4` metalinks) and
-  `kiwix-serve`. The host only needs Podman
+- Everything runs in core (no container of its own): catalog lookup,
+  resumable and checksum-verified downloads (Kiwix `.meta4` metalinks) and
+  `kiwix-serve`, which core runs as a child process. The host only needs
+  Podman
 - Content is served immediately; each ZIM appears in the library as soon as
   its download completes
 - Configurable storage location (point it at your SSD)
@@ -25,10 +26,10 @@ served over your LAN through core at `/library` (module label "Library").
   see the root README for install, start and uninstall).
 - Internet access while the books download.
 - Enough free disk space for what you choose (the screen shows each book's
-  size and the free space). The container checks free space before each
-  download and skips a ZIM that doesn't fit.
+  size and the free space). Core checks free space before each download
+  and skips a ZIM that doesn't fit.
 
-Open `http://<pi-ip>:8080/library`, choose books and apply. The container
+Open `http://<pi-ip>:8080/library`, choose books and apply. Core
 downloads them in the background and serves each one as soon as it is
 complete. After a restart it resumes unfinished downloads of the selection
 (`KNOWLEDGE_AUTO_SYNC`).
@@ -51,15 +52,13 @@ download it shows which book (n of m), how far it is and a `SYNC n/m` strip
 item, and the book list refreshes as each one completes; afterwards a badge
 says "Up to date", or a banner explains problems or an interrupted sync and
 offers a retry.
-`knowledge.sh` writes the state to `.cache/sync.json` in the content dir at
-every step (atomically; an interrupted run is recorded as such, also after a
-crash), and core's `/api/library/sync` reads it through its read-only host
-mount (kiwix-serve has nowhere to serve it). Download progress comes from the
-blocks the partial file uses (aria2c writes it sparse), so it is approximate;
-on filesystems without sparse files (exFAT) the screen shows no progress bar.
+Core keeps the state in memory (`/api/library/sync`, with the bytes
+downloaded so far) and saves it to `.cache/sync.json` in the content dir at
+every step (atomically), so after a restart an unfinished run reads as
+interrupted.
 
-kiwix-serve runs with `--urlRootLocation /svc/library` (`URL_ROOT` in
-`compose.yml`), so its viewer and search pages live under `/svc/library/`,
+kiwix-serve runs with `--urlRootLocation=/svc/library` (the manifest's
+path), so its viewer and search pages live under `/svc/library/`,
 core's passthrough, which forwards the path without stripping it. Kiwix's
 own home page is there too (no custom index).
 
@@ -82,31 +81,32 @@ books.
   Health, three cookbooks, iFixit, Low-Tech Magazine, Hundred Rabbits, CD3WD,
   True Prepper, Ready.gov, Rabbit Waves, Survivor Library (~210 GB) and
   Simple English Wikipedia). None of them is preselected.
-- The selection is `selection.txt` in the content dir, one key per line.
-  Only the container writes it: core runs `knowledge apply KEY...` in the
-  container (libpod exec through the Podman socket, `PodmanService.exec`),
-  because core's host mount is read-only. `apply` stops a running sync,
+- The selection is `selection.txt` in the content dir, one key per line,
+  written by core (`LibraryFilesService.apply`): it stops a running sync,
   writes the selection, deletes ZIMs and partial downloads that are no
-  longer selected, and starts the sync detached (its output goes to the
-  container log).
+  longer selected, and starts the sync in the background (its lines go to
+  core's log, context `library`).
 - API (core's library domain): `GET /api/library/catalog`,
   `PUT /api/library/selection` (`{ keys }`, the complete new selection),
-  `POST /api/library/sync` (`{ update }`, retry or check for updates).
-- Books from another outpost (sync): core's sync domain runs
-  `knowledge fetch-bg URL FILE SIZE` in the container. Core can only read
-  the content dir, so the container downloads the ZIM itself with `aria2c`
-  from a direct URL with range support (the other outpost's core, or this
-  core on loopback for a staged upload) into `.partial/`, checks it has
-  exactly SIZE bytes, moves it into `zim/` and rebuilds `library.xml`. It
-  adds the book's key to `selection.txt` first, so `apply`/`prune` keep it.
-  One fetch at a time (exit 3 while one runs, exit 2 for invalid
-  arguments); the status is `.cache/fetch.json` (`file`, `state`
-  running/done/failed, `error`, `bytes`, `startedAt`, `finishedAt`), which
-  core reads through its host mount. A failed fetch keeps its partial file,
-  so the next try resumes; a sync skips the book while it is being fetched.
+  `POST /api/library/sync` (`{ update }`, retry or check for updates),
+  and for `manage.sh` (admins only) `GET /api/library/files` and
+  `POST /api/library/prune`. While the Library is not installed they
+  answer 404, while it is switched off 503.
+- Books from another outpost (sync): core's sync domain calls
+  `LibraryFilesService.fetch(url, file, size)`, which downloads the ZIM in
+  the background from a direct URL with range support (the other
+  outpost's core, or this core on loopback for a staged upload) into
+  `.partial/`, checks it has exactly SIZE bytes, moves it into `zim/` and
+  rebuilds `library.xml`. It adds the book's key to `selection.txt` first,
+  so `apply`/`prune` keep it. One fetch at a time (409 while one runs, 400
+  for invalid arguments); the status is kept in memory and in
+  `.cache/fetch.json` (`file`, `state` running/done/failed, `error`,
+  `bytes`, `startedAt`, `finishedAt`). A failed fetch keeps its partial
+  file, so the next try resumes; a sync skips the book while it is being
+  fetched.
 - Upgrading from the old fixed set (`zims.txt`): on the first start without
-  `selection.txt` the container selects every book already on disk, so
-  nothing is deleted or downloaded.
+  `selection.txt` core selects every book already on disk, so nothing is
+  deleted or downloaded.
 
 ## Managing content later
 
@@ -115,11 +115,12 @@ books.
 ./manage.sh knowledge sync     # download missing selected books now
 ./manage.sh knowledge update   # download newer versions of the selected books
 ./manage.sh knowledge prune    # delete old versions + ZIMs no longer selected (asks)
-./manage.sh logs knowledge     # follow the container log (download progress)
+./manage.sh logs core          # core's log: kiwix-serve and the downloads (context "library")
 ```
 
-All of these run inside the container (`podman exec`), so the module has to
-be running (home page switch or `./manage.sh start knowledge`). `update`
+These go through core's API (`core_api`), so Outpost has to be running and
+the Library switched on (home page switch or `./manage.sh start knowledge`).
+`sync` and `update` start the download in the background and return. `update`
 downloads new versions alongside the old ones; the library switches to the
 newest file per entry right away, and the old file stays on disk until you
 run `prune`. Only one sync/prune runs at a time.
@@ -131,7 +132,7 @@ Set in the root `.env` (see the root README):
 | Variable | Default | Description |
 |---|---|---|
 | `KNOWLEDGE_CONTENT_DIR` | `./data/knowledge` | ZIM files, partial downloads, catalog cache, `library.xml`. Point at your SSD. |
-| `KNOWLEDGE_PORT` | `8082` | Internal port kiwix-serve listens on (loopback only, `MODULES_BIND_ADDRESS`), passed through by core at `/svc/library/`. |
+| `KNOWLEDGE_PORT` | `8082` | Internal port of the kiwix-serve core runs (loopback only, `MODULES_BIND_ADDRESS`), passed through by core at `/svc/library/`. |
 | `KNOWLEDGE_AUTO_SYNC` | `true` | `true`: resume downloads of selected books on every start. `false`: only from the Library screen or `./manage.sh knowledge sync`. Nothing is downloaded before something is selected. |
 
 Re-running `./install.sh` re-asks `KNOWLEDGE_CONTENT_DIR` and moves the
@@ -141,30 +142,55 @@ unless you confirm deleting it.
 
 ## How it works
 
-- The service `knowledge` in `compose.yml` in the repo root runs as
-  container `outpost-knowledge` (image `<OUTPOST_REGISTRY>/outpost-knowledge:sha-<commit>`)
-  with host networking, so ZIM downloads don't depend on Podman's bridge
-  DNS; kiwix-serve binds `127.0.0.1:KNOWLEDGE_PORT`.
-- The container entrypoint (`container/knowledge.sh serve`) builds
-  `library.xml` in the content directory from the newest file of each entry
-  in its `zim/`, resumes the sync of the selection in the background (if
-  anything is selected) and runs
-  `kiwix-serve --library --monitorLibrary`, so new downloads show up without
-  a restart.
+- The Library has no container: its manifest says `"service": "core"`
+  (still `"optional": true`, chosen in `install.sh`). Core's library domain
+  (`apps/core/src/domains/library/`) does the work; core's image has
+  `kiwix-serve` and `kiwix-manage` (static kiwix-tools). The content
+  directory is mounted read-write into core.
+- `KiwixServer` (`application/kiwix-server.service.ts`) attaches to the
+  module (`ModulesService.attach`), so the dashboard's start/stop and the
+  saved on/off state apply to it. Starting builds `library.xml` from the
+  newest file of each entry in `zim/`, runs
+  `kiwix-serve --library --monitorLibrary --port=KNOWLEDGE_PORT
+  --address=MODULES_BIND_ADDRESS --urlRootLocation=/svc/library library.xml`
+  (spawned without a shell, so new downloads show up without a restart) and
+  resumes the sync of the selection in the background
+  (`KNOWLEDGE_AUTO_SYNC`). Stopping the module stops the downloads too
+  (partial files stay and resume later).
+- The process supervisor (`infrastructure/process-supervisor.ts`) works
+  like `restart: on-failure`: a crash is restarted after a growing delay,
+  at most 5 times in 10 minutes, then the module stays stopped with an
+  error until it is started again. A stop sends SIGTERM, then SIGKILL after
+  10 s; core stops kiwix-serve when it shuts down, and a kiwix-serve left
+  over from a crashed core (its pid in `.cache/kiwix-serve.pid`) is stopped
+  on the next start. Its output goes to core's log (context `library`), so
+  the Logs screen shows it. Health: kiwix-serve's root answering.
 - The sync reads the official Kiwix OPDS catalog
   (`https://library.kiwix.org/catalog/v2/entries`, cached for a day in
-  `.cache` in the content directory) only when something is missing or an update was
-  requested. Without internet it logs a warning and keeps serving.
-- Each entry's `.meta4` metalink carries mirrors and checksums; `aria2c`
-  downloads into `.partial` (resumable across restarts) and the
-  file only moves into `zim/` once verified.
+  `.cache` in the content directory) only when something is missing or an
+  update was requested. Without internet it logs a warning and keeps
+  serving.
+- Each entry's `.meta4` metalink carries mirrors, the exact size and
+  checksums. Core downloads into `.partial/` with one connection, resuming
+  with HTTP `Range` requests (across restarts too), trying the mirrors in
+  turn, checks free space first (the rest of the file plus 5 %), verifies
+  the SHA-256 and only then renames the file into `zim/`. A checksum
+  mismatch deletes the partial file. A partial file left by the old
+  container's `aria2c` (with a `.aria2` file next to it) may have gaps, so
+  that download starts over once.
+- `library.xml` is rebuilt with `kiwix-manage` into `library.xml.tmp` and
+  renamed into place, one build at a time.
 
 ## Project layout
 
 ```
-Dockerfile                kiwix-serve + aria2/curl/xmlstarlet
-container/knowledge.sh    In-container tool: serve / apply / sync / fetch-bg / prune / list / library
-module.json               Module manifest (path, port, data dir, health /svc/library/)
+module.json                                Module manifest (path, port, data dir)
+apps/core/src/domains/library/
+  application/library-files.service.ts     selection, sync, apply, prune, fetch, library.xml
+  application/kiwix-server.service.ts      kiwix-serve as a supervised child process
+  infrastructure/downloader.ts             resumable, verified downloads
+  infrastructure/kiwix-catalog.ts          the Kiwix catalog and .meta4 files
+  infrastructure/process-supervisor.ts     restart, stop, logs, health
 ```
 
 Setup, start/stop and `manage.sh` commands live in the repo root

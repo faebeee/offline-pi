@@ -1310,7 +1310,7 @@
             }
           }
         },
-        "summary": "MapLibre style for one region, or \"_all\" for every region at once. Its\nsource URLs point at /svc/maps/ on the host the browser used.",
+        "summary": "MapLibre style for one region, or \"_all\" for every region at once. Its\nsource URLs point at /svc/maps/ on the host and scheme the browser used.",
         "tags": [
           "maps"
         ]
@@ -2330,6 +2330,60 @@
           }
         },
         "summary": "Download missing selected books now (update: also newer versions). Runs in the background.",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/api/library/files": {
+      "get": {
+        "operationId": "libraryFiles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryFileList"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The book files on disk: which are served and selected, what is missing, what prune would delete. Admins only.",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/api/library/prune": {
+      "post": {
+        "operationId": "libraryPrune",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PruneResult"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Delete old versions of books and books (and partial downloads) no longer selected. Admins only.",
         "tags": [
           "library"
         ]
@@ -4012,7 +4066,15 @@
           },
           "container": {
             "type": "string",
-            "description": "podman container name, outpost-<service>"
+            "description": "podman container name, outpost-<service> (outpost-core for a module core serves)"
+          },
+          "inCore": {
+            "type": "boolean",
+            "description": "served by core itself (Maps, Library, Network): no container of its own"
+          },
+          "controllable": {
+            "type": "boolean",
+            "description": "can be switched on and off on the dashboard (a container, or a process core runs for it)"
           },
           "installed": {
             "type": "boolean"
@@ -4062,6 +4124,8 @@
           "nav",
           "adminOnly",
           "container",
+          "inCore",
+          "controllable",
           "installed",
           "enabled",
           "busy",
@@ -7144,6 +7208,94 @@
           }
         }
       },
+      "LibraryFile": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "file name in zim/"
+          },
+          "size": {
+            "type": "number",
+            "description": "bytes"
+          },
+          "served": {
+            "type": "boolean",
+            "description": "kiwix-serve serves it (the newest file of its key)"
+          },
+          "selected": {
+            "type": "boolean",
+            "description": "its key is selected"
+          }
+        },
+        "required": [
+          "file",
+          "size",
+          "served",
+          "selected"
+        ]
+      },
+      "PrunableFile": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "relative to KNOWLEDGE_CONTENT_DIR, e.g. zim/wikipedia_en_all_maxi_2026-09.zim"
+          },
+          "size": {
+            "type": "number",
+            "description": "bytes"
+          }
+        },
+        "required": [
+          "path",
+          "size"
+        ]
+      },
+      "LibraryFileList": {
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LibraryFile"
+            }
+          },
+          "missing": {
+            "description": "selected keys without a file yet",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "prunable": {
+            "description": "what prune would delete",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrunableFile"
+            }
+          }
+        },
+        "required": [
+          "files",
+          "missing",
+          "prunable"
+        ]
+      },
+      "PruneResult": {
+        "type": "object",
+        "properties": {
+          "deleted": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrunableFile"
+            }
+          }
+        },
+        "required": [
+          "deleted"
+        ]
+      },
       "CatalogBook": {
         "type": "object",
         "properties": {
@@ -7349,9 +7501,9 @@
             "enum": [
               "error",
               "warn",
+              "log",
               "verbose",
               "debug",
-              "log",
               "fatal"
             ]
           },

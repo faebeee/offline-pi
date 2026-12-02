@@ -1577,7 +1577,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 /**
  * @summary MapLibre style for one region, or "_all" for every region at once. Its
-source URLs point at /svc/maps/ on the host the browser used.
+source URLs point at /svc/maps/ on the host and scheme the browser used.
  */
 export const mapsStyle = async (name: string,
     params?: MapsStyleParams, options?: Parameters<typeof apiFetch>[1]): Promise<MapsStyle200> => {
@@ -1628,7 +1628,7 @@ export type MapsStyleQueryError = ErrorType<unknown>
 
 /**
  * @summary MapLibre style for one region, or "_all" for every region at once. Its
-source URLs point at /svc/maps/ on the host the browser used.
+source URLs point at /svc/maps/ on the host and scheme the browser used.
  */
 export function useMapsStyle<TData = Awaited<ReturnType<typeof mapsStyle>>, TError = ErrorType<unknown>>(
  name: string,
@@ -1643,7 +1643,7 @@ export function useMapsStyle<TData = Awaited<ReturnType<typeof mapsStyle>>, TErr
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary MapLibre style for one region, or "_all" for every region at once. Its
-source URLs point at /svc/maps/ on the host the browser used.
+source URLs point at /svc/maps/ on the host and scheme the browser used.
  */
 export function useMapsStyle<TData = Awaited<ReturnType<typeof mapsStyle>>, TError = ErrorType<unknown>>(
  name: string,
@@ -1658,7 +1658,7 @@ export function useMapsStyle<TData = Awaited<ReturnType<typeof mapsStyle>>, TErr
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary MapLibre style for one region, or "_all" for every region at once. Its
-source URLs point at /svc/maps/ on the host the browser used.
+source URLs point at /svc/maps/ on the host and scheme the browser used.
  */
 export function useMapsStyle<TData = Awaited<ReturnType<typeof mapsStyle>>, TError = ErrorType<unknown>>(
  name: string,
@@ -1667,7 +1667,7 @@ export function useMapsStyle<TData = Awaited<ReturnType<typeof mapsStyle>>, TErr
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
  * @summary MapLibre style for one region, or "_all" for every region at once. Its
-source URLs point at /svc/maps/ on the host the browser used.
+source URLs point at /svc/maps/ on the host and scheme the browser used.
  */
 export function useMapsStyle<TData = Awaited<ReturnType<typeof mapsStyle>>, TError = ErrorType<unknown>>(
  name: string,

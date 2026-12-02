@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # lib/modules/network.sh - devices on the Pi's Wi-Fi hotspot (apps/network).
 #
-# The container (rootless) lists the devices and keeps the block list; the
-# host helper host/network-guard (root, systemd) enforces it with nftables
-# and switches the hotspot on and off when install.sh or
-# ./manage.sh network hotspot asks (never the web app).
+# Core (rootless, domain network; no container of its own) lists the
+# devices and keeps the block list; the host helper host/network-guard
+# (root, systemd) enforces it with nftables and switches the hotspot on and
+# off when install.sh or ./manage.sh network hotspot asks (never the web
+# app: core takes that request only with the scripts' local token).
 # The configure hook offers to install or re-point that helper, because it
 # needs the absolute NETWORK_DATA_DIR and sudo.
 
@@ -245,22 +246,96 @@ network_usage() {
   network clients             every device seen: MAC, IP, signal, vendor
   network block MAC [NOTE]    cut a device off the hotspot
   network unblock MAC         let it back in
-  network hotspot on|off      switch the Wi-Fi hotspot (through the helper; not in the web app)
+  network hotspot on [IFACE]|off
+                              switch the Wi-Fi hotspot (through the helper; not in the web app)
   network install-guard       (re)install the blocking helper (sudo)
-  network hotspot-name [NAME] open outpost at http://NAME.local on the hotspot (sudo; default outpost)
+  network hotspot-name [NAME] open Outpost at http://NAME.local on the hotspot (sudo; default outpost)
 USAGE
 }
 
+# network_api METHOD PATH [JSON] - core_api for the network commands: the
+# response body on success; on an error core's message and exit 1.
+network_api() {
+  local out msg
+  if out="$(core_api "$@" 2>&1)"; then
+    printf '%s' "$out"
+    return 0
+  fi
+  msg="$(sed -n 's/.*"message":"\([^"]*\)".*/\1/p' <<<"$out")"
+  log_error "Network: ${msg:-${out:-core did not answer; is Outpost running? (./start.sh)}}"
+  exit 1
+}
+
+# network_mac_arg MAC - a MAC address as typed (aa:bb:.., AA-BB-.., aabb.ccdd..);
+# core checks it, this only keeps the URL plain.
+network_mac_arg() {
+  if [[ ! "$1" =~ ^[0-9A-Fa-f:.-]{12,17}$ ]]; then
+    log_error "'$1' is not a MAC address."
+    exit 1
+  fi
+}
+
+# network_json_string TEXT - TEXT as a JSON string body (quotes, backslashes;
+# control characters become spaces).
+network_json_string() {
+  local v
+  v="$(printf '%s' "$1" | tr '\000-\037' ' ')"
+  v="${v//\\/\\\\}"; v="${v//\"/\\\"}"
+  printf '"%s"' "$v"
+}
+
+# network_mac_of JSON FALLBACK - the "mac" of a device core answered with.
+network_mac_of() {
+  local mac
+  mac="$(sed -n 's/^{"mac":"\([0-9a-f:]*\)".*/\1/p' <<<"$1")"
+  printf '%s' "${mac:-$2}"
+}
+
 network_manage() {
+  local out mac note
   case "${1:-}" in
-    status | clients | block | unblock | hotspot)
-      [[ "$1" == block || "$1" == unblock ]] && [[ -z "${2:-}" ]] && return 2
-      [[ "$1" == hotspot ]] && [[ "${2:-}" != on && "${2:-}" != off ]] && return 2
-      if [[ "$(podman inspect -f '{{.State.Running}}' outpost-network 2>/dev/null)" != true ]]; then
-        log_error "Network is not running. Start it on the dashboard."
-        exit 1
-      fi
-      podman exec outpost-network python -m app.cli "$@"
+    status)
+      network_api GET /api/network/cli/status
+      ;;
+    clients)
+      network_api GET /api/network/cli/clients
+      ;;
+    block)
+      [[ -n "${2:-}" ]] || return 2
+      mac="$2"
+      network_mac_arg "$mac"
+      shift 2
+      note="$*"
+      out="$(network_api POST "/api/network/clients/$mac/block" "{\"note\":$(network_json_string "${note:0:100}")}")" || exit 1
+      log_ok "Blocked $(network_mac_of "$out" "$mac")."
+      ;;
+    unblock)
+      [[ -n "${2:-}" && -z "${3:-}" ]] || return 2
+      network_mac_arg "$2"
+      out="$(network_api DELETE "/api/network/clients/$2/block")" || exit 1
+      log_ok "Unblocked $(network_mac_of "$out" "$2")."
+      ;;
+    hotspot)
+      case "${2:-}" in
+        on)
+          if [[ -n "${3:-}" ]]; then
+            [[ -z "${4:-}" ]] || return 2
+            if [[ ! "$3" =~ ^[A-Za-z0-9._-]{1,15}$ ]]; then
+              log_error "'$3' is not an interface name (e.g. wlan0)."
+              exit 1
+            fi
+            network_api POST /api/network/hotspot "{\"state\":\"on\",\"interface\":\"$3\"}" >/dev/null
+          else
+            network_api POST /api/network/hotspot '{"state":"on"}' >/dev/null
+          fi
+          ;;
+        off)
+          [[ -z "${3:-}" ]] || return 2
+          network_api POST /api/network/hotspot '{"state":"off"}' >/dev/null
+          ;;
+        *) return 2 ;;
+      esac
+      log_ok "Hotspot ${2}${3:+ on $3} requested; the host helper switches it in a few seconds."
       ;;
     install-guard)
       load_env

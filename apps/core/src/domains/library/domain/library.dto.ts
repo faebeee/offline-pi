@@ -1,5 +1,5 @@
-// The library domain: offline books (ZIM files) served by kiwix-serve in the
-// knowledge container. Articles themselves are read through core's
+// The library domain: offline books (ZIM files) served by kiwix-serve, which
+// core runs as a child process. Articles themselves are read through core's
 // passthrough (/svc/library/...), kiwix renders them.
 import { ArrayMaxSize, IsArray, IsBoolean, IsOptional, IsString, Matches } from 'class-validator';
 
@@ -48,7 +48,7 @@ export class SearchResponse {
   hits!: SearchHit[];
 }
 
-/** What the knowledge container's background sync (downloads of the selected books) is doing. */
+/** What the Library's background sync (downloads of the selected books) is doing. */
 export class LibrarySync {
   /** running = downloading or checking now; unknown = no status yet (never synced, or not readable) */
   state!: 'running' | 'idle' | 'unknown';
@@ -117,6 +117,39 @@ export class SelectionRequest {
   @IsString({ each: true })
   @Matches(/^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/, { each: true, message: 'each key must be a Kiwix name like wikipedia_en_all_maxi' })
   keys!: string[];
+}
+
+/** A ZIM file on disk. */
+export class LibraryFile {
+  /** file name in zim/ */
+  file!: string;
+  /** bytes */
+  size!: number;
+  /** kiwix-serve serves it (the newest file of its key) */
+  served!: boolean;
+  /** its key is selected */
+  selected!: boolean;
+}
+
+/** A file prune deletes: an old version, an unselected book, or a partial download of one. */
+export class PrunableFile {
+  /** relative to KNOWLEDGE_CONTENT_DIR, e.g. zim/wikipedia_en_all_maxi_2026-09.zim */
+  path!: string;
+  /** bytes */
+  size!: number;
+}
+
+/** The books on disk (./manage.sh knowledge list). */
+export class LibraryFileList {
+  files!: LibraryFile[];
+  /** selected keys without a file yet */
+  missing!: string[];
+  /** what prune would delete */
+  prunable!: PrunableFile[];
+}
+
+export class PruneResult {
+  deleted!: PrunableFile[];
 }
 
 export class StartSyncRequest {

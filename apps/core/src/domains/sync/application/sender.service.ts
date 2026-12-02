@@ -10,12 +10,14 @@ import { NotesStore, type NoteChanges } from '../../notes/infrastructure/notes.s
 import { POST_KINDS, type PostKind } from '../../board/domain/board.dto';
 import { SharedFolder } from '../../files/infrastructure/shared-folder';
 import { ContentDir, ZIM_FILE_PATTERN } from '../../library/infrastructure/content-dir';
-import { MapsClient } from '../../maps/infrastructure/maps.client';
+import { assertMapsInstalled } from '../../maps/api/maps-installed.guard';
+import { PlacesStore } from '../../maps/infrastructure/places.store';
+import { RegistryService } from '../../maps/infrastructure/registry.service';
+import { ModulesService } from '../../../platform/modules/modules.service';
 import { SuppliesStore } from '../../supplies/infrastructure/supplies.store';
 import { DATASETS, type Dataset, type SyncProfile } from '../domain/sync.dto';
 import { WIRE_VERSION, type BookWire, type FileEntryWire, type Offered, type PoiChangesWire, type RegionWire, type SuppliesSnapshot } from '../domain/wire';
 import { FilesIndex, inFolders } from '../infrastructure/files-index';
-import { mapsRegionsDir } from '../infrastructure/host-dirs';
 
 const REGION_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
@@ -33,7 +35,9 @@ export class SenderService {
     private readonly supplies: SuppliesStore,
     private readonly folder: SharedFolder,
     private readonly filesIndex: FilesIndex,
-    private readonly maps: MapsClient,
+    private readonly regionRegistry: RegistryService,
+    private readonly places: PlacesStore,
+    private readonly modules: ModulesService,
     private readonly content: ContentDir,
     private readonly notes: NotesStore,
     private readonly missions: MissionsStore,
@@ -98,36 +102,27 @@ export class SenderService {
   /** The regions offered whose file is on disk. */
   async regions(o: Offered): Promise<RegionWire[]> {
     const { items } = this.need(o, 'maps');
-    const dir = mapsRegionsDir();
-    const { regions } = await this.maps.regions();
-    const out: RegionWire[] = [];
-    for (const r of regions) {
-      if (items && !items.includes(r.name)) continue;
-      if (!dir || !(await stat(join(dir, `${r.name}.pmtiles`)).then((s) => s.isFile(), () => false))) continue;
-      out.push(r);
-    }
-    return out;
+    assertMapsInstalled(this.modules);
+    // readAvailable: only regions whose file is on disk
+    return (await this.regionRegistry.readAvailable()).filter((r) => !items || items.includes(r.name)) as RegionWire[];
   }
 
   /**
    * The places added on the map (POIs) changed after SINCE: all of them when
-   * every region is shared, else those inside a shared region. Older POIs
-   * get their sync fields first (they predate sync).
+   * every region is shared, else those inside a shared region.
    */
   async poiChanges(o: Offered, since: number): Promise<PoiChangesWire> {
     const { items } = this.need(o, 'maps');
-    await this.maps.stampPois({ origin: this.instance.id, originName: this.instance.name });
-    const boxes = items ? (await this.regions(o)).map((r) => r.bbox) : null;
+    const boxes = items ? (await this.regions(o)).map((r) => r.bbox as [number, number, number, number]) : null;
     if (boxes && !boxes.length) return { pois: [], tombstones: [], next: since, more: false };
-    return this.maps.poiChanges(Math.max(0, since), boxes);
+    return this.places.changes(Math.max(0, since), boxes);
   }
 
-  /** A region's .pmtiles file (read through the host mount). */
+  /** A region's .pmtiles file. */
   async regionPath(o: Offered, name: string): Promise<string> {
     const { items } = this.need(o, 'maps');
-    const dir = mapsRegionsDir();
-    if (!REGION_NAME.test(name) || (items && !items.includes(name)) || !dir) throw new ForbiddenException("That region isn't shared with you.");
-    const path = join(dir, `${name}.pmtiles`);
+    if (!REGION_NAME.test(name) || (items && !items.includes(name)) || !this.modules.isInstalled('maps')) throw new ForbiddenException("That region isn't shared with you.");
+    const path = this.regionRegistry.regionFile(name);
     if (!(await stat(path).then((s) => s.isFile(), () => false))) throw new NotFoundException(`Region ${name} is not there (any more).`);
     return path;
   }

@@ -26,15 +26,15 @@ what the login screen needs (see [API](03-api.md#login-and-control-headers)).
 | Screen | Path | Module id | Data from |
 |---|---|---|---|
 | Home | `/` | | core |
-| Maps | `/maps` | `maps` | maps container |
-| Library | `/library`, `/library/catalog`, `/library/read` | `knowledge` | knowledge container |
-| Network | `/network` | `network` | network container |
+| Maps | `/maps` | `maps` | core (`MAPS_DATA_DIR`, `MAPS_ASSETS_DIR`, places in `CORE_DATA_DIR/places.json`) |
+| Library | `/library`, `/library/catalog`, `/library/read` | `knowledge` | core (`KNOWLEDGE_CONTENT_DIR`) and the `kiwix-serve` it runs |
+| Network | `/network` | `network` | core (`NETWORK_DATA_DIR`, `iw`, the DHCP leases) |
 | Assistant | `/assistant` | `assistant` | the host's Ollama (`ASSISTANT_OLLAMA_URL`); the chat over Socket.IO `/assistant` |
 | Files | `/files` | `files` | core (`FILES_DATA_DIR`) |
 | Board | `/board` | `board` | core (`CORE_DATA_DIR/board.json`) |
 | Supplies | `/supplies` | `supplies` | core (`CORE_DATA_DIR/supplies.json`) |
 | Notes | `/notes` | `notes` | core (`CORE_DATA_DIR/notes.json`) |
-| Missions | `/missions` | `missions` | core (`CORE_DATA_DIR/missions.json`); map from the maps container |
+| Missions | `/missions` | `missions` | core (`CORE_DATA_DIR/missions.json`); the map from Maps |
 | System | `/system` | `system` | core |
 | Logs | `/logs` | `logs` | core |
 | Info | `/info`, `/info/<chapter>/<page>` | `info` | core |
@@ -49,18 +49,19 @@ data behind the screen comes from. The user guide for each screen is in
 
 ## Passthrough
 
-The passthrough path of a module is `/svc` plus its `path` from
-`module.json`. It streams in both directions, so range requests (`.pmtiles`),
-server-sent events, WebSockets and large downloads pass through unbuffered.
+The raw files of a module are under `/svc` plus its `path` from
+`module.json`. Core answers them itself, or passes them to the process
+behind the module, streaming in both directions, so range requests
+(`.pmtiles`), WebSockets and large downloads pass unbuffered.
 
-| Passthrough | Forwarded to | Used for |
+| Path | Answered by | Used for |
 |---|---|---|
-| `/svc/maps/x` | `http://127.0.0.1:8081/x` | Tiles, fonts, sprites, `.pmtiles` range requests |
-| `/svc/library/x` | `http://127.0.0.1:8082/svc/library/x` | kiwix articles and its viewer |
+| `/svc/maps/x` | core (domain maps) | Tiles, fonts, sprites, `.pmtiles` range requests |
+| `/svc/library/x` | `kiwix-serve` at `http://127.0.0.1:8082/svc/library/x` (core's child process) | kiwix articles and its viewer |
 
 The library keeps its prefix (`stripPrefix: false` in its manifest), because
 `kiwix-serve` runs with `--urlRootLocation=/svc/library` and its links point
-there. A stopped module answers `503`; a path under `/svc/` that matches no
+there. A stopped Library answers `503`; a path under `/svc/` that matches no
 installed module answers `404`.
 
 ## Socket.IO namespaces
@@ -76,18 +77,20 @@ The events of each namespace are listed in [API](03-api.md#live-updates).
 
 ## Ports and containers
 
-Every container uses host networking. Modules listen on
-`MODULES_BIND_ADDRESS` (`127.0.0.1`), so only core is reachable from the
-network.
+Outpost is one container, core, with host networking. Every screen is
+served by it; Maps, Library and Network are chosen at install like before,
+but have no container of their own. For the Library, core runs
+`kiwix-serve` as a child process on `MODULES_BIND_ADDRESS` (`127.0.0.1`),
+so only core is reachable from the network.
 
-| Service | Container | Image | Port variable | Default port | Listens on |
+| Service or process | Container | Image | Port variable | Default port | Listens on |
 |---|---|---|---|---|---|
 | `core` | `outpost-core` | `outpost-core` | `PORT` | `8080` | `BIND_ADDRESS` |
-| `maps` | `outpost-maps` | `outpost-maps` | `MAPS_PORT` | `8081` | `127.0.0.1` |
-| `knowledge` | `outpost-knowledge` | `outpost-knowledge` | `KNOWLEDGE_PORT` | `8082` | `127.0.0.1` |
-| `network` | `outpost-network` | `outpost-network` | `NETWORK_PORT` | `8085` | `127.0.0.1` |
+| `kiwix-serve` (Library) | inside `outpost-core` | | `KNOWLEDGE_PORT` | `8082` | `127.0.0.1` |
 
-Files, Board, Supplies, Notes, Missions and Sync have no container: core serves them.
+Updating from a version with the `outpost-maps`, `outpost-knowledge` and
+`outpost-network` containers removes them and their images; the data
+folders stay as they are.
 
 Images are `<OUTPOST_REGISTRY>/<image>:sha-<commit>`, for example
 `ghcr.io/faebeee/outpost-core:sha-a1b2c3d`: the version of the checkout,
@@ -97,7 +100,8 @@ checkout has local changes).
 The Compose project is always called `outpost`, whatever the folder of
 the checkout is called. Every container, core included, has
 `restart: on-failure` (a crash is restarted). At boot the systemd user unit
-`outpost.service` starts core, which starts the modules switched on.
+`outpost.service` starts core, which starts the Library's `kiwix-serve` if
+it is installed and switched on.
 
 ## Health checks
 
