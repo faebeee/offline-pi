@@ -8,7 +8,7 @@ type Stored = { id: string; name: string };
 
 const NAME_MAX = 40;
 
-/** A display name from the host name: "basecamp-pi" -> "basecamp-pi". */
+/** A display name from the host name: "outpost-pi" -> "outpost-pi". */
 function defaultName(): string {
   const h = (process.env.HOSTNAME_DISPLAY || hostname() || 'outpost').split('.')[0];
   return h.slice(0, NAME_MAX) || 'outpost';

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# get.sh - install outpost with one command:
+# get.sh - install Outpost with one command:
 #
 #   curl -fsSL https://raw.githubusercontent.com/faebeee/offline-pi/main/get.sh | bash
 #
-# Installs git if it is missing, clones outpost to ~/outpost (OUTPOST_HOME),
+# Installs git if it is missing, clones Outpost to ~/outpost (OUTPOST_HOME),
 # moves the clone to the newest release (tag v<version>; main while there is
 # none) and runs ./install.sh there; arguments are passed on, e.g.
 #   curl -fsSL .../get.sh | bash -s -- --advanced
@@ -16,7 +16,7 @@ main() {
   local repo="${OUTPOST_REPO:-https://github.com/faebeee/offline-pi.git}"
 
   if [[ "$(id -u)" -eq 0 ]]; then
-    echo "Run this as your normal user, not as root: outpost uses rootless Podman and asks for sudo only when it needs it." >&2
+    echo "Run this as your normal user, not as root: Outpost uses rootless Podman and asks for sudo only when it needs it." >&2
     exit 1
   fi
 
@@ -35,12 +35,12 @@ main() {
   fi
 
   if [[ -d "$home/.git" ]]; then
-    echo "outpost is already in $home: running its installer again."
+    echo "Outpost is already in $home: running its installer again."
   elif [[ -e "$home" ]]; then
     echo "$home exists and is not an outpost clone. Set OUTPOST_HOME to another folder." >&2
     exit 1
   else
-    echo "Downloading outpost to $home..."
+    echo "Downloading Outpost to $home..."
     git clone --quiet "$repo" "$home"
     # releases only (as ./update.sh): main stays the branch, at the newest
     # release's commit; the tags come with the clone

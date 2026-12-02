@@ -1,4 +1,4 @@
-// The connect domain's contract: what a phone needs to get onto outpost
+// The connect domain's contract: what a phone needs to get onto Outpost
 // (GET /api/connect, every account) and the Wi-Fi an admin sets for it.
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsOptional, IsString, MaxLength, MinLength, ValidateIf } from 'class-validator';
@@ -17,7 +17,7 @@ export class ConnectWifi {
   source!: 'hotspot' | 'custom';
 }
 
-/** An address outpost answers on. */
+/** An address Outpost answers on. */
 export class ConnectAddress {
   /** e.g. "https://10.42.0.1:8080" */
   url!: string;

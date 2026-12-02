@@ -173,7 +173,7 @@ export class TlsService implements OnModuleInit, OnModuleDestroy {
     if (certPem || keyPem) throw new Error(`${this.dir} has only half of the authority (ca.crt and ca.key belong together)`);
     const keys = (await crypto.subtle.generateKey(ALG, true, ['sign', 'verify'])) as CryptoKeyPair;
     const now = Date.now();
-    const name = `CN=outpost ${(await this.machineName()) || 'device'} (local),O=outpost`;
+    const name = `CN=Outpost ${(await this.machineName()) || 'device'} (local),O=Outpost`;
     const cert = await x509.X509CertificateGenerator.createSelfSigned({
       serialNumber: randomSerial(),
       name,

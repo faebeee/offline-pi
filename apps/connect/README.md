@@ -1,7 +1,7 @@
 # connect
 
-The Connect screen: QR codes that get a phone onto the Wi-Fi and outpost, a
-printable poster, the secure connection (HTTPS) and installing outpost as an
+The Connect screen: QR codes that get a phone onto the Wi-Fi and Outpost, a
+printable poster, the secure connection (HTTPS) and installing Outpost as an
 app (the service worker itself is the web app's: `apps/web/README.md`). User guide:
 [docs/03-modules/19-connect.md](../../docs/03-modules/19-connect.md).
 

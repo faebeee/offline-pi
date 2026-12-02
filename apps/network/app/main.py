@@ -69,7 +69,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         yield
         store.flush()
 
-    app = FastAPI(title="outpost network", lifespan=lifespan)
+    app = FastAPI(title="Outpost network", lifespan=lifespan)
 
     def enforcer_state() -> dict[str, Any]:
         e = store.enforcer()

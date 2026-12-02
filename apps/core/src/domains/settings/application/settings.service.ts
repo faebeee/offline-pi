@@ -22,7 +22,7 @@ const SIZE_TTL_MS = 5 * 60_000;
 const firstSentence = (s: string) => /^.*?[.:](\s|$)/.exec(s)?.[0].trim().replace(/[.:]$/, '') ?? s;
 
 /**
- * Read-only view of outpost's configuration: every .env variable with its
+ * Read-only view of Outpost's configuration: every .env variable with its
  * documentation from .env.example, and every *_DIR with its drive and size.
  * Only install.sh writes .env (AGENTS.md), so nothing here changes it.
  */

@@ -3,7 +3,7 @@ import { InternetInfo } from '../domain/snapshot.dto';
 
 /**
  * Servers asked to tell whether the Pi gets out to the internet: the ones
- * outpost downloads from anyway (map builds, library), so the check talks to
+ * Outpost downloads from anyway (map builds, library), so the check talks to
  * nobody new. CORE_INTERNET_CHECK_URLS overrides them; empty switches it off.
  */
 const DEFAULT_URLS = 'https://build.protomaps.com/,https://download.kiwix.org/';

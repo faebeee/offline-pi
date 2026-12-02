@@ -6,7 +6,7 @@ A screen of core, no container: core's domain `assistant`
 `apps/web/src/routes/assistant.tsx` + `apps/web/src/features/assistant/`.
 User guide: `docs/03-modules/18-assistant.md`.
 
-outpost neither installs nor starts Ollama; it uses the one on the host.
+Outpost neither installs nor starts Ollama; it uses the one on the host.
 The manifest `requires` `ASSISTANT_OLLAMA_URL`: a core screen with unset
 `requires` counts as not installed (`ModulesService.installedModule`), so
 the Assistant is hidden from the nav and home page and its API answers 404

@@ -78,7 +78,7 @@ export class UsersStore implements OnModuleInit {
     const name = username.trim().toLowerCase();
     if (!USERNAME.test(name)) throw new BadRequestException('A user name is 1 to 32 letters, digits, dots, dashes or underscores.');
     const check = () => {
-      if (onlyFirst && !this.needsSetup) throw new ConflictException('outpost is set up already: log in.');
+      if (onlyFirst && !this.needsSetup) throw new ConflictException('Outpost is set up already: log in.');
       if (this.byName(name)) throw new ConflictException(`"${name}" exists already.`);
     };
     check();

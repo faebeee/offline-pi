@@ -97,7 +97,7 @@ function PwaBanners() {
       {pwa.updateReady && (
         <Banner
           tone="info"
-          title="A new version of outpost is ready"
+          title="A new version of Outpost is ready"
           action={
             <button type="button" className="btn" onClick={applyUpdate}>
               <Icon name="refresh" />

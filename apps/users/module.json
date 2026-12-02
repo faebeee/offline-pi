@@ -3,7 +3,7 @@
   "num": 12,
   "label": "Users",
   "icon": "users",
-  "description": "The accounts that can open outpost, and who is an admin.",
+  "description": "The accounts that can open Outpost, and who is an admin.",
   "service": "core",
   "path": "/users/",
   "dirs": [],

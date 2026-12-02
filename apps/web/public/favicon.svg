@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- outpost's app icon: a beacon mast on the terminal ground, amber signal (DESIGN.md tokens) -->
+  <!-- Outpost's app icon: a beacon mast on the terminal ground, amber signal (DESIGN.md tokens) -->
   <rect width="512" height="512" fill="#0A0E0D"/>
   <g fill="none" stroke="#FFB020" stroke-width="24" stroke-linecap="square" stroke-linejoin="miter">
     <!-- corner brackets -->

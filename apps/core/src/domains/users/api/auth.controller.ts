@@ -54,7 +54,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthState> {
     assertCsrf(piMonitor);
-    if (!this.auth.users.needsSetup) throw new ConflictException('outpost is set up already: log in.');
+    if (!this.auth.users.needsSetup) throw new ConflictException('Outpost is set up already: log in.');
     this.brake.attempt(ip);
     if (!this.auth.checkSetupCode(body.code)) {
       throw new ForbiddenException('Wrong setup code. It is shown at the end of ./install.sh and ./start.sh, or: ./manage.sh users setup-code');

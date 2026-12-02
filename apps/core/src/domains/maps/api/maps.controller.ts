@@ -205,7 +205,8 @@ export class MapsController {
     @Param('name') name: string,
     @Query('theme') theme: string | undefined,
     @Headers('host') host: string | undefined,
+    @Req() req: Request,
   ): Promise<Record<string, unknown>> {
-    return this.maps.style(name, theme ?? 'light', host);
+    return this.maps.style(name, theme ?? 'light', host, req.secure);
   }
 }

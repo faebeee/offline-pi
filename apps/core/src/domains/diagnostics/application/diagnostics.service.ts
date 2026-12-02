@@ -79,7 +79,7 @@ const worst = (a: Status, b: Status): Status => (ORDER.indexOf(a) >= ORDER.index
 
 /**
  * Troubleshooting: runs every check on request and says, per part of
- * outpost, whether it works and what to do when not. Read only; nothing is
+ * Outpost, whether it works and what to do when not. Read only; nothing is
  * repaired from here (the fixes are commands for the Pi's terminal).
  */
 @Injectable()
@@ -154,7 +154,7 @@ export class DiagnosticsService {
         check('setup', 'env', 'Configuration (.env)', 'ok', `${env.path}, ${env.values.size} values`, {
           details: [
             `Installed modules: ${installed.length ? installed.join(', ') : 'none'}`,
-            version && `outpost version ${version}`,
+            version && `Outpost version ${version}`,
           ],
         }),
       );
@@ -555,7 +555,7 @@ export class DiagnosticsService {
               ? 'Checking'
               : 'Offline',
           {
-            details: [net.state === 'offline' && 'Fine for using outpost; downloading maps and books needs internet.'],
+            details: [net.state === 'offline' && 'Fine for using Outpost; downloading maps and books needs internet.'],
           },
         ),
       );

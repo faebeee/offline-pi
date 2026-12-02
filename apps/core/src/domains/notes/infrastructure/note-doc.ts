@@ -1,7 +1,7 @@
 /**
  * A note's body is a Tiptap / ProseMirror JSON document, never HTML: it is
  * rendered by the editor's schema, so no markup from a request (or another
- * outpost) ever reaches the page. Still, everything is checked here and
+ * Outpost) ever reaches the page. Still, everything is checked here and
  * reduced to what the editor knows (Tiptap's StarterKit): unknown nodes,
  * marks and attributes are dropped, links must be http(s) or mailto.
  * Plus checklists (Tiptap's TaskList / TaskItem, `checked` true or false).

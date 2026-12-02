@@ -70,7 +70,7 @@ export function UpdateBanner() {
     <>
       <Banner
         tone={data.actionNeeded ? "cau" : "info"}
-        title={`outpost ${data.latest} is available`}
+        title={`Outpost ${data.latest} is available`}
         action={
           <div className="update-actions">
             <button type="button" className="btn" onClick={() => setNotes(true)}>
@@ -105,7 +105,7 @@ export function UpdateCard() {
   let line: string;
   if (!data) line = error ? error.message : "Loading";
   else if (!data.enabled) line = "The update check is off (CORE_UPDATE_CHECK=false).";
-  else if (data.available) line = `outpost ${data.latest} is available. On the Pi, run ${UPDATE_COMMAND}.`;
+  else if (data.available) line = `Outpost ${data.latest} is available. On the Pi, run ${UPDATE_COMMAND}.`;
   else if (data.checkedAt && !data.latest) line = "No release published yet.";
   else if (data.checkedAt) line = "Up to date.";
   else line = "Not checked yet: it runs once a day while the Pi is online.";

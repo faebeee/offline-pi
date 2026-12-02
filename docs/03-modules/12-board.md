@@ -59,7 +59,7 @@ shows that too (`account <name>`). Only admins can pin posts (see
 
 ## Where the posts are
 
-Board is part of outpost itself, like System and Logs: it is always
+Board is part of Outpost itself, like System and Logs: it is always
 there and needs no installing. The posts are in `board.json` in
 `CORE_DATA_DIR` (`./data/core` by default). The board holds up to 5000
 posts. It exists only on this Pi: back it up

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# lib/autostart.sh - start outpost when the host boots, through a systemd
+# lib/autostart.sh - start Outpost when the host boots, through a systemd
 # user unit (~/.config/systemd/user/outpost.service). With lingering
 # (ensure_linger) the user's systemd starts at boot without a login, runs
 # `start.sh --boot` (starts the existing core container; core starts the
@@ -30,7 +30,7 @@ autostart_enable() {
   file="$(autostart_unit_file)"
   mkdir -p "$(dirname "$file")"
   cat >"$file" <<UNIT
-# Written by outpost's install.sh ($ROOT_DIR). Remove with:
+# Written by Outpost's install.sh ($ROOT_DIR). Remove with:
 #   ./manage.sh autostart off
 [Unit]
 Description=outpost: start the offline app at boot
@@ -49,7 +49,7 @@ WantedBy=default.target
 UNIT
   systemctl --user daemon-reload
   if systemctl --user enable "$AUTOSTART_UNIT" >/dev/null 2>&1; then
-    log_ok "outpost starts by itself when this machine boots"
+    log_ok "Outpost starts by itself when this machine boots"
   else
     log_warn "Could not enable $AUTOSTART_UNIT; after a reboot run ./start.sh."
   fi
@@ -63,5 +63,5 @@ autostart_disable() {
   systemctl --user disable "$AUTOSTART_UNIT" >/dev/null 2>&1 || true
   rm -f "$file"
   systemctl --user daemon-reload
-  log_ok "outpost no longer starts at boot; after a reboot run ./start.sh."
+  log_ok "Outpost no longer starts at boot; after a reboot run ./start.sh."
 }

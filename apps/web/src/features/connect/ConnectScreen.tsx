@@ -22,7 +22,7 @@ import "./connect.css";
 const PRINTING = "connect-printing";
 
 /**
- * Connect: get a phone onto outpost. Two QR codes to show a newcomer (join
+ * Connect: get a phone onto Outpost. Two QR codes to show a newcomer (join
  * the Wi-Fi, open the address), the secure connection (HTTPS) and how to
  * trust it, and a poster to print and pin up.
  */
@@ -61,7 +61,7 @@ export function ConnectScreen() {
               <WifiStep info={data} />
               <section className="card connect-step" aria-labelledby="connect-open">
                 <h2 id="connect-open" className="connect-step-title">
-                  <span className="connect-num">2</span> Open outpost
+                  <span className="connect-num">2</span> Open Outpost
                 </h2>
                 {address ? (
                   <>
@@ -218,7 +218,7 @@ function WifiDialog({ wifi, onClose }: { wifi: ConnectWifi | null; onClose: () =
       }
     >
       <p className="body-sm fg2">
-        The network people should join to reach outpost, for code 1. Leave it to the hotspot's when the Pi runs one and
+        The network people should join to reach Outpost, for code 1. Leave it to the hotspot's when the Pi runs one and
         its host helper is installed: then it is filled in by itself.
       </p>
       <div className="field">
@@ -272,7 +272,7 @@ function SecureSection({ info }: { info: ConnectInfo }) {
       {s.enabled && (
         <>
           <p className="body-sm fg2">
-            The secure address works on every phone at once, but the browser warns the first time: outpost makes its own
+            The secure address works on every phone at once, but the browser warns the first time: Outpost makes its own
             certificate, which no phone knows yet. Either continue past the warning (on Android: <b>Advanced</b>, then{" "}
             <b>Proceed</b>; on an iPhone: <b>Show details</b>, then <b>visit this website</b>), or install this outpost's
             certificate once and the warning is gone for good.
@@ -314,7 +314,7 @@ function SecureSection({ info }: { info: ConnectInfo }) {
                 Settings, General, <b>VPN and Device Management</b>: open the outpost profile and install it.
               </li>
               <li>
-                Settings, General, About, <b>Certificate Trust Settings</b>: switch on full trust for outpost.
+                Settings, General, About, <b>Certificate Trust Settings</b>: switch on full trust for Outpost.
               </li>
             </ol>
           </details>
@@ -358,15 +358,15 @@ function InstallSection({ info }: { info: ConnectInfo }) {
         <Icon name={ready ? "ok" : "caution"} /> Install as an app
       </h2>
       <p className="body-sm fg2">
-        On the home screen, outpost opens full screen and at once, even before the phone is back on the Wi-Fi, and the
+        On the home screen, Outpost opens full screen and at once, even before the phone is back on the Wi-Fi, and the
         board and the notes this device saw last stay readable without the Pi.
       </p>
       {pwa.installed ? (
-        <Banner tone="ok" title="outpost runs as an app on this device" />
+        <Banner tone="ok" title="Outpost runs as an app on this device" />
       ) : !secure ? (
         <Banner tone="info" title="Needs the secure connection">
           {info.secure.enabled
-            ? "Open outpost on its https:// address (see Secure connection) and install it from there."
+            ? "Open Outpost on its https:// address (see Secure connection) and install it from there."
             : "This outpost runs without HTTPS (TLS=false), so it can't be installed as an app."}
         </Banner>
       ) : pwa.workerFailed ? (
@@ -381,7 +381,7 @@ function InstallSection({ info }: { info: ConnectInfo }) {
             <div className="connect-actions">
               <button type="button" className="btn btn-primary" onClick={() => void promptInstall()}>
                 <Icon name="download" />
-                Install outpost
+                Install Outpost
               </button>
             </div>
           )}
@@ -416,7 +416,7 @@ function InstallSection({ info }: { info: ConnectInfo }) {
             </summary>
             <ol className="body-sm">
               <li>
-                Chrome or Edge: the install icon at the right end of the address bar, or the menu, <b>Install outpost</b>.
+                Chrome or Edge: the install icon at the right end of the address bar, or the menu, <b>Install Outpost</b>.
               </li>
             </ol>
           </details>
@@ -451,7 +451,7 @@ function Poster({ info, address }: { info: ConnectInfo; address: ConnectAddress 
   const w = info.wifi;
   return (
     <div className="connect-print t-light">
-      <h1>Use outpost</h1>
+      <h1>Use Outpost</h1>
       <div className="connect-print-steps">
         {w && (
           <div>
@@ -466,7 +466,7 @@ function Poster({ info, address }: { info: ConnectInfo; address: ConnectAddress 
         )}
         {address && (
           <div>
-            <h2>{w ? "2" : "1"} · Open outpost</h2>
+            <h2>{w ? "2" : "1"} · Open Outpost</h2>
             <QrCode text={address.url} label={`Open ${address.url}`} />
             <p>
               <b>{address.url}</b>

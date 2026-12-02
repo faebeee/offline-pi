@@ -68,5 +68,5 @@ cat <<EOF
 
 The hotspot name is removed. If the hotspot runs now, its DNS server may
 answer the name until the hotspot's next start. Devices on the hotspot reach
-outpost at the Pi's address (usually http://10.42.0.1:8080).
+Outpost at the Pi's address (usually http://10.42.0.1:8080).
 EOF

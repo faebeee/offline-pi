@@ -30,13 +30,13 @@ also shows the full name):
 
 Pictures, videos, audio, PDFs and plain text open in the browser. Every
 other file is downloaded. Web pages (HTML) and SVG images are always
-downloaded and never shown inside outpost, because anyone could have
+downloaded and never shown inside Outpost, because anyone could have
 uploaded them.
 
 ## A file on a phone: the QR code
 
 The QR code button of a file shows a code that someone on the Pi's
-network scans with their phone camera. It opens outpost on this folder
+network scans with their phone camera. It opens Outpost on this folder
 with the file marked and a DOWNLOAD button at the top, after logging in
 (the file itself needs a login, so the code holds the folder's address,
 not the file's). On the Pi itself (`localhost`) the code uses the Pi's
@@ -70,7 +70,7 @@ Press FOLDER to make a new folder in the one you are in.
 Everyone with an account can upload, rename and download. Only admins can
 delete files and folders, or replace a file by uploading one with the same
 name (see
-[Users and login](14-users.md#admins-and-users)). If outpost is reachable
+[Users and login](14-users.md#admins-and-users)). If Outpost is reachable
 by people you don't know, for example on an open hotspot, give them a user
 account rather than an admin one, and use [Network](10-network.md) to block
 devices that misbehave.

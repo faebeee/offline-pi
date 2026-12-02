@@ -1,6 +1,6 @@
 # Modules
 
-outpost is one web app. Open `http://<pi>:8080` in any browser on the
+Outpost is one web app. Open `http://<pi>:8080` in any browser on the
 same network or hotspot as the Pi (the port is `PORT` in `.env`, 8080 by
 default). Every module is a screen of that app: Maps, Library,
 Network, Assistant, Files, Board, Supplies, Notes and Missions, plus System, Logs, Info, Settings, Diagnostics,
@@ -83,7 +83,7 @@ as the map zoom and coordinates on Maps.
 The nav lists Home and every installed module. On a phone it is a bar at
 the bottom of the screen. On a wide screen (900 px and up) it becomes a
 rail on the left. The current screen is highlighted. The screens of
-outpost itself (System, Logs, Info, Settings, Diagnostics, Users, Sync) are
+Outpost itself (System, Logs, Info, Settings, Diagnostics, Users, Sync) are
 at the bottom; System, Logs, Settings, Diagnostics, Users and Sync are listed for admins
 only (see [Users and login](14-users.md#admins-and-users)).
 
@@ -133,5 +133,5 @@ Only admins can start and stop modules. See
 - [Users and login](14-users.md): the first admin account, logging in, the
   account button, admins and users, and a forgotten password.
 - [Connect](19-connect.md): QR codes to get a phone onto the Wi-Fi and
-  outpost, the secure connection (HTTPS) with its certificate, and
-  installing outpost as an app.
+  Outpost, the secure connection (HTTPS) with its certificate, and
+  installing Outpost as an app.

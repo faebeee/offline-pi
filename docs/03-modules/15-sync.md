@@ -32,9 +32,9 @@ only these two can fetch from each other, and only what you allow.
 1. On the first device, open Sync and press **Show a code**. It shows an
    8-character code, valid for 10 minutes.
 2. On the second device, press **Enter a code**. Type the first device's
-   address and the code. The address is what you open outpost with on the
+   address and the code. The address is what you open Outpost with on the
    first device, for example `10.42.0.1:8080` (the hotspot) or
-   `192.168.1.20:8080`. A name like `basecamp.local` only works when the
+   `192.168.1.20:8080`. A name like `outpost.local` only works when the
    second device is on the first device's hotspot.
 3. Both devices now list each other under **Paired devices**.
 
@@ -119,7 +119,7 @@ refused.
 
 ## Good to know
 
-- **Both devices need the same version** of outpost (`./update.sh`).
+- **Both devices need the same version** of Outpost (`./update.sh`).
 - **Clocks:** a sync refuses to run when the two devices' clocks differ by
   more than 10 minutes from what they were at pairing. Pair again if that
   happens (a Pi without internet can lose its time after a power cut).

@@ -8,7 +8,7 @@ cd "$SCRIPT_DIR"
 
 # ------------------------------------------------------------ app config --
 APP_NAME="outpost"
-# Images to remove: every version of outpost's own images (downloaded from
+# Images to remove: every version of Outpost's own images (downloaded from
 # ghcr.io or built here; older installs named them localhost/outpost-*) and
 # the upstream base kiwix-serve.
 IMAGES=()
@@ -30,7 +30,7 @@ DATA_DIR_VARS=(
 )
 # podman.socket was enabled by install.sh for core; other tools may use it.
 EXTRA_STEPS=("leaves podman.socket enabled (stop it with: systemctl --user disable --now podman.socket)")
-# The boot unit install.sh writes (lib/autostart.sh) goes with outpost.
+# The boot unit install.sh writes (lib/autostart.sh) goes with Outpost.
 AUTOSTART_UNIT_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/outpost.service"
 if [[ -f "$AUTOSTART_UNIT_FILE" ]]; then
   EXTRA_STEPS+=("removes the start at boot ($AUTOSTART_UNIT_FILE)")

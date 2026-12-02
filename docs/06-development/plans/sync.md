@@ -1,4 +1,4 @@
-# Plan: sync between two outpost instances
+# Plan: sync between two Outpost instances
 
 > **Status (2026-11-29):** S0 to S3 implemented, to verify on two Pis
 > (checkboxes stay open until then); S4 not started. Changes against this
@@ -25,7 +25,7 @@
 
 ## What it is
 
-Two outpost instances share data: map regions, library books, the shared
+Two Outpost instances share data: map regions, library books, the shared
 folder (Files), board posts and supplies. The admin chooses per peer and
 per dataset what is sent and what is received, sees a preview before
 anything changes, and can sync in two ways:

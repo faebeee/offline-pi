@@ -651,7 +651,7 @@
             }
           }
         },
-        "summary": "Whether a newer release of outpost exists (the last check's answer; live: socket event \"update\").",
+        "summary": "Whether a newer release of Outpost exists (the last check's answer; live: socket event \"update\").",
         "tags": [
           "system"
         ]
@@ -3687,8 +3687,8 @@
     }
   },
   "info": {
-    "title": "outpost",
-    "description": "The API of outpost: one domain per feature, under /api/<domain>/.",
+    "title": "Outpost",
+    "description": "The API of Outpost: one domain per feature, under /api/<domain>/.",
     "version": "1",
     "contact": {}
   },
@@ -3846,7 +3846,7 @@
           },
           "action": {
             "type": "string",
-            "description": "\"<area>.<what>\": auth.login, auth.login-failed, auth.logout, auth.password, users.create, users.role, users.password, users.delete, users.end-login, users.end-logins, files.upload, files.folder, files.move, files.delete, board.delete, board.pin, notes.delete, missions.delete, supplies.delete, maps.delete-region, maps.delete-place, network.block, network.unblock, network.forget, network.name, modules.start, modules.stop, sync.pair, sync.unpair, sync.import, connect.wifi, library.selection, assistant.instructions"
+            "description": "\"<area>.<what>\": auth.login, auth.login-failed, auth.logout, auth.password, users.create, users.role, users.password, users.delete, users.end-login, users.end-logins, files.upload, files.replace, files.folder, files.move, files.delete, board.delete, board.pin, board.unpin, notes.delete, missions.delete, supplies.delete, maps.delete-region, maps.delete-place, network.block, network.unblock, network.forget, network.name, modules.start, modules.stop, sync.rename, sync.pair, sync.unpair, sync.import, connect.wifi, connect.wifi-hotspot, library.selection, assistant.instructions"
           },
           "target": {
             "type": "string",
@@ -5117,7 +5117,7 @@
           },
           "actionNeeded": {
             "type": "boolean",
-            "description": "the notes ask the person running outpost to do something (a line starting with \"Action needed:\")"
+            "description": "the notes ask the person running Outpost to do something (a line starting with \"Action needed:\")"
           },
           "checkedAt": {
             "type": "number",
@@ -9159,7 +9159,7 @@
         "properties": {
           "url": {
             "type": "string",
-            "description": "the other instance's address: \"10.42.0.1\", \"10.42.0.1:8080\" or \"http://basecamp.local:8080\"",
+            "description": "the other instance's address: \"10.42.0.1\", \"10.42.0.1:8080\" or \"http://outpost.local:8080\"",
             "minLength": 3,
             "maxLength": 200
           },

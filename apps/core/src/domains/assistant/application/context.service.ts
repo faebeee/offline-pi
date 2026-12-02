@@ -75,7 +75,7 @@ function manualText(md: string): string {
  *     the right screen with a link and short steps;
  *  2. the screens this account can open now (installed, running, admin-only
  *     ones for admins), from the module manifests;
- *  3. the sections of outpost's own manual (docs/) that fit the question
+ *  3. the sections of Outpost's own manual (docs/) that fit the question
  *     best, with their pages as sources;
  *  4. the situation: active missions, supplies warnings, the board;
  *  5. what admins wrote for this outpost (InstructionsStore).

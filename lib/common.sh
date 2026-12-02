@@ -123,7 +123,7 @@ ensure_podman_machine() {
     none)
       ui_note "On macOS, Podman runs its containers in a small Linux VM (the Podman machine)."
       if ! ui_confirm "Create and start the Podman machine now?" y; then
-        log_error "outpost needs a Podman machine: podman machine init --now"
+        log_error "Outpost needs a Podman machine: podman machine init --now"
         exit 1
       fi
       ui_run "Creating the Podman machine (downloads its image once)" podman machine init --now || exit 1
@@ -132,11 +132,11 @@ ensure_podman_machine() {
 }
 
 # ensure_linger - lingering starts the user's systemd manager at boot
-# (so outpost.service, lib/autostart.sh, can start outpost) and keeps
+# (so outpost.service, lib/autostart.sh, can start Outpost) and keeps
 # podman.socket and the containers running after the user logs out.
 ensure_linger() {
   if is_macos; then
-    log_info "On macOS outpost does not start on its own: after a restart run ./start.sh."
+    log_info "On macOS Outpost does not start on its own: after a restart run ./start.sh."
     return
   fi
   if ! has_cmd loginctl; then
@@ -146,7 +146,7 @@ ensure_linger() {
     if loginctl enable-linger "$USER" 2>/dev/null || sudo loginctl enable-linger "$USER"; then
       log_ok "Enabled lingering for $USER"
     else
-      log_warn "Run 'sudo loginctl enable-linger $USER' so outpost keeps running after you log out."
+      log_warn "Run 'sudo loginctl enable-linger $USER' so Outpost keeps running after you log out."
     fi
   fi
 }

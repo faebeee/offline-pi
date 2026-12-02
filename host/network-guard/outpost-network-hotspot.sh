@@ -2,7 +2,7 @@
 #
 # outpost-network-hotspot.sh
 #
-# Switches the Pi's Wi-Fi hotspot on or off for outpost's Network module.
+# Switches the Pi's Wi-Fi hotspot on or off for Outpost's Network module.
 # The module runs in a rootless container and can't control
 # NetworkManager, so it writes "on" or "off" to
 # <NETWORK_DATA_DIR>/hotspot.request and this script, run as root by
@@ -92,7 +92,7 @@ json_exact() {
 
 # hotspot-wifi.json: the hotspot profile's network name and password, for
 # the join QR code in the web app (core decides who sees it). Mode 600,
-# owned like the data folder, so only outpost's user (and its containers)
+# owned like the data folder, so only Outpost's user (and its containers)
 # can read it. Removed when there is no profile.
 report_wifi() {
     local ssid psk tmp wifi="$DATA_DIR/hotspot-wifi.json"

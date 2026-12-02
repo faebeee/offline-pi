@@ -9,7 +9,7 @@ import { ConnectService } from '../application/connect.service';
 import { ConnectInfo, SetWifiRequest } from '../domain/connect.dto';
 
 /**
- * Domain "connect": getting a phone onto outpost (the Connect screen).
+ * Domain "connect": getting a phone onto Outpost (the Connect screen).
  * Reading is for every account; which Wi-Fi to show is an admin's call.
  */
 @ApiTags('connect')

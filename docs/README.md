@@ -1,6 +1,6 @@
-# outpost documentation
+# Outpost documentation
 
-outpost is one self-hosted app for a Raspberry Pi that keeps working
+Outpost is one self-hosted app for a Raspberry Pi that keeps working
 without internet: offline maps, an emergency-knowledge library, shared files, a notice board,
 a supplies list and a dashboard for the Pi itself, all on one port and in
 one web app.
@@ -13,13 +13,13 @@ Read it wherever is easiest:
 - **Without the app**: open the files in any editor or file browser, or on
   the project's Git host. Every chapter is a folder with a `README.md` that
   lists its pages, and the numbers in the names keep them in reading order.
-  This is the way in when outpost does not start.
+  This is the way in when Outpost does not start.
 
 ## Chapters
 
 | Chapter | What it covers |
 |---|---|
-| [1. Overview](01-overview/README.md) | What outpost is, how it is put together, which hardware it needs |
+| [1. Overview](01-overview/README.md) | What Outpost is, how it is put together, which hardware it needs |
 | [2. Installation](02-installation/README.md) | Installing, storage on an SSD, network and hotspot, macOS for development |
 | [3. Modules](03-modules/README.md) | Using the web app: Home, Maps, Library, System, Logs, Info |
 | [4. Operations](04-operations/README.md) | Everyday commands, updates, backups, uninstalling, troubleshooting |
@@ -27,7 +27,7 @@ Read it wherever is easiest:
 | [6. Development](06-development/README.md) | Architecture, the monorepo, adding features and modules, these docs |
 | [7. Changelog](07-changelog.md) | What changed in each version |
 
-## When outpost does not start
+## When Outpost does not start
 
 1. Run `./manage.sh status` in the project folder to see which containers
    run.

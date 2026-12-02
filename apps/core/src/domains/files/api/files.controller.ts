@@ -96,7 +96,7 @@ export class FilesController {
    * A file's bytes (?download=true: as an attachment). Images, audio, video,
    * PDF and plain text open in the browser; anything else, HTML and SVG
    * included, is only downloaded and sandboxed, so an uploaded page can't
-   * run as part of outpost.
+   * run as part of Outpost.
    */
   @Get('raw/*path')
   @ApiExcludeEndpoint()

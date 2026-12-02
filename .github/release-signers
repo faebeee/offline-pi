@@ -1,4 +1,4 @@
-# Keys that sign outpost's release tags (git tag -s, SSH signing). update.sh
+# Keys that sign Outpost's release tags (git tag -s, SSH signing). update.sh
 # installs a release only when its tag is signed by one of these (once this
 # file lists any). One line per maintainer:
 #   <email> namespaces="git" <ssh public key>

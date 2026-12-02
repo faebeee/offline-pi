@@ -22,7 +22,7 @@ import { Badge, Banner, Icon } from "../../ui/outpost";
 import { Activity } from "./Activity";
 import "./users.css";
 
-/** Users: the accounts that can open outpost (admins only). */
+/** Users: the accounts that can open Outpost (admins only). */
 export function UsersScreen() {
   const { isAdmin } = useMe();
   return (
@@ -96,7 +96,7 @@ function Accounts() {
     <div className="users vstack">
       <div className="users-bar">
         <p className="body-sm fg2">
-          Everyone needs an account to open outpost. <b>Admins</b> can also start and stop modules, block devices,
+          Everyone needs an account to open Outpost. <b>Admins</b> can also start and stop modules, block devices,
           delete shared data and manage these accounts; <b>users</b> can do everything else.
         </p>
         <button type="button" className="btn btn-primary" onClick={() => setEditing({ kind: "add" })}>
@@ -244,7 +244,7 @@ function AddDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => v
         </label>
         <select id={`${id}-r`} className="select" value={role} onChange={(e) => setRole(e.target.value as "admin" | "user")}>
           <option value="user">User: uses every screen</option>
-          <option value="admin">Admin: also controls outpost and manages accounts</option>
+          <option value="admin">Admin: also controls Outpost and manages accounts</option>
         </select>
       </div>
       {save.error && (

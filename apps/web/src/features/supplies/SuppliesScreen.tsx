@@ -119,7 +119,7 @@ function Supplies({ status }: { status: SuppliesStatus | undefined }) {
           <Illustration name="supplies" />
           <p className="empty-title">No supplies listed yet</p>
           <p>
-            List what you keep for an emergency: water, food, medicine, batteries. outpost then warns you before things
+            List what you keep for an emergency: water, food, medicine, batteries. Outpost then warns you before things
             expire and tells you how long the water lasts. A good start is water and food for a week for everyone in
             the household.
           </p>

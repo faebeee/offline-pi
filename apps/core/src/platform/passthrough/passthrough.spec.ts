@@ -4,7 +4,7 @@ import { connect, createServer as createTcpServer, type AddressInfo, type Server
 import { test } from 'node:test';
 import express from 'express';
 import type { ModulesService } from '../modules/modules.service';
-import { attachUpgrade, gatewayMiddleware, svcCsp } from './passthrough';
+import { attachUpgrade, forwardedHeaders, gatewayMiddleware, svcCsp } from './passthrough';
 
 /** A fake module container: records the first request line it gets. */
 async function upstream(): Promise<{ server: TcpServer; port: number; lines: string[] }> {
@@ -115,4 +115,17 @@ test('passthrough: no module cookie reaches the browser, the client\'s X-Forward
     core.close();
     up.close();
   }
+});
+
+test('a module sees the scheme the browser used, so its absolute URLs (map styles) match the page', () => {
+  const req = (encrypted: boolean) =>
+    ({ headers: { host: '10.42.0.1:8080', cookie: 'outpost_session=x', 'x-forwarded-proto': 'https' }, socket: { remoteAddress: '10.42.0.5', encrypted } }) as never;
+  const m = { svcPath: '/svc/maps/' };
+  const tls = forwardedHeaders(m, req(true));
+  assert.equal(tls['x-forwarded-proto'], 'https');
+  assert.equal(tls['x-forwarded-host'], '10.42.0.1:8080');
+  assert.equal(tls['x-forwarded-prefix'], '/svc/maps');
+  assert.equal(tls.cookie, undefined);
+  // plain http: what the client claims is ignored
+  assert.equal(forwardedHeaders(m, req(false))['x-forwarded-proto'], 'http');
 });

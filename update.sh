@@ -37,7 +37,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ ! -f "$ENV_FILE" ]]; then
-  log_error "outpost is not installed here yet: run ./install.sh."
+  log_error "Outpost is not installed here yet: run ./install.sh."
   exit 1
 fi
 
@@ -70,7 +70,7 @@ require_git_checkout
 fetch_upstream
 
 if [[ -z "$TARGET" ]]; then
-  log_ok "No release of outpost is published yet; nothing to update ($(version HEAD))."
+  log_ok "No release of Outpost is published yet; nothing to update ($(version HEAD))."
   exit 0
 fi
 
@@ -83,9 +83,9 @@ fi
 if (( BEHIND == 0 )); then
   if (( AHEAD > 0 )); then
     # installed from main (or with local commits) after the newest release
-    log_ok "outpost is newer than the newest release $TARGET: $(version HEAD). The next release will update it."
+    log_ok "Outpost is newer than the newest release $TARGET: $(version HEAD). The next release will update it."
   else
-    log_ok "outpost is up to date: $(version HEAD)."
+    log_ok "Outpost is up to date: $(version HEAD)."
   fi
   [[ "$check" == true ]] && exit 0
   if [[ "$rebuild" != true ]]; then
@@ -105,7 +105,7 @@ fi
 
 if [[ "$yes" != true ]]; then
   echo "The update downloads the new images and recreates every container:"
-  echo "outpost is unavailable for a few minutes. Data and settings are kept."
+  echo "Outpost is unavailable for a few minutes. Data and settings are kept."
   if ! ui_confirm "Install the update now?" y; then
     log_info "Nothing changed."
     exit 0

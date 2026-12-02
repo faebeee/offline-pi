@@ -4,7 +4,7 @@ import { SettingsService } from '../application/settings.service';
 import { SettingsOverview, SettingsSizes } from '../domain/settings.dto';
 
 /**
- * Domain "settings": outpost's configuration, read only. .env is written by
+ * Domain "settings": Outpost's configuration, read only. .env is written by
  * ./install.sh alone; this shows what it holds and where the data lives.
  */
 @ApiTags('settings')

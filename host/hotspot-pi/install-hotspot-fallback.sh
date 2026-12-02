@@ -66,7 +66,7 @@ Installation complete.
 IMPORTANT: Before rebooting, edit $ENV_PATH and set your real
 WIFI_IFACE and PREFERRED_SSID/PASSWORD. HOTSPOT_PASSWORD holds a random
 key (shown above on a new install); change it there if you like, 8 to 63
-characters (the hotspot is called Basecamp-1 unless you change HOTSPOT_SSID):
+characters (the hotspot is called Outpost unless you change HOTSPOT_SSID):
 
     sudo nano $ENV_PATH
 

@@ -1,6 +1,6 @@
 # core: the API, the passthrough and the module supervisor
 
-core is the part of outpost that always runs and the only one the LAN
+core is the part of Outpost that always runs and the only one the LAN
 reaches (`PORT`, 8080). It is **the one API** of outpost: one NestJS
 domain module per feature, each talking to its module's container. It
 serves:
@@ -41,14 +41,14 @@ the ones switched off. A crash in between is handled by Podman
 (`restart: on-failure`); a stop isn't undone.
 
 Only admins can switch modules (see [Accounts](#accounts)); set
-`BIND_ADDRESS=127.0.0.1` to keep outpost on the Pi. The socket gives full
+`BIND_ADDRESS=127.0.0.1` to keep Outpost on the Pi. The socket gives full
 control over your Podman containers, so core only exposes start and stop of
 module containers, and requires an `X-Pi-Monitor: 1` header so other web
 pages can't trigger it.
 
 ## Accounts
 
-Every user of outpost has an account with a role, `admin` or `user`
+Every user of Outpost has an account with a role, `admin` or `user`
 (user guide: [docs/03-modules/14-users.md](../../docs/03-modules/14-users.md),
 the screen: [`apps/users`](../users/README.md)).
 
@@ -97,7 +97,7 @@ Set in the root `.env` (see the root README); the ones specific to core:
 
 | Variable | Default | Description |
 |---|---|---|
-| `PORT` / `BIND_ADDRESS` | `8080` / `0.0.0.0` | Where outpost is reachable. |
+| `PORT` / `BIND_ADDRESS` | `8080` / `0.0.0.0` | Where Outpost is reachable. |
 | `CORE_DATA_DIR` | `./data/core` | `history.json` (24 h history + power events, < 1 MB), `modules.json`, the Board, Supplies and the accounts (`users.json`, `sessions.json`, `cli.token`). |
 | `SAMPLE_INTERVAL_MS` | `2000` | How often the Pi is sampled and pushed to dashboards (min 500). Containers and connections refresh every 5 s. |
 | `CORE_LOG_LEVEL` | `log` | Least severe level core logs: `verbose`, `debug`, `log`, `warn`, `error`, `fatal`. |

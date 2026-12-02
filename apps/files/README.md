@@ -33,7 +33,7 @@ browser ──> core /api/files/*            list, folders, move, delete (JSON)
 - **Downloads**: images, audio, video, PDF and plain text are served
   inline; everything else, HTML and SVG included, as an attachment with
   `Content-Security-Policy: sandbox` and `nosniff`, so an uploaded page
-  can't run as part of outpost. Range requests work (video seeking,
+  can't run as part of Outpost. Range requests work (video seeking,
   resumed downloads).
 - **Deleting** is a control action (admins only); listing, uploading,
   folders and renaming are open to every logged-in account.

@@ -1,8 +1,8 @@
 # landing
 
-outpost's landing page: one static page about the project, what it is for,
+Outpost's landing page: one static page about the project, what it is for,
 the modules, how it works, how to install it and its security model. It is
-for people who don't have outpost yet, so it is **not part of the app on
+for people who don't have Outpost yet, so it is **not part of the app on
 the Pi**: no `module.json`, not in any image, not served by core.
 
 ```bash

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# start.sh - (re)start outpost from an existing installation: get the
+# start.sh - (re)start Outpost from an existing installation: get the
 # images of this version (download, or build when there are none), recreate
 # the containers, then core starts the modules that are switched on in the
 # dashboard. Run ./install.sh first.
@@ -88,7 +88,7 @@ fi
 # modules switched on; nothing to download or recreate
 if [[ "$BOOT" == true ]] && podman container exists outpost-core 2>/dev/null; then
   ui_run "Starting core" podman start outpost-core
-  log_ok "outpost started (boot)"
+  log_ok "Outpost started (boot)"
   exit 0
 fi
 
@@ -158,7 +158,7 @@ LAN_IP="$(lan_ip)"
 scheme=https
 [[ "${TLS:-true}" == false ]] && scheme=http
 echo
-log_ok "outpost is up and running!"
+log_ok "Outpost is up and running!"
 echo "  Local:   http://localhost:${PORT}"
 if [[ -n "$LAN_IP" && "${BIND_ADDRESS:-0.0.0.0}" != "127.0.0.1" ]]; then
   echo "  LAN:     ${scheme}://${LAN_IP}:${PORT}"
@@ -169,12 +169,12 @@ fi
 [[ "${BIND_ADDRESS:-0.0.0.0}" != "127.0.0.1" ]] && echo "  Phones:  open Connect in the web app for QR codes to scan"
 echo "  Modules: ${MODS[*]:-none} (start and stop them on the dashboard)"
 if latest="$(update_available)" && [[ -n "$latest" ]]; then
-  log_info "Update available: outpost $latest (install it with ./update.sh)"
+  log_info "Update available: Outpost $latest (install it with ./update.sh)"
 fi
 # first run: the admin account needs the one-time setup code
 if code="$(setup_code)" && [[ -n "$code" ]]; then
   echo
-  log_info "First run: open outpost in a browser and create the admin account"
+  log_info "First run: open Outpost in a browser and create the admin account"
   log_info "with this setup code (also: ./manage.sh users setup-code):"
   echo
   printf '      \033[1m%s\033[0m\n' "$code"

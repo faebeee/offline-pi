@@ -1,4 +1,4 @@
-# Container images of outpost, so a Pi downloads them instead of building
+# Container images of Outpost, so a Pi downloads them instead of building
 # them (10-30 minutes there). Every push to main and every release tag
 # publishes ghcr.io/<owner>/outpost-<service> for amd64 and arm64:
 #
@@ -145,9 +145,9 @@ jobs:
           cp get.sh "$RUNNER_TEMP/get.sh"
           (cd "$RUNNER_TEMP" && sha256sum get.sh > get.sh.sha256)
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release edit "$GITHUB_REF_NAME" --title "outpost $version" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
+            gh release edit "$GITHUB_REF_NAME" --title "Outpost $version" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
             gh release upload "$GITHUB_REF_NAME" --clobber "$RUNNER_TEMP/get.sh" "$RUNNER_TEMP/get.sh.sha256"
           else
-            gh release create "$GITHUB_REF_NAME" --verify-tag --title "outpost $version" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}" \
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "Outpost $version" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}" \
               "$RUNNER_TEMP/get.sh" "$RUNNER_TEMP/get.sh.sha256"
           fi

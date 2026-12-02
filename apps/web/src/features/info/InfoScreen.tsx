@@ -174,7 +174,7 @@ function Toc({
 
         {version && (
           <p className="docs-version label">
-            <span>outpost {version}</span>
+            <span>Outpost {version}</span>
             {changelog && (
               <Link to="/info/$" params={{ _splat: changelog }}>
                 Changelog

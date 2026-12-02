@@ -2,7 +2,7 @@
   "name": "@outpost/core",
   "version": "1.0.0",
   "private": true,
-  "description": "outpost core: the one API (NestJS, a domain module per feature), module gateway and supervisor; serves the web app",
+  "description": "Outpost core: the one API (NestJS, a domain module per feature), module gateway and supervisor; serves the web app",
   "license": "MIT",
   "scripts": {
     "build": "nest build",

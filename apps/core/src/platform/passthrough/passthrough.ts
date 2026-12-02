@@ -59,7 +59,8 @@ function target(m: Module, url: string): { host: string; port: number; path: str
 // the browser's login stays with core: modules never see it
 const PRIVATE = ['cookie', 'authorization'];
 
-function forwardedHeaders(m: Module, req: IncomingMessage) {
+/** The request's headers for the module: no login, core's own X-Forwarded-*. */
+export function forwardedHeaders(m: Pick<Module, 'svcPath'>, req: IncomingMessage) {
   const headers: Record<string, string | string[]> = {};
   for (const [k, v] of Object.entries(req.headers)) {
     if (v !== undefined && !HOP.includes(k) && !PRIVATE.includes(k)) headers[k] = v;
@@ -67,7 +68,9 @@ function forwardedHeaders(m: Module, req: IncomingMessage) {
   // core is the only proxy: what the client claims about earlier hops is dropped
   headers['x-forwarded-for'] = req.socket.remoteAddress ?? '';
   headers['x-forwarded-host'] = req.headers.host ?? '';
-  headers['x-forwarded-proto'] = 'http';
+  // https:// when the browser came over TLS (polyglot server), so a module's
+  // absolute URLs (map styles) match the page and aren't blocked as mixed content
+  headers['x-forwarded-proto'] = (req.socket as Socket & { encrypted?: boolean }).encrypted ? 'https' : 'http';
   headers['x-forwarded-prefix'] = m.svcPath.slice(0, -1);
   return headers;
 }

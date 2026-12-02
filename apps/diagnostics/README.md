@@ -1,7 +1,7 @@
 # Diagnostics: troubleshooting checks
 
 The Diagnostics module (`/diagnostics`, number 09) runs a set of checks on
-request and shows, per part of outpost, whether it works and what to do
+request and shows, per part of Outpost, whether it works and what to do
 when not. User guide: [docs/03-modules/09-diagnostics.md](../../docs/03-modules/09-diagnostics.md).
 
 It has **no container of its own**: like System, Logs, Info and Settings

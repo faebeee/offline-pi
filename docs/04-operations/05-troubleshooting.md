@@ -47,7 +47,7 @@ cookies for the Pi's address. See [Users and login](../03-modules/14-users.md).
 
 ## "Create the admin account first."
 
-**Cause:** no account exists yet, so outpost waits for the first-run setup.
+**Cause:** no account exists yet, so Outpost waits for the first-run setup.
 **Fix:** open the web app and create the admin account with the setup
 code (see [Install](../02-installation/01-install.md#first-start)).
 
@@ -144,7 +144,7 @@ that doesn't publish images (`OUTPOST_REGISTRY`).
 **Fix:** wait and re-run, or remove the local changes (`git stash`). The
 local build works too, it just takes 10 to 30 minutes on a Pi.
 
-## outpost stops when I log out
+## Outpost stops when I log out
 
 **Cause:** your user does not "linger", so systemd stops your containers
 when your last session (for example SSH) ends.

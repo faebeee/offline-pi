@@ -40,7 +40,7 @@ function asText(source: string, entries: LogEntry[]): string {
       return `${ts} ${e.level.toUpperCase().padEnd(7)} ${e.context ? `[${e.context}] ` : ""}${e.message}`;
     })
     .join("\n")
-    .concat("\n", `# outpost logs · ${source} · ${new Date().toISOString()}\n`);
+    .concat("\n", `# Outpost logs · ${source} · ${new Date().toISOString()}\n`);
 }
 
 function download(source: string, entries: LogEntry[]) {

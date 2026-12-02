@@ -11,7 +11,7 @@ import { ConnectStore } from '../infrastructure/connect.store';
 const INTERNAL_IFACE = /^(lo|podman|cni|veth|docker|br-|virbr|vnet|flannel|cali|kube)/;
 
 /**
- * Every address a phone may reach outpost on: one per local IPv4 address
+ * Every address a phone may reach Outpost on: one per local IPv4 address
  * of the host's interfaces (the hotspot's first), plus the hotspot's name
  * (host/hotspot-name). SCHEME is https while HTTPS is on.
  */

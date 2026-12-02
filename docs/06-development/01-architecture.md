@@ -1,6 +1,6 @@
 # Architecture
 
-outpost is one app made of modules. One Podman Compose project runs one
+Outpost is one app made of modules. One Podman Compose project runs one
 container per module plus **core**. Core is the only thing the browser
 talks to: it serves the web app, is the one API, and starts and stops the
 modules.

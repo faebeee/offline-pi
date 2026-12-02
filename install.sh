@@ -54,7 +54,7 @@ source "$ROOT_DIR/lib/install.sh"
 load_module_hooks
 
 STEPS=4
-ui_banner "outpost" "installer $UI_DOT $(platform_label)"
+ui_banner "Outpost" "installer $UI_DOT $(platform_label)"
 
 # ---------------------------------------------------------- 1. the system --
 ui_step 1 "$STEPS" "System check"
@@ -89,7 +89,7 @@ done
 # ------------------------------------------------------------ 4. install --
 ui_step 4 "$STEPS" "Download and start"
 install_summary
-if [[ "${INSTALL_ADVANCED:-}" == true ]] && ! ui_confirm "Install and start outpost now?" y; then
+if [[ "${INSTALL_ADVANCED:-}" == true ]] && ! ui_confirm "Install and start Outpost now?" y; then
   log_info "Settings saved in .env. Run ./install.sh again to install and start."
   exit 0
 fi

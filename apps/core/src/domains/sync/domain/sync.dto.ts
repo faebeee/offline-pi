@@ -178,7 +178,7 @@ export class RenameInstanceRequest {
 }
 
 export class AddPeerRequest {
-  /** the other instance's address: "10.42.0.1", "10.42.0.1:8080" or "http://basecamp.local:8080" */
+  /** the other instance's address: "10.42.0.1", "10.42.0.1:8080" or "http://outpost.local:8080" */
   @Transform(trim)
   @IsString()
   @MinLength(3)

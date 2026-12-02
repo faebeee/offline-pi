@@ -1,6 +1,6 @@
 # Releases
 
-outpost has one version for the whole app: core, the web app, every
+Outpost has one version for the whole app: core, the web app, every
 module and the scripts. It is the `version` field of the root
 `package.json`. What changed in each version is written down in the
 [Changelog](../07-changelog.md), which the Info module shows in the app.
@@ -50,7 +50,7 @@ change.
 3. Set the version in the root `package.json` and run `npm install` so
    `package-lock.json` matches.
 4. Commit both files as `Release <version>`.
-5. Tag the commit, **signed**: `git tag -s v<version> -m "outpost <version>"`,
+5. Tag the commit, **signed**: `git tag -s v<version> -m "Outpost <version>"`,
    then push the branch and the tag (`git push --follow-tags`). Check the
    signature first: `git -c gpg.ssh.allowedSignersFile=.github/release-signers verify-tag v<version>`.
 
@@ -87,7 +87,7 @@ What a release reaches:
   day and shows admins a banner with its notes. A line in the section
   that starts with `Action needed:` (for example
   `- Action needed: move ... before updating`) turns it into a caution
-  banner; use it for releases that need the person running outpost to do
+  banner; use it for releases that need the person running Outpost to do
   something.
 - **`./update.sh`** installs releases only: the newest `v<version>` tag
   without a pre-release suffix. `get.sh` starts new installs on it too.

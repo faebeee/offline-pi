@@ -1,6 +1,6 @@
 # Logs: log lines of core and every module
 
-The Logs module (`/logs`, number 06) shows what outpost writes to its logs,
+The Logs module (`/logs`, number 06) shows what Outpost writes to its logs,
 for debugging, without SSH or `./manage.sh logs`. It has **no container of
 its own**: like System it is served by core (`"service": "core"` in
 `module.json`, always on). Its domain lives in
@@ -49,4 +49,4 @@ filtering.
   ends (container stopped; the screen offers RESUME).
 
 Like the rest of core, it needs a login: every account, admin or user, can
-read the logs. Set `BIND_ADDRESS=127.0.0.1` to keep outpost to the Pi.
+read the logs. Set `BIND_ADDRESS=127.0.0.1` to keep Outpost to the Pi.

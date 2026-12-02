@@ -1,4 +1,4 @@
-# outpost
+# Outpost
 
 > **Documentation:** [`docs/`](docs/README.md), plain Markdown in chapters,
 > also shown in the app under **Info** (`/info`). Start there; it works
@@ -25,9 +25,9 @@ and off on the dashboard.
 | [Logs](apps/logs/README.md) (core) | `/logs` | `/api/logs` | | Log lines of core and every installed module, live, filterable by level and text, downloadable, for debugging. |
 | [Info](apps/info/README.md) (core) | `/info` | `/api/info` | | This project's documentation ([`docs/`](docs/README.md)), rendered from the Markdown files, with chapters and search. |
 | [Settings](apps/settings/README.md) (core) | `/settings` | `/api/settings` | | Every setting of the Pi, read only: the `.env` values with their meaning and default, the data folders with their drive, free space and size. |
-| [Diagnostics](apps/diagnostics/README.md) (core) | `/diagnostics` | `/api/diagnostics` | | Troubleshooting: checks every part of outpost (modules running and answering, data folders mounted, writable and not full, the USB drive, power, temperature, memory, clock) and says what to do about each problem. |
+| [Diagnostics](apps/diagnostics/README.md) (core) | `/diagnostics` | `/api/diagnostics` | | Troubleshooting: checks every part of Outpost (modules running and answering, data folders mounted, writable and not full, the USB drive, power, temperature, memory, clock) and says what to do about each problem. |
 | [Users](apps/users/README.md) (core) | `/users` | `/api/users`, `/api/auth` | | The accounts that can log in, with their role (admin or user); admins only. Login and first-run setup for the whole app. |
-| [Connect](apps/connect/README.md) (core) | `/connect` | `/api/connect` | | QR codes to get a phone onto the Wi-Fi and outpost, a printable poster, and HTTPS: core's own certificate, limited to local addresses, to install on phones. Installing outpost as an app. |
+| [Connect](apps/connect/README.md) (core) | `/connect` | `/api/connect` | | QR codes to get a phone onto the Wi-Fi and Outpost, a printable poster, and HTTPS: core's own certificate, limited to local addresses, to install on phones. Installing Outpost as an app. |
 | [Notes](apps/notes/README.md) (core) | `/notes` | `/api/notes` | | Nested notes with simple formatting (Tiptap editor), for every account; single notes can be shared with paired outposts. |
 | [Missions](apps/missions/README.md) (core) | `/missions` | `/api/missions` | | Mission planning: briefing, waypoints on the offline map, timetable, team, checklist, comms and risks; printable; single missions can be shared with paired outposts. |
 | [Sync](apps/sync/README.md) (core) | `/sync` | `/api/sync` | | Share board posts, supplies, files, map regions and books with another outpost: paired devices over the network, or bundles on a USB drive. Admins only. |
@@ -47,7 +47,7 @@ files (`/svc/<module>/`: map tiles, kiwix articles).
 [`host/hotspot-pi`](host/hotspot-pi) is a host-level extra (no container):
 join a known Wi-Fi at boot or open a hotspot so phones can reach the Pi.
 [`host/hotspot-name`](host/hotspot-name/README.md) lets devices on that
-hotspot open outpost at `http://basecamp.local:8080`.
+hotspot open Outpost at `http://outpost.local:8080`.
 [`host/usb-storage`](host/usb-storage) mounts a USB stick or SSD at every
 boot and whenever it is plugged in, for the maps and library data.
 
@@ -65,7 +65,7 @@ user name and password): the installer prints the setup code at the end,
 so only someone with access to the Pi can become admin. Every later visit needs a login; admins add accounts on the
 Users screen. See [Users and login](docs/03-modules/14-users.md).
 
-That installs git if needed, clones outpost to `~/outpost` and runs
+That installs git if needed, clones Outpost to `~/outpost` and runs
 `install.sh`, which asks only:
 
 1. which modules (Maps, Library, Network; Files, Board, Supplies, Notes,
@@ -76,7 +76,7 @@ That installs git if needed, clones outpost to `~/outpost` and runs
 
 It installs Podman if needed, downloads the ready-made images of this
 version (built by CI for arm64 and amd64; built locally only when there are
-none), starts outpost and makes it **start by itself at boot**. The output
+none), starts Outpost and makes it **start by itself at boot**. The output
 goes to `install.log`; on an error the installer shows its end.
 
 ```sh
@@ -147,7 +147,7 @@ doesn't ask. A failed download or build leaves the running containers on
 their old images.
 What a new version changes is in the [changelog](docs/07-changelog.md).
 
-outpost starts by itself when the host boots (a systemd user unit,
+Outpost starts by itself when the host boots (a systemd user unit,
 `outpost.service`) and stops cleanly at shutdown. Switching a module off on the dashboard
 stops its container; it stays off until it is switched on again. A crashed
 container is restarted by Podman.

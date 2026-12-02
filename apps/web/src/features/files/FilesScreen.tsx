@@ -266,10 +266,10 @@ function Folder({ path, file, maxUpload }: { path: string; file?: string; maxUpl
         <QrDialog
           title={dialog.entry.name}
           text={`${origin}/files?${new URLSearchParams({ ...(path ? { path } : {}), file: dialog.entry.name })}`}
-          label={`QR code: open ${dialog.entry.name} in outpost`}
+          label={`QR code: open ${dialog.entry.name} in Outpost`}
           onClose={() => setDialog(null)}
         >
-          Scan it with a phone on the Pi's network: outpost opens this folder with the file ready to download, after
+          Scan it with a phone on the Pi's network: Outpost opens this folder with the file ready to download, after
           logging in.
         </QrDialog>
       )}

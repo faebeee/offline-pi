@@ -45,12 +45,14 @@ export class UpstreamClient {
 
   /**
    * Headers a module needs to build absolute URLs for the browser (e.g. map
-   * styles): the public host and the passthrough prefix.
+   * styles): the public host, the scheme the browser used (SECURE: https,
+   * or the page blocks http:// URLs as mixed content) and the passthrough
+   * prefix.
    */
-  forwarded(host: string | undefined): Record<string, string> {
+  forwarded(host: string | undefined, secure = false): Record<string, string> {
     return {
       'x-forwarded-host': host ?? '',
-      'x-forwarded-proto': 'http',
+      'x-forwarded-proto': secure ? 'https' : 'http',
       'x-forwarded-prefix': this.module.svcPath.slice(0, -1),
     };
   }

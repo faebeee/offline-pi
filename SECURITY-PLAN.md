@@ -258,7 +258,7 @@ the Pi.)
 - [x] `load_env` sources unquoted `.env` values (`lib/common.sh`): read with
   `get_env` or quote on write.
 - [x] `uninstall.sh`: refuse mount roots (`findmnt`), shallow paths, `/media/*`
-  roots; ideally require a marker file written by outpost.
+  roots; ideally require a marker file written by Outpost.
 - [x] Root `hotspot-fallback.sh` sources `/etc/hotspot-fallback.env`; parse
   keys instead.
 

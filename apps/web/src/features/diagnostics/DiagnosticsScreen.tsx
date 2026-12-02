@@ -177,7 +177,7 @@ function Code({ text }: { text: string }) {
 /** The report as plain text, to keep or send to whoever helps (works over plain HTTP, unlike the clipboard). */
 function download(r: DiagnosticsReport) {
   const lines = [
-    `outpost diagnostics${r.hostname ? ` · ${r.hostname}` : ""}${r.version ? ` · v${r.version}` : ""}`,
+    `Outpost diagnostics${r.hostname ? ` · ${r.hostname}` : ""}${r.version ? ` · v${r.version}` : ""}`,
     `${r.checkedAt} · ${r.counts.ok} ok, ${r.counts.info} info, ${r.counts.warn} warn, ${r.counts.fail} fail`,
   ];
   for (const g of GROUPS) {

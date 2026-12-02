@@ -1,13 +1,13 @@
 # Users and login
 
-outpost needs a login. Every screen, the map tiles, the Library pages and
+Outpost needs a login. Every screen, the map tiles, the Library pages and
 the live updates are only for people with an account. Accounts have one of
 two roles: **admin** or **user**. Admins manage the accounts on the Users
 screen (`/users`).
 
 ## First run: create the admin account
 
-As long as no account exists, outpost shows `Welcome` and
+As long as no account exists, Outpost shows `Welcome` and
 `Create the admin account` instead of the login:
 
 1. Enter the **setup code**: `./install.sh` and `./start.sh` print it at
@@ -15,10 +15,10 @@ As long as no account exists, outpost shows `Welcome` and
    shows it again. Upper or lower case and the dash don't matter.
 2. Enter a user name (`admin` by default).
 3. Enter a password of at least 8 characters, and the same password again.
-4. Press the button. outpost creates the account and logs you in.
+4. Press the button. Outpost creates the account and logs you in.
 
 The setup code makes sure the admin is someone with access to the Pi, not
-whoever on the network opens outpost first. Only the user running outpost
+whoever on the network opens Outpost first. Only the user running Outpost
 can read it (`setup.code` in `CORE_DATA_DIR`, and core's log). It stays the
 same until the admin account exists, then it is deleted. Wrong codes count
 like wrong passwords (see [Logging in](#logging-in)).
@@ -29,7 +29,7 @@ on the first visit after the update.
 ## Logging in
 
 Open `http://<pi>:8080` and enter your user name and password. The login
-lasts 30 days in this browser, also when the Pi or outpost restarts. A link
+lasts 30 days in this browser, also when the Pi or Outpost restarts. A link
 to a map or a Library page opened without a login takes you to the login
 first.
 
@@ -58,7 +58,7 @@ map regions and books, save places, upload and rename files, post on the
 Board, edit posts and mark them done, add and change supplies, write notes
 and plan missions (deleting a note or mission: their own).
 
-Only admins can open the screens of outpost itself:
+Only admins can open the screens of Outpost itself:
 [System](05-system.md), [Logs](06-logs.md), [Settings](08-settings.md),
 [Diagnostics](09-diagnostics.md), Users and [Sync](15-sync.md). They are not in a user's nav
 or on the home page, and opening one by its address shows
@@ -112,7 +112,7 @@ ADD USER creates an account:
 | Password | At least 8 characters. |
 | Role | `User` or `Admin`. |
 
-Some changes are refused, so outpost always keeps an admin:
+Some changes are refused, so Outpost always keeps an admin:
 
 - You can't delete your own account.
 - The last admin can't be deleted or made a user.
@@ -189,17 +189,17 @@ The accounts are in `CORE_DATA_DIR` (`./data/core` by default):
 | `cli.token` | A token core writes at every start, so `./manage.sh` can talk to core as an admin. Core accepts it only from the Pi itself, never over the network. |
 | `setup.code` | The first-run setup code, only while no account exists. |
 
-Only the user running outpost can read these files. Back up `users.json`
+Only the user running Outpost can read these files. Back up `users.json`
 (see [Backup and restore](../04-operations/03-backup-and-restore.md)): if it
-is lost, outpost asks for a new admin account again.
+is lost, Outpost asks for a new admin account again.
 
 ## Security notes
 
 - The login is a cookie in your browser that scripts on a page can't read
   and that is never sent by other websites.
 - Logging out, changing the password or deleting the account ends a login.
-- Anyone who can reach outpost can try to log in. Use long passwords on an
+- Anyone who can reach Outpost can try to log in. Use long passwords on an
   open hotspot, and [Network](10-network.md) to block devices that
   misbehave.
-- outpost serves plain HTTP. On a network you don't trust, someone could
+- Outpost serves plain HTTP. On a network you don't trust, someone could
   read the traffic, including the password when you log in.

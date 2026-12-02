@@ -50,7 +50,7 @@ network_ensure_guard() {
   [[ -r "$NETWORK_GUARD_ENV" ]] && guard_dir="$(sed -n 's/^DATA_DIR=//p' "$NETWORK_GUARD_ENV" | head -n 1)"
   if [[ "$guard_dir" == "$(cd "$new" && pwd -P)" ]]; then
     network_guard_current && return 0
-    ui_note "Network: the helper on the host is from an older version of outpost."
+    ui_note "Network: the helper on the host is from an older version of Outpost."
   elif [[ -n "$guard_dir" ]]; then
     ui_note "Network: the blocking helper still watches $guard_dir."
   else
@@ -67,7 +67,7 @@ network_ensure_guard() {
 }
 
 # The hotspot name (host/hotspot-name, root): devices on the hotspot open
-# outpost at http://<name>.local:<PORT>. Offered like the guard: install,
+# Outpost at http://<name>.local:<PORT>. Offered like the guard: install,
 # or update it to this version; the name is asked only with --advanced.
 # The installed name: hotspot_name (lib/platform.sh).
 valid_hotspot_name() {
@@ -85,16 +85,16 @@ network_ensure_hotspot_name() {
   if [[ -n "$name" ]]; then
     cmp -s "$ROOT_DIR/host/hotspot-name/outpost-hotspot-name.sh" /usr/local/bin/outpost-hotspot-name.sh && current=true
     [[ "$current" == true && "${INSTALL_ADVANCED:-}" != true ]] && return 0
-    [[ "$current" == true ]] || ui_note "Network: the hotspot name ($name.local) on the host is from an older version of outpost."
+    [[ "$current" == true ]] || ui_note "Network: the hotspot name ($name.local) on the host is from an older version of Outpost."
   else
-    ui_note "Network: devices on the hotspot can open outpost by name (http://basecamp.local:$port) with a small helper on the host (root, avahi)."
+    ui_note "Network: devices on the hotspot can open Outpost by name (http://outpost.local:$port) with a small helper on the host (root, avahi)."
   fi
   # unattended (--yes, e.g. update.sh): no sudo password prompt
   if [[ "${UI_ASSUME_YES:-}" == true ]]; then
     log_warn "Install it later: sudo $ROOT_DIR/host/hotspot-name/install-hotspot-name.sh"
     return 0
   fi
-  name="${name:-basecamp}"
+  name="${name:-outpost}"
   if [[ "${INSTALL_ADVANCED:-}" == true ]]; then
     ui_input "Network: the hotspot name (opened as <name>.local)" "$name" valid_hotspot_name
     name="$UI_REPLY"
@@ -209,7 +209,7 @@ network_ask_hotspot() {
     NETWORK_HOTSPOT_CHOICE="on $iface"
     ui_note "Network: the hotspot starts on $iface at the end of the install ($iface is also its interface at boot)."
     if [[ -n "${SSH_CONNECTION:-}" ]]; then
-      ui_note "If you are connected over that Wi-Fi interface, this session ends then; outpost keeps running."
+      ui_note "If you are connected over that Wi-Fi interface, this session ends then; Outpost keeps running."
     fi
   fi
 }
@@ -219,7 +219,7 @@ network_set_choice() {
   NETWORK_HOTSPOT_CHOICE="$1"
   ui_note "Network: the hotspot is switched off at the end of the install."
   if [[ -n "${SSH_CONNECTION:-}" ]]; then
-    ui_note "If you are connected through the hotspot, this session ends then; outpost keeps running."
+    ui_note "If you are connected through the hotspot, this session ends then; Outpost keeps running."
   fi
 }
 
@@ -247,7 +247,7 @@ network_usage() {
   network unblock MAC         let it back in
   network hotspot on|off      switch the Wi-Fi hotspot (through the helper; not in the web app)
   network install-guard       (re)install the blocking helper (sudo)
-  network hotspot-name [NAME] open outpost at http://NAME.local on the hotspot (sudo; default basecamp)
+  network hotspot-name [NAME] open outpost at http://NAME.local on the hotspot (sudo; default outpost)
 USAGE
 }
 

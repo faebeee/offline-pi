@@ -43,7 +43,7 @@ icons/                  mark.svg, the app icon; render.sh makes the PNGs
 
 ## Installed app and offline
 
-`public/manifest.webmanifest` and the icons make outpost installable;
+`public/manifest.webmanifest` and the icons make Outpost installable;
 `sw/sw.js` keeps it working without the Pi. The worker only runs on a
 secure connection (https:// with a trusted certificate, or localhost) and
 only in a build (`npm run build`), not under `vite dev`.

@@ -1,11 +1,11 @@
 # Connect
 
 Connect (`/connect`, in the bottom group of the nav) gets a phone onto
-outpost: two QR codes to scan, the secure connection, installing outpost
+outpost: two QR codes to scan, the secure connection, installing Outpost
 as an app, and a poster to print.
 Every account can open it.
 
-## Getting someone onto outpost
+## Getting someone onto Outpost
 
 Show the screen to the person with the phone:
 
@@ -13,7 +13,7 @@ Show the screen to the person with the phone:
    offers to join the network. A phone that can't scan: choose the network
    by hand and type the password shown under the code (**Show** reveals
    it).
-2. **Open outpost.** Then code 2: the phone opens the address in its
+2. **Open Outpost.** Then code 2: the phone opens the address in its
    browser. They log in with an account; an admin creates accounts under
    [Users](14-users.md).
 
@@ -30,7 +30,7 @@ what the screen is for. Whoever is on the Wi-Fi knows it anyway.
   installation from before Connect, run it once more so the helper reports
   the Wi-Fi). The helper reads the hotspot's name and password from
   NetworkManager and leaves them for the Network module
-  (`hotspot-wifi.json` in its data folder, readable only by outpost's user).
+  (`hotspot-wifi.json` in its data folder, readable only by Outpost's user).
 - **Another network** (a router, a hotspot without the helper): an admin
   presses **Set the Wi-Fi** and enters its name, password (8 to 63
   characters, empty for an open network) and whether it is hidden. Stored
@@ -39,7 +39,7 @@ what the screen is for. Whoever is on the Wi-Fi knows it anyway.
 
 ### Which address
 
-Code 2 holds one of the addresses outpost answers on: the hotspot's first
+Code 2 holds one of the addresses Outpost answers on: the hotspot's first
 while it runs, then the hotspot's name (`<name>.local`, with
 `host/hotspot-name`), then each network the Pi is on (Wi-Fi, cable, VPN).
 The address this browser uses comes first when it is one of them. The
@@ -48,13 +48,13 @@ on.
 
 ## The secure connection (HTTPS)
 
-outpost answers on `https://` as well as `http://`, on the same port
+Outpost answers on `https://` as well as `http://`, on the same port
 (`8080`). Use the `https://` address: passwords and data are encrypted on
 the Wi-Fi, and browsers allow some things only on a secure connection, such
 as your location on the map (the locate button in [Maps](02-maps.md)).
 
 There is no certificate from the internet for a device without internet, so
-outpost makes its own: at the first start, core creates a small certificate
+Outpost makes its own: at the first start, core creates a small certificate
 authority for this outpost and signs a certificate for the Pi's names and
 addresses with it. A browser doesn't know that authority yet and warns on
 the first visit. Two ways past it:
@@ -72,7 +72,7 @@ the first visit. Two ways past it:
   - **iPhone and iPad**: download it in Safari and allow the profile;
     Settings, General, **VPN and Device Management**, install the outpost
     profile; then Settings, General, About, **Certificate Trust Settings**,
-    switch on full trust for outpost.
+    switch on full trust for Outpost.
   - **Windows**: open the file, **Install Certificate**, into **Trusted
     Root Certification Authorities**.
   - **Mac**: open the file in Keychain Access, double-click the outpost
@@ -103,7 +103,7 @@ to the `https://` address if not.
   authority don't notice; devices that continued past the warning are
   asked again.
 - A name your router hands out (such as `outpost.lan` or
-  `outpost.fritz.box`) isn't covered by default: open outpost by its IP
+  `outpost.fritz.box`) isn't covered by default: open Outpost by its IP
   address, or add the name to `TLS_HOSTNAMES` **before** the first start
   (the authority's limits are fixed when it is made; to change them,
   delete `CORE_DATA_DIR/tls/` and install the new certificate on every
@@ -120,9 +120,9 @@ to the `https://` address if not.
 
 ## Install as an app
 
-On the secure connection, outpost can go on the home screen like an app:
+On the secure connection, Outpost can go on the home screen like an app:
 its own icon, full screen without the browser's bar. Connect shows
-**Install outpost** where the browser has its own dialog (Chrome, Edge,
+**Install Outpost** where the browser has its own dialog (Chrome, Edge,
 Android), and the steps otherwise:
 
 - **Android** (Chrome): the menu (**⋮**), **Add to Home screen** or
@@ -141,11 +141,11 @@ What the app does without the Pi:
   be saved until the link is back. The other screens need the Pi (maps,
   the library, files).
 - **Logging out** removes the saved board and notes from the phone; so
-  does a new version of outpost.
+  does a new version of Outpost.
 - **A new version**: after an update of the Pi, the app shows "A new
-  version of outpost is ready"; **Reload** switches to it.
+  version of Outpost is ready"; **Reload** switches to it.
 
-It needs a phone that trusts outpost's certificate: browsers keep an app
+It needs a phone that trusts Outpost's certificate: browsers keep an app
 for offline use only on a secure connection without a warning. A phone
 that continued past the warning can put a link on its home screen, but
 it doesn't work without the Pi; Connect says so. On `http://` there is

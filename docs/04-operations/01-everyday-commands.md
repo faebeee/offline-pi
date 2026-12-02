@@ -1,6 +1,6 @@
 # Everyday commands
 
-Three scripts cover daily operation: `start.sh` (re)starts outpost,
+Three scripts cover daily operation: `start.sh` (re)starts Outpost,
 `stop.sh` stops it, and `manage.sh` shows the state, starts and stops
 modules, follows logs and runs module commands. `start.sh` and `manage.sh`
 need an existing installation (`.env`); without
@@ -36,7 +36,7 @@ listed as "Not available" at the end. The full output goes to `start.log`.
 
 ## Start at boot
 
-outpost starts by itself when the Pi boots and stops cleanly when it shuts
+Outpost starts by itself when the Pi boots and stops cleanly when it shuts
 down (a systemd user unit, `outpost.service`, set up by `install.sh`). At
 boot it only starts the existing containers, so it is quick, and it waits
 up to two minutes for a USB drive to mount.
@@ -72,7 +72,7 @@ machine running (`podman machine stop` stops it too).
 | `./manage.sh users` | Lists the accounts and their roles. |
 | `./manage.sh users reset-password <name>` | Sets a new password for an account (asked twice, not shown) and logs it out on every device. |
 | `./manage.sh users setup-code` | The code for creating the admin account, while none exists. |
-| `./manage.sh autostart on\|off\|status` | Whether outpost starts when the Pi boots (on by default). |
+| `./manage.sh autostart on\|off\|status` | Whether Outpost starts when the Pi boots (on by default). |
 | `./manage.sh help` | Prints the usage with every module command. |
 
 Module names are the ones in `MODULES`: `maps`, `knowledge`,

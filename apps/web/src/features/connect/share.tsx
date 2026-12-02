@@ -6,7 +6,7 @@ import "./connect.css";
 const LOOPBACK = /^(localhost|127\.|\[::1\])/;
 
 /**
- * The address another phone reaches outpost on: this browser's own, or,
+ * The address another phone reaches Outpost on: this browser's own, or,
  * when this browser is on the Pi itself (localhost), the first local
  * network address (the hotspot's first; domain connect).
  */

@@ -22,7 +22,7 @@ It is the npm workspace `@outpost/ui` (no build step: the files are the
 package). Every image builds with the repo root as context, so nothing is
 ever copied into an app before a build:
 
-- **The web app** (`apps/web`, every screen of outpost) depends on it
+- **The web app** (`apps/web`, every screen of Outpost) depends on it
   (`"@outpost/ui": "*"`) and imports it, so Vite bundles it:
 
   ```ts
@@ -30,7 +30,7 @@ ever copied into an app before a build:
   import { toast, bytes } from "@outpost/ui/outpost.js"; // typed by outpost.d.ts
   ```
 
-- **core** also serves it at `/ui/` on outpost's one origin, for any
+- **core** also serves it at `/ui/` on Outpost's one origin, for any
   plain page that needs it.
 
 ## The frame
@@ -100,7 +100,7 @@ those that don't fit are hidden; below 720 px they get a second row). Both
 take `{ label, value, tone? }`, where `tone` `"cau"`/`"crit"` colours the
 value.
 
-The outpost web app (`apps/web`) uses one strip for every screen: the link
+The Outpost web app (`apps/web`) uses one strip for every screen: the link
 to core (`CORE · LIVE`), the host vitals and the clock, no per-screen
 link or items (DESIGN.md 0.9).
 

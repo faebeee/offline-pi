@@ -1,6 +1,6 @@
 # Overview
 
-outpost is one self-hosted app for a Raspberry Pi that keeps working
+Outpost is one self-hosted app for a Raspberry Pi that keeps working
 without internet. It bundles offline maps, an emergency-knowledge library,
 shared files, a notice board, a supplies list and a dashboard for the Pi
 itself. You reach all of it on one port, in one
@@ -9,7 +9,7 @@ hotspot.
 
 ## Who it is for
 
-outpost is for people who want useful information and a shared place to
+Outpost is for people who want useful information and a shared place to
 coordinate when the internet or the phone network is gone: a household
 preparing for outages, a cabin or boat without coverage, a group on the
 Pi's own Wi-Fi. You set it up once while you still have internet, and
@@ -35,7 +35,7 @@ books.
 
 ## Modules
 
-outpost is made of modules. Core (the dashboard, System and Logs) always
+Outpost is made of modules. Core (the dashboard, System and Logs) always
 runs. The other modules are chosen when you install and switched on and off
 on the home page.
 
@@ -54,7 +54,7 @@ on the home page.
 | Settings | `/settings` | Every setting of the Pi, the data folders and their size. Read only. |
 | Diagnostics | `/diagnostics` | What works and what does not: modules, folder permissions, free space, the USB drive, power. With a fix for each problem. |
 | Users | `/users` | The accounts that can log in, and who is an admin. Admins only. |
-| Connect | `/connect` | QR codes to join the Wi-Fi and open outpost, a poster to print, the secure connection (HTTPS), and installing outpost as an app. |
+| Connect | `/connect` | QR codes to join the Wi-Fi and open Outpost, a poster to print, the secure connection (HTTPS), and installing Outpost as an app. |
 | Assistant | `/assistant` | Questions to a language model through the Ollama installed on the Pi, without internet. Shown when Ollama is set up. |
 | Notes | `/notes` | Notes in a tree, with simple formatting. Single notes can be shared with other outposts. |
 | Missions | `/missions` | Plan a trip or an operation: briefing, waypoints on the map, timetable, team, checklist, comms, risks. Printable. |

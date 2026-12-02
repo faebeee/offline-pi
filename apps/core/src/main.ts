@@ -85,7 +85,7 @@ async function bootstrap() {
   });
   // Node's HTTP server starts its request and header timeouts on "listening"
   http.emit('listening');
-  Logger.log(`outpost on http://${host}:${port}${tls.cert() ? ' (and https:// on the same port)' : ''}`, 'core');
+  Logger.log(`Outpost on http://${host}:${port}${tls.cert() ? ' (and https:// on the same port)' : ''}`, 'core');
 }
 
 void bootstrap();

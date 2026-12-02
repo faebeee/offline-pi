@@ -1,5 +1,5 @@
 [Unit]
-Description=outpost Network: switch the Wi-Fi hotspot on or off
+Description=Outpost Network: switch the Wi-Fi hotspot on or off
 After=NetworkManager.service
 
 # No [Install]: only outpost-network-hotspot.path starts it, when the module

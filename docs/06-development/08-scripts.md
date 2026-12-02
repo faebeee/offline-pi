@@ -1,7 +1,7 @@
 # Scripts
 
 The shell scripts in the project root install, start, update, manage and
-uninstall outpost. They run on a Raspberry Pi (Bash 5) and on a Mac
+uninstall Outpost. They run on a Raspberry Pi (Bash 5) and on a Mac
 (Bash 3.2), so they follow a few strict conventions. What each script does
 for the user is in [Everyday commands](../04-operations/01-everyday-commands.md).
 

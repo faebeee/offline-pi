@@ -152,7 +152,7 @@ its archive size plus its transfer size on disk.
 
 `POST /api/imports` (`ImportRegionRequest`: `url`, the `region` record,
 `force`) adds a finished `.pmtiles` archive fetched from a URL, e.g. another
-outpost sharing its regions (sync). It is an `import` job, so it waits for no
+Outpost sharing its regions (sync). It is an `import` job, so it waits for no
 estimate and shares the one-job lock. The file streams into
 `data/downloads/import-<name>.pmtiles.partial`; a dropped connection is
 retried three times with `Range: bytes=<size>-`, and a failed job keeps the
@@ -239,7 +239,7 @@ Turborepo builds `@outpost/maps-shared` first and runs its `tsc --watch`
 too. Backend dev runs `tsc --watch` next to `node --watch dist/main.js`, so a saved
 `.ts` file restarts the server.
 
-### In outpost
+### In Outpost
 
 The service `maps` in `compose.yml` in the repo root runs as container
 `outpost-maps` (image `<OUTPOST_REGISTRY>/outpost-maps:sha-<commit>`) with host networking,

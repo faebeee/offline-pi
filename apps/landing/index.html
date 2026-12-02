@@ -4,10 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark light" />
-    <title>outpost · an offline outpost on a Raspberry Pi</title>
+    <title>Outpost · an offline outpost on a Raspberry Pi</title>
     <meta
       name="description"
-      content="outpost turns a Raspberry Pi into an offline outpost: maps, an emergency library, shared files, a notice board, notes, mission plans and a supplies list for everyone on its Wi-Fi, with no internet needed."
+      content="Outpost turns a Raspberry Pi into an offline outpost: maps, an emergency library, shared files, a notice board, notes, mission plans and a supplies list for everyone on its Wi-Fi, with no internet needed."
     />
     <link rel="icon" href="data:," />
     <script>
@@ -29,7 +29,7 @@
     <header class="header lp-header">
       <div class="header-title">
         <span class="label">Field terminal · v<span data-version>0.1</span></span>
-        <span class="h1 lp-brand">outpost</span>
+        <span class="h1 lp-brand">Outpost</span>
       </div>
       <nav class="lp-nav" aria-label="Sections">
         <a href="#purpose">Why</a>
@@ -53,7 +53,7 @@
           <p class="label lp-kicker">Self-hosted · offline · Raspberry Pi</p>
           <h1 class="lp-title" id="hero-title">When the network goes down, the outpost stays up.</h1>
           <p class="lp-lead">
-            outpost turns a Raspberry Pi into a small offline base: maps, an emergency library, shared files, a notice
+            Outpost turns a Raspberry Pi into a small offline base: maps, an emergency library, shared files, a notice
             board, notes, mission plans and a supplies list, for everyone on its Wi-Fi. Set it up once while you have internet; after that it
             needs none.
           </p>
@@ -79,7 +79,7 @@
         <p class="lp-text">
           A storm, a long power cut, a cabin or a boat without coverage: the phone network and the internet are gone,
           but the people around you still need to find their way, look up first aid, share photos of the damage and
-          know who needs what, and someone has to plan the trip for supplies. outpost keeps all of that on a Raspberry
+          know who needs what, and someone has to plan the trip for supplies. Outpost keeps all of that on a Raspberry
           Pi. Phones and laptops join the Pi's own Wi-Fi hotspot (or your home network) and open one web page.
           Nothing to install on them.
         </p>
@@ -91,18 +91,18 @@
           </article>
           <article class="card">
             <div class="lp-card-head"><i data-icon="qr"></i><h3 class="h3">Join with a scan</h3></div>
-            <p>The Connect screen shows two QR codes: one joins the Wi-Fi, the other opens outpost. Show it to whoever
+            <p>The Connect screen shows two QR codes: one joins the Wi-Fi, the other opens Outpost. Show it to whoever
               arrives, or print it as a poster for the door. Places on the map and files have QR codes too.</p>
           </article>
           <article class="card">
             <div class="lp-card-head"><i data-icon="download"></i><h3 class="h3">An app on the phone</h3></div>
-            <p>Put outpost on the home screen: it opens at once, full screen, even before the phone is back on the
+            <p>Put Outpost on the home screen: it opens at once, full screen, even before the phone is back on the
               Pi's Wi-Fi, and the board and notes it saw last stay readable.</p>
           </article>
           <article class="card">
             <div class="lp-card-head"><i data-icon="signal"></i><h3 class="h3">Its own Wi-Fi</h3></div>
             <p>With the hotspot fallback, the Pi opens its own Wi-Fi when its usual one is out of range, so anyone
-              nearby can join and open <span class="mono">https://basecamp.local:8080</span>. One port, one web app for
+              nearby can join and open <span class="mono">https://outpost.local:8080</span>. One port, one web app for
               every module.</p>
           </article>
           <article class="card">
@@ -222,7 +222,7 @@
             <div>
               <div class="tile-name">Connect</div>
               <p class="lp-tile-text">Gets a phone onto outpost: QR codes for the Wi-Fi and the address, a poster to
-                print, the secure connection and installing outpost as an app.</p>
+                print, the secure connection and installing Outpost as an app.</p>
             </div>
           </li>
           <li class="tile">
@@ -231,7 +231,7 @@
             <div>
               <div class="tile-name">Info</div>
               <p class="lp-tile-text">The whole documentation, readable offline: how each screen works, how to install,
-                update and repair outpost.</p>
+                update and repair Outpost.</p>
             </div>
           </li>
         </ul>
@@ -293,9 +293,9 @@
           <li><b>Releases, not surprises.</b> When the Pi is online it checks once a day for a new release and tells
             admins in the app; <span class="mono">./update.sh</span> installs it when you decide. Releases and images
             are signed, and the Pi checks the signatures before it installs anything.</li>
-          <li><b>Its own certificate.</b> outpost makes a certificate authority of its own, valid only for local
+          <li><b>Its own certificate.</b> Outpost makes a certificate authority of its own, valid only for local
             addresses, so phones get <span class="mono">https://</span> without the internet.</li>
-          <li><b>Outpost to outpost.</b> Two paired outposts fetch from each other what they share: by hand, or
+          <li><b>Outpost to Outpost.</b> Two paired outposts fetch from each other what they share: by hand, or
             automatically whenever they are on the same network. Each side decides what it gives and takes.</li>
         </ul>
       </section>
@@ -319,11 +319,11 @@
 
             <h3 class="h3">What it does</h3>
             <ol class="lp-steps">
-              <li><b>Checks the system.</b> Installs git if it is missing, downloads outpost to
+              <li><b>Checks the system.</b> Installs git if it is missing, downloads Outpost to
                 <span class="mono">~/outpost</span> and offers to install Podman and the compose tool.</li>
               <li><b>Asks only what it must.</b> Which modules you want, where the data goes (one folder, for example
                 on an SSD) and, with Network, whether the Wi-Fi hotspot should be on and on which interface.</li>
-              <li><b>Downloads and starts.</b> The ready-made images for this version, then outpost itself, and makes it
+              <li><b>Downloads and starts.</b> The ready-made images for this version, then Outpost itself, and makes it
                 start at every boot.</li>
               <li><b>Prints a setup code.</b> Open <span class="mono">http://&lt;pi&gt;:8080</span>, enter the code and
                 create the admin account. Only someone with access to the Pi can, so nobody else on the network can
@@ -372,7 +372,7 @@
           </article>
           <article class="card">
             <div class="lp-card-head"><i data-icon="caution"></i><h3 class="h3">Encrypted on the Wi-Fi</h3></div>
-            <p>outpost answers on <span class="mono">https://</span> with its own certificate, limited to local
+            <p>Outpost answers on <span class="mono">https://</span> with its own certificate, limited to local
               addresses: installing it on a phone can't affect any website. Phones warn until they trust it; still
               put a password on the hotspot.</p>
           </article>
@@ -397,7 +397,7 @@
     </main>
 
     <footer class="lp-footer">
-      <span class="label">outpost · an offline outpost on a Raspberry Pi</span>
+      <span class="label">Outpost · an offline outpost on a Raspberry Pi</span>
       <span class="lp-footer-links">
         <a href="https://github.com/faebeee/offline-pi">Source</a>
         <a href="https://github.com/faebeee/offline-pi/tree/main/docs">Documentation</a>

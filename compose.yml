@@ -1,4 +1,4 @@
-# outpost: one Podman Compose project ("outpost", see lib/common.sh).
+# Outpost: one Podman Compose project ("outpost", see lib/common.sh).
 #
 # core is the only service reachable from the LAN: on PORT it serves the web
 # app (/), the one API (/api/<domain>/, a NestJS domain module per feature,
@@ -7,7 +7,7 @@
 # bind MODULES_BIND_ADDRESS (127.0.0.1) on their own internal port.
 #
 # Every service, core included, uses restart: on-failure: podman restarts a
-# crash, and podman-restart.service (only restart: always) leaves outpost
+# crash, and podman-restart.service (only restart: always) leaves Outpost
 # alone. At boot the systemd user unit outpost.service (lib/autostart.sh)
 # runs ./start.sh --boot, which starts core; core starts the modules
 # switched on in the dashboard (CORE_DATA_DIR/modules.json). start.sh only

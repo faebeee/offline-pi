@@ -5,7 +5,7 @@
 
 ## What it is
 
-Core asks GitHub once a day whether a newer **release** of outpost exists
+Core asks GitHub once a day whether a newer **release** of Outpost exists
 and keeps the answer. The web app shows admins an info banner with the new
 version, what changed and the command to run on the Pi. `./update.sh`
 installs **releases only**: the newest release tag, never the newest commit
@@ -70,7 +70,7 @@ version's changelog section, published once its images exist.
   `permissions: contents: write` on the job only. It checks that the tag
   matches `version` in `package.json`, writes the notes with
   `scripts/release-notes.sh` and runs
-  `gh release create "$GITHUB_REF_NAME" --verify-tag --title "outpost <version>" --notes-file notes.md`
+  `gh release create "$GITHUB_REF_NAME" --verify-tag --title "Outpost <version>" --notes-file notes.md`
   (`--prerelease` when the version has a `-`, e.g. `0.3.0-rc.1`).
   Re-running the job doesn't fail on an existing release (`gh release edit`
   instead).
@@ -132,7 +132,7 @@ newest release; offline it keeps the last result; with
 
 - [ ] `apps/web/src/features/system/UpdateBanner.tsx`: an info banner
   (DESIGN.md "Banners") on Home for admins only (`useMe().isAdmin`):
-  "outpost 0.2.0 is available (installed: 0.1.0). Released 2026-12-03.
+  "Outpost 0.2.0 is available (installed: 0.1.0). Released 2026-12-03.
   On the Pi: `./update.sh`", actions "What's new" (dialog with the notes,
   rendered like the Info screen renders Markdown) and "Later" (hides it for
   this version: localStorage per browser, in try/catch).
@@ -168,7 +168,7 @@ installs.
   instead of `$UPSTREAM`. `BEHIND` and `show_incoming` compare against
   `TARGET`; "Available" shows the version and the release date.
 - [ ] `update.sh`: `git merge --ff-only "$TARGET"` instead of the
-  upstream. Nothing newer: "outpost is up to date (0.2.0)". A checkout
+  upstream. Nothing newer: "Outpost is up to date (0.2.0)". A checkout
   ahead of the newest release (installed from `main` before): "Already
   newer than the newest release (0.2.0); the next release will update it",
   nothing changes.

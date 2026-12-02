@@ -89,7 +89,7 @@ ollama_version() {
   sed -n 's/.*"version" *: *"\([^"]*\)".*/\1/p' <<<"$out"
 }
 
-# install_assistant - the Assistant screen talks to an Ollama outpost does not
+# install_assistant - the Assistant screen talks to an Ollama Outpost does not
 # install: the host's (ASSISTANT_OLLAMA_URL). Offered when one answers here;
 # unattended (--yes, update.sh) the current choice stays. Core runs with host
 # networking, so the URL is the same for it as for this script (not on macOS,

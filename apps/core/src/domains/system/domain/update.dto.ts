@@ -1,4 +1,4 @@
-// The update check's contract: whether a newer release of outpost exists
+// The update check's contract: whether a newer release of Outpost exists
 // (application/update.service.ts asks GitHub's /releases/latest).
 
 export class UpdateStatus {
@@ -14,7 +14,7 @@ export class UpdateStatus {
   notes!: string | null;
   /** its page on GitHub */
   url!: string | null;
-  /** the notes ask the person running outpost to do something (a line starting with "Action needed:") */
+  /** the notes ask the person running Outpost to do something (a line starting with "Action needed:") */
   actionNeeded!: boolean;
   /** the last check that reached GitHub (ms since epoch) */
   checkedAt!: number | null;

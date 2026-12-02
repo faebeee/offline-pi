@@ -13,7 +13,7 @@ const TIMEOUT_MS = 10_000;
  * The host's Ollama (or any Ollama the Pi can reach), at ASSISTANT_OLLAMA_URL,
  * set by install.sh when it finds one. Core runs with host networking, so
  * an Ollama on the Pi is at http://127.0.0.1:11434. Not a module container:
- * outpost neither installs nor starts it, it only asks.
+ * Outpost neither installs nor starts it, it only asks.
  */
 @Injectable()
 export class OllamaClient {

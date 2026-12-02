@@ -1,4 +1,4 @@
-/* outpost's service worker: the app shell offline, and the last-seen board
+/* Outpost's service worker: the app shell offline, and the last-seen board
    and notes. Built by serviceWorker() in vite.config.ts, which puts VERSION and
    PRECACHE (every file of the build) in place of the line below. Plain
    JavaScript: it runs as is, nothing bundles it. */

@@ -26,7 +26,7 @@ const body = (res: IncomingMessage) =>
 test('only local addresses and names are covered', () => {
   for (const ip of ['10.42.0.1', '192.168.1.20', '172.16.5.5', '127.0.0.1', '100.100.1.1']) assert.ok(permittedIp(ip), ip);
   for (const ip of ['8.8.8.8', '172.32.0.1', '192.169.0.1', '1.1.1.1', 'nope']) assert.ok(!permittedIp(ip), ip);
-  assert.ok(permittedName('basecamp.local', []));
+  assert.ok(permittedName('outpost.local', []));
   assert.ok(permittedName('localhost', []));
   assert.ok(!permittedName('example.com', []));
   assert.ok(!permittedName('evil-local', []));

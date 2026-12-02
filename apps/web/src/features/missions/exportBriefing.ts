@@ -60,7 +60,7 @@ export function briefingHtml(sheet: { mission: Mission; draft: Draft; shots: Map
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="generator" content="outpost">
+<meta name="generator" content="Outpost">
 <title>${escapeHtml(title)}</title>
 <style>${pageCss()}</style>
 <style>${SCREEN_CSS}</style>

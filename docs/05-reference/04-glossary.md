@@ -4,27 +4,27 @@ Terms used across these docs and in the project, in alphabetical order.
 
 | Term | Meaning |
 |---|---|
-| **Account** | A user name and password that can log in to outpost, with a role: admin or user. Kept in `CORE_DATA_DIR/users.json`, managed on the Users screen. |
+| **Account** | A user name and password that can log in to Outpost, with a role: admin or user. Kept in `CORE_DATA_DIR/users.json`, managed on the Users screen. |
 | **Admin** | The role of an account that may also do the control actions: start and stop modules, block devices, delete shared files, Board posts and supplies, pin posts, and manage accounts. The first account is always an admin. |
 | **api-client** | `@outpost/api-client` (`packages/api-client`): the web app's typed client, generated from core's OpenAPI document with `npm run api:gen`. |
 | **Compose project** | The set of containers defined in `compose.yml`, always named `outpost`. Run through Podman Compose (`podman compose` or `podman-compose`). |
-| **Core** | The part of outpost that always runs (`apps/core`, NestJS). The only service the network reaches: it serves the web app, the API, live updates and the passthrough, and starts and stops the modules. |
+| **Core** | The part of Outpost that always runs (`apps/core`, NestJS). The only service the network reaches: it serves the web app, the API, live updates and the passthrough, and starts and stops the modules. |
 | **Domain** | One feature of core's API, a folder in `apps/core/src/domains/<name>/` with its routes under `/api/<name>/`. Usually one per module. |
 | **dependsOn** | A manifest field: installed modules started together with this one (for example a module that needs another one to work). |
 | **Installed** | A module listed in `MODULES` in `.env`. It is built and has a container. Chosen with `./install.sh`. |
 | **kiwix** | The open-source reader for ZIM files. The Library module runs `kiwix-serve`, which serves the books and their search. |
-| **Lingering** | A systemd setting (`loginctl enable-linger`) that starts a user's services at boot without a login. Keeps outpost running after you log out. |
+| **Lingering** | A systemd setting (`loginctl enable-linger`) that starts a user's services at boot without a login. Keeps Outpost running after you log out. |
 | **Manifest** | A module's `apps/<name>/module.json`: id, label, path, port variable, health check, data directories, requirements. Core and the scripts read it. |
-| **Module** | One feature of outpost with its own container behind core (maps, knowledge, network), or a screen core serves itself (System, Logs, Info). |
+| **Module** | One feature of Outpost with its own container behind core (maps, knowledge, network), or a screen core serves itself (System, Logs, Info). |
 | **Module gate** | The part of a screen that shows "not installed", "not configured" or "not running, START" instead of the screen while its module is not running. |
-| **Outpost** | outpost's design system: tokens, fonts, icons, components, motion and illustrations in `packages/ui`, specified in `DESIGN.md`. |
+| **Outpost design system** | The design system of the web app: tokens, fonts, icons, components, motion and illustrations in `packages/ui`, specified in `DESIGN.md`. |
 | **Passthrough** | Core's streaming forwarder from `/svc/<module>/` to a module's container, for raw files the API doesn't wrap: map tiles, `.pmtiles` ranges, kiwix articles. |
 | **PMTiles** | A single-file archive of map tiles that is read with HTTP range requests. Each map region is one `.pmtiles` file. |
-| **Podman** | The container engine outpost uses, rootless (as your user, not root). Never Docker. |
+| **Podman** | The container engine Outpost uses, rootless (as your user, not root). Never Docker. |
 | **Podman machine** | On macOS, the small Linux VM in which Podman runs the containers (`podman machine start`). |
 | **podman.socket** | The user's Podman API socket. Core uses it to start and stop module containers. |
-| **outpost.service** | The systemd user unit `install.sh` sets up so outpost starts when the host boots (`./manage.sh autostart on\|off`). |
-| **podman-restart.service** | A Podman systemd user service that starts the containers with `restart: always` after a reboot. outpost doesn't use it; it has `outpost.service`. |
+| **outpost.service** | The systemd user unit `install.sh` sets up so Outpost starts when the host boots (`./manage.sh autostart on\|off`). |
+| **podman-restart.service** | A Podman systemd user service that starts the containers with `restart: always` after a reboot. Outpost doesn't use it; it has `outpost.service`. |
 | **POI** | Point of interest: a place saved on the Maps screen, kept in the maps database. |
 | **Reconcile** | What core does when it starts: bring every installed module into its desired state (started when switched on and configured, stopped when switched off). |
 | **Region** | A map area downloaded on the Maps screen (a country or a smaller area), stored as one `.pmtiles` file in `MAPS_DATA_DIR`. |

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * outpost as an installed app (manifest, icons, service worker sw/sw.js).
+ * Outpost as an installed app (manifest, icons, service worker sw/sw.js).
  * The worker keeps the app shell and the last-seen board and notes; it
  * only runs on a secure connection (https:// with the outpost certificate,
  * or localhost), so on plain http:// none of this happens.

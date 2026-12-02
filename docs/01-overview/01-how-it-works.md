@@ -1,6 +1,6 @@
 # How it works
 
-outpost is one Podman Compose project named `outpost`. It has one set
+Outpost is one Podman Compose project named `outpost`. It has one set
 of scripts, one settings file (`.env`) and one port. Inside, it is a small
 group of containers.
 
@@ -61,9 +61,9 @@ as "Not configured" and core does not start it.
 
 ### Restarts and reboots
 
-- outpost starts by itself when the Pi boots (`./manage.sh autostart off`
+- Outpost starts by itself when the Pi boots (`./manage.sh autostart off`
   turns that off) and stops cleanly when it shuts down. `install.sh` also
-  enables "lingering" for your user, so outpost keeps running after you
+  enables "lingering" for your user, so Outpost keeps running after you
   log out.
 - When core starts, it brings every installed module to the state you
   chose: it starts the ones switched on (a module after the ones it needs) and stops the
@@ -94,7 +94,7 @@ where possible, offers a START button.
 
 ## Accounts
 
-outpost needs a login. Core checks it on every API call, every module file
+Outpost needs a login. Core checks it on every API call, every module file
 it passes through (map tiles, Library pages) and every live connection;
 only the login screen itself loads without one. On the first visit you
 create the admin account. Admins add more accounts, each with a role:
@@ -112,7 +112,7 @@ The accounts are kept on the Pi in `CORE_DATA_DIR`. Set
 The web app, its fonts and icons, the map styles, fonts and sprites are all
 served by the Pi. No page loads anything from a CDN or another website. That
 is what makes the screens work with the network unplugged. The internet is
-only used when you install or update outpost and when you download map
+only used when you install or update Outpost and when you download map
 regions or books.
 
 ## See also

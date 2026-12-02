@@ -1,6 +1,6 @@
 # Network and hotspot
 
-outpost is reached on one port of the Pi. Who can reach it depends on
+Outpost is reached on one port of the Pi. Who can reach it depends on
 two settings and on the network the Pi is connected to.
 
 ## Settings
@@ -10,7 +10,7 @@ current values and ask whether you want to change them.
 
 | Variable | Default | Description |
 |---|---|---|
-| `PORT` | `8080` | The one port outpost uses on the Pi: web app, API and every module. |
+| `PORT` | `8080` | The one port Outpost uses on the Pi: web app, API and every module. |
 | `BIND_ADDRESS` | `0.0.0.0` | `0.0.0.0`: every device on the network (LAN, Wi-Fi hotspot). `127.0.0.1`: only the Pi itself. |
 
 You can also edit them in `.env` and run `./start.sh`.
@@ -36,13 +36,13 @@ the Pi shows the current one.
 
 Everyone who can reach the port sees the login screen, but only people with
 an account get further. On the first visit you create the admin account;
-create it right after installing, because whoever opens outpost first can
+create it right after installing, because whoever opens Outpost first can
 claim it. Admins add the other accounts and are the only ones who can start
 and stop modules, block devices and delete shared data. See
 [Users and login](../03-modules/14-users.md).
 
 `BIND_ADDRESS=127.0.0.1` goes further: nobody but the Pi itself can open
-outpost.
+Outpost.
 
 ## Wi-Fi hotspot fallback
 
@@ -53,7 +53,7 @@ the containers. At every boot it:
 2. connects to it as a normal client if it is in range,
 3. otherwise opens its own Wi-Fi hotspot on the same interface.
 
-Phones and laptops can then join the hotspot and open outpost at the
+Phones and laptops can then join the hotspot and open Outpost at the
 Pi's address on that network. The hotspot uses NetworkManager's "shared"
 mode, which gives clients an address by DHCP; the Pi itself is usually
 `10.42.0.1` there (NetworkManager's default), so the web app is at
@@ -79,7 +79,7 @@ before you reboot:
 WIFI_IFACE=wlan0
 PREFERRED_SSID="YourHomeWifi"
 PREFERRED_PASSWORD="homepassword"
-HOTSPOT_SSID="Basecamp-1"
+HOTSPOT_SSID="Outpost"
 HOTSPOT_PASSWORD="(random, set by the installer)"
 ```
 
@@ -87,7 +87,7 @@ HOTSPOT_PASSWORD="(random, set by the installer)"
 |---|---|
 | `WIFI_IFACE` | The Wi-Fi interface used at boot (see `nmcli device status`). |
 | `PREFERRED_SSID` / `PREFERRED_PASSWORD` | The network to join when it is in range. |
-| `HOTSPOT_SSID` / `HOTSPOT_PASSWORD` | The hotspot to open otherwise (WPA2: 8 to 63 characters). The installer sets a random one; the hotspot refuses to start with an empty password or the old example value `hotspotpassword`. The name defaults to `Basecamp-1`. |
+| `HOTSPOT_SSID` / `HOTSPOT_PASSWORD` | The hotspot to open otherwise (WPA2: 8 to 63 characters). The installer sets a random one; the hotspot refuses to start with an empty password or the old example value `hotspotpassword`. The name defaults to `Outpost`. |
 
 Test it without rebooting and watch what it does:
 
@@ -139,10 +139,10 @@ and deletes the two connection profiles.
 ## A name for the hotspot
 
 Instead of typing `http://10.42.0.1:8080`, devices on the hotspot can open
-outpost at:
+Outpost at:
 
 ```
-http://basecamp.local:8080
+http://outpost.local:8080
 ```
 
 `./install.sh` offers this with the Network module (it asks for your sudo
@@ -150,7 +150,7 @@ password); `./start.sh` then also prints a `Hotspot:` line with the
 address. To set it up yourself, or to pick another name:
 
 ```sh
-sudo host/hotspot-name/install-hotspot-name.sh                 # basecamp.local
+sudo host/hotspot-name/install-hotspot-name.sh                 # outpost.local
 sudo host/hotspot-name/install-hotspot-name.sh --name camp-2   # camp-2.local
 ./manage.sh network hotspot-name camp-2                        # the same
 ```
@@ -166,7 +166,7 @@ Good to know:
 
 - Set up while the hotspot runs, the name works over mDNS at once and
   through DNS from the hotspot's next start.
-- If the Pi's host name already is `basecamp`, nothing has to be announced
+- If the Pi's host name already is `outpost`, nothing has to be announced
   over mDNS; only the DNS entry is added.
 - If a device can't find the name, the address still works:
   `http://10.42.0.1:8080`.

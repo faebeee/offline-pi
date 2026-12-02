@@ -42,7 +42,7 @@ describe_device() {
 
 # fstab options for a file system: mount at boot without blocking it when
 # the drive is missing (nofail, short timeout), but before local-fs.target
-# when it is there, so outpost's containers start after it.
+# when it is there, so Outpost's containers start after it.
 mount_options() {
     local fs="$1" uid="$2" gid="$3"
     local common="nofail,noatime,x-systemd.before=local-fs.target,x-systemd.device-timeout=10s"

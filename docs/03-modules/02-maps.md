@@ -80,7 +80,7 @@ so a download never has to start from zero again:
   continues where it was. If the connection stays down, the download stops
   with an error and keeps what it has: press RESUME DOWNLOAD when you have
   internet again.
-- If the Pi or outpost restarts while it downloads, the download stops
+- If the Pi or Outpost restarts while it downloads, the download stops
   there. It is not resumed on its own.
 - **CANCEL AND DELETE** (hold to confirm) stops it and deletes what it
   downloaded. Starting the region again then downloads everything anew.
@@ -148,7 +148,7 @@ of writing them:
 | `46.7546, 7.6296` | Decimal degrees, latitude first (a comma or a space between) |
 | `46,7546 7,6296` | With decimal commas |
 | `-33.8688, 151.2093` | South and west as negative numbers |
-| `46.75460 N · 007.62960 E` | As outpost shows them, e.g. copied from the context line |
+| `46.75460 N · 007.62960 E` | As Outpost shows them, e.g. copied from the context line |
 | `N 46.7546 E 7.6296`, `7.6296 E 46.7546 N` | With letters, in any order |
 | `46°45'16.6"N 7°37'46.6"E`, `46° 45.276' N 7° 37.776' E` | Degrees, minutes, seconds (or decimal minutes) |
 

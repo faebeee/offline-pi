@@ -3,7 +3,7 @@
 # outpost-hotspot-name.sh
 #
 # Gives the Pi a name on its Wi-Fi hotspot, so devices that joined it open
-# outpost at http://<name>.local:8080 (default name: basecamp) instead of
+# Outpost at http://<name>.local:8080 (default name: outpost) instead of
 # http://10.42.0.1:8080. Two ways, because clients resolve ".local"
 # differently:
 #

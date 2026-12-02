@@ -8,13 +8,13 @@ hotspot itself is not in the web app: that is done on the Pi (see
 The hotspot is the Wi-Fi network the Pi opens when its preferred Wi-Fi is
 not in range (see
 [Network and hotspot](../02-installation/03-network-and-hotspot.md#wi-fi-hotspot-fallback)). Everyone who joins it can
-use outpost, so this screen tells you who that is.
+use Outpost, so this screen tells you who that is.
 
 ## The screen
 
 The context line shows the hotspot's name and channel, how many devices
 are connected and how many are blocked, for example
-`BASECAMP-1 · CH 6 · 3 CONNECTED · 1 BLOCKED`.
+`OUTPOST · CH 6 · 3 CONNECTED · 1 BLOCKED`.
 
 The devices are listed in three groups:
 
@@ -103,7 +103,7 @@ off. It is switched on the Pi:
   `/etc/hotspot-fallback.env`) and the one this screen watches
   (`NETWORK_IFACE`). With **Leave it as it is** and the hotspot off, the
   question only sets the interface this screen watches. The choice is
-  applied at the very end of the install, after outpost is up, since
+  applied at the very end of the install, after Outpost is up, since
   switching drops every device on the hotspot, maybe also the SSH session
   you are installing over.
 - `./manage.sh network hotspot on` or `off`, any time.
@@ -145,10 +145,10 @@ the Pi. Without `host/hotspot-pi` there is no hotspot to switch on.
 ./manage.sh network block aa:bb:cc:dd:ee:ff "unknown laptop"
 ./manage.sh network unblock aa:bb:cc:dd:ee:ff
 ./manage.sh network hotspot off
-./manage.sh network hotspot-name          # open outpost at basecamp.local on the hotspot (sudo)
+./manage.sh network hotspot-name          # open Outpost at outpost.local on the hotspot (sudo)
 ```
 
-`hotspot-name` sets up the name devices on the hotspot open outpost by;
+`hotspot-name` sets up the name devices on the hotspot open Outpost by;
 see [A name for the hotspot](../02-installation/03-network-and-hotspot.md#a-name-for-the-hotspot).
 
 The settings are listed in [Settings](../05-reference/01-settings.md).

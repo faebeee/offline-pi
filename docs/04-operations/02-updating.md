@@ -1,6 +1,6 @@
 # Updating
 
-New versions of outpost are **releases** of the Git repository you
+New versions of Outpost are **releases** of the Git repository you
 cloned: tags like `v0.2.0`. `update.sh` installs the newest one: it moves
 the checkout to that release, downloads the new images and recreates every
 container. Your data and `.env` are kept. The Pi needs internet access for
@@ -12,11 +12,11 @@ checkout that is already newer than the newest release (installed from
 
 ## The update banner
 
-Once a day, while the Pi is online, outpost asks GitHub whether a newer
+Once a day, while the Pi is online, Outpost asks GitHub whether a newer
 release exists. When there is one, admins see a banner on Home:
 
 ```
-ⓘ  outpost 0.2.0 is available
+ⓘ  Outpost 0.2.0 is available
    Installed: 0.1.0. Released 2026-12-03. On the Pi, run ./update.sh.
    [What's new]  [Later]
 ```
@@ -27,10 +27,10 @@ release exists. When there is one, admins see a banner on Home:
 - A release that needs you to do something shows a caution banner instead;
   read what's new before updating.
 - The **Version** card on the [System](../03-modules/05-system.md) screen
-  shows the installed version, the newest release and when outpost last
+  shows the installed version, the newest release and when Outpost last
   asked, and has **Check now**.
 - `./start.sh` and `./manage.sh status` print
-  `Update available: outpost 0.2.0` too.
+  `Update available: Outpost 0.2.0` too.
 
 Users (not admins) don't see the banner: they can't update.
 
@@ -50,7 +50,7 @@ off with `CORE_UPDATE_CHECK=false` in `.env` and `./start.sh`; see
 | `--check` | Only shows whether a new release is available, and what it changes. Changes nothing. |
 | `--yes` | Does not ask before updating. |
 | `--clean` | Builds every image on this machine, from scratch, instead of downloading it. Slow on a Pi (10 to 30 minutes); use it when an image behaves strangely. |
-| `--rebuild` | Reinstalls even when outpost is already up to date. |
+| `--rebuild` | Reinstalls even when Outpost is already up to date. |
 | `--help` | Prints the usage. |
 
 ## What it does
@@ -140,7 +140,7 @@ understood by an older one, so check the screens after going back.
 - [Backup and restore](03-backup-and-restore.md)
 - [Troubleshooting](05-troubleshooting.md)
 
-## From offline-pi to outpost
+## From offline-pi to Outpost
 
 The project used to be called offline-pi. The first `./start.sh` (or
 `./update.sh`) after the rename removes the old `offline-pi-*` containers

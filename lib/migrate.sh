@@ -126,7 +126,7 @@ migrate_project_rename() {
   has_cmd podman || return 0
   for name in $(podman ps -a --format '{{.Names}}' 2>/dev/null | grep '^offline-pi-' || true); do
     if [[ "$found" == false ]]; then
-      log_info "Replacing the containers of the old project name (offline-pi) with outpost ones."
+      log_info "Replacing the containers of the old project name (offline-pi) with Outpost ones."
       found=true
     fi
     podman rm -f "$name" >/dev/null && log_ok "Removed old container $name"

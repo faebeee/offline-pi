@@ -1,6 +1,6 @@
 # users
 
-The accounts that can open outpost, at `http://<pi>:8080/users` (admins
+The accounts that can open Outpost, at `http://<pi>:8080/users` (admins
 only). User guide: [docs/03-modules/14-users.md](../../docs/03-modules/14-users.md).
 
 Users is a screen core serves itself: this folder holds only its manifest

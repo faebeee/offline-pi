@@ -23,8 +23,8 @@ const ucfirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  */
 export function buildOpenApi(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
-    .setTitle('outpost')
-    .setDescription('The API of outpost: one domain per feature, under /api/<domain>/.')
+    .setTitle('Outpost')
+    .setDescription('The API of Outpost: one domain per feature, under /api/<domain>/.')
     .setVersion('1')
     .build();
   return SwaggerModule.createDocument(app, config, {

@@ -40,7 +40,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (state.isPending) return null;
   if (state.error && !state.data) {
     return (
-      <AuthFrame title="outpost">
+      <AuthFrame title="Outpost">
         <Banner
           tone="crit"
           title="Can't reach the Pi"
@@ -68,7 +68,7 @@ function AuthFrame({ title, children }: { title: string; children: ReactNode }) 
     <div className="auth">
       <header className="header">
         <div className="header-title">
-          <span className="label">outpost</span>
+          <span className="label">Outpost</span>
           <h1 className="h1">{title}</h1>
         </div>
         <div className="header-actions">
@@ -129,7 +129,7 @@ function SetupScreen() {
       <form className="auth-form" onSubmit={(e) => void submit(e)}>
         <h2 className="h2">Create the admin account</h2>
         <p className="body-sm fg2">
-          outpost is only open to accounts. This first one is the admin: it can add other accounts, start and stop
+          Outpost is only open to accounts. This first one is the admin: it can add other accounts, start and stop
           modules and delete shared data. Keep the password somewhere safe.
         </p>
         <div className="field">

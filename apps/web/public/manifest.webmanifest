@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "outpost",
-  "short_name": "outpost",
+  "name": "Outpost",
+  "short_name": "Outpost",
   "description": "Maps, library, notes and the board of this outpost, without internet.",
   "start_url": "/",
   "scope": "/",

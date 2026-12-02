@@ -1,7 +1,7 @@
 # host/hotspot-name
 
 A name for the Pi on its own Wi-Fi hotspot: phones and laptops that joined
-the hotspot open outpost at **`http://basecamp.local:8080`** instead of
+the hotspot open Outpost at **`http://outpost.local:8080`** instead of
 `http://10.42.0.1:8080`. Host-level (root, systemd), no container.
 
 `./install.sh` offers it together with the Network module's host helper;
@@ -11,7 +11,7 @@ it can also be installed on its own, e.g. next to
 ## Install
 
 ```sh
-sudo host/hotspot-name/install-hotspot-name.sh                  # name: basecamp
+sudo host/hotspot-name/install-hotspot-name.sh                  # name: outpost
 sudo host/hotspot-name/install-hotspot-name.sh --name camp-2    # another name
 ```
 
@@ -27,8 +27,8 @@ published both ways while the hotspot runs:
 
 | Way | Who asks this way | How |
 |---|---|---|
-| mDNS (multicast) | iPhone, iPad, Mac, Windows 10+, Android 12+, Linux | `outpost-hotspot-name.service` runs `avahi-publish -a -R basecamp.local <hotspot address>` |
-| DNS | devices that send `.local` to their DNS server (older Android, some others) | NetworkManager's dnsmasq (the hotspot's DHCP and DNS server) reads `/etc/NetworkManager/dnsmasq-shared.d/outpost-hotspot-name.conf`, which points it at `/var/lib/outpost-hotspot-name/hosts` (`basecamp.local` and `basecamp`) |
+| mDNS (multicast) | iPhone, iPad, Mac, Windows 10+, Android 12+, Linux | `outpost-hotspot-name.service` runs `avahi-publish -a -R outpost.local <hotspot address>` |
+| DNS | devices that send `.local` to their DNS server (older Android, some others) | NetworkManager's dnsmasq (the hotspot's DHCP and DNS server) reads `/etc/NetworkManager/dnsmasq-shared.d/outpost-hotspot-name.conf`, which points it at `/var/lib/outpost-hotspot-name/hosts` (`outpost.local` and `outpost`) |
 
 The NetworkManager dispatcher hook
 `/etc/NetworkManager/dispatcher.d/90-outpost-hotspot-name` runs
@@ -55,16 +55,16 @@ Files:
 
 - The **port** stays in the address (`:8080`, `PORT` in `.env`): a name
   can't carry a port.
-- If the Pi's host name already is `basecamp`, avahi announces
-  `basecamp.local` itself; the service then stays off and only the DNS
+- If the Pi's host name already is `outpost`, avahi announces
+  `outpost.local` itself; the service then stays off and only the DNS
   entry is added.
 - avahi announces the name on every interface. While the hotspot runs and
   the Pi is also on a LAN (Ethernet), devices on the LAN get the hotspot
-  address for `basecamp.local`, which they can't reach; they keep using
+  address for `outpost.local`, which they can't reach; they keep using
   the Pi's LAN address or `<hostname>.local`.
 - Installed while the hotspot runs: mDNS works at once, the DNS answer
   from the hotspot's next start on.
-- Check it from the Pi: `avahi-resolve -n basecamp.local`,
+- Check it from the Pi: `avahi-resolve -n outpost.local`,
   `systemctl status outpost-hotspot-name.service`,
   `journalctl -t outpost-hotspot-name`.
 

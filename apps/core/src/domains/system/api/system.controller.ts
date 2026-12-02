@@ -66,7 +66,7 @@ export class SystemController {
     return { minutes: this.historyService.minutes, events: this.historyService.events };
   }
 
-  /** Whether a newer release of outpost exists (the last check's answer; live: socket event "update"). */
+  /** Whether a newer release of Outpost exists (the last check's answer; live: socket event "update"). */
   @Get('update')
   update(): UpdateStatus {
     return this.updates.status();

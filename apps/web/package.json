@@ -1,7 +1,7 @@
 {
   "name": "@outpost/web",
   "private": true,
-  "description": "outpost web app: the one UI for every module (React, TanStack Router + Query), served by core",
+  "description": "Outpost web app: the one UI for every module (React, TanStack Router + Query), served by core",
   "type": "module",
   "scripts": {
     "dev": "vite",

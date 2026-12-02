@@ -37,7 +37,7 @@ navigation it is called `Start`.
   websites open in a new tab and need internet. Mentions of other project
   files (such as `install.sh`) are not links in the app.
 - **Version and changelog**: the end of the chapter navigation shows the
-  version of outpost you run and links to the
+  version of Outpost you run and links to the
   [Changelog](../07-changelog.md), what changed in each version.
 
 ## Search
@@ -51,7 +51,7 @@ list back. Search runs on the Pi and needs no internet.
 
 ## Reading the docs without the app
 
-The documentation is plain Markdown. If outpost does not start, you can
+The documentation is plain Markdown. If Outpost does not start, you can
 still read the same pages:
 
 - in the `docs/` folder of the project on the Pi, with any text editor or
@@ -63,7 +63,7 @@ Start with `docs/README.md`. When the app does not start, read
 
 ## Updates
 
-The docs are built into the core image. They change when outpost is
+The docs are built into the core image. They change when Outpost is
 updated or rebuilt: after `./update.sh`, or after you edit files in
 `docs/` and run `./start.sh`. Until then the app shows the version from the
 last build. See [Updating](../04-operations/02-updating.md).

@@ -1,6 +1,6 @@
 # Diagnostics
 
-Diagnostics checks every part of outpost and tells you what does not work
+Diagnostics checks every part of Outpost and tells you what does not work
 and what to do about it. Open it when a module does not come up, a
 download fails or something behaves oddly. It is module 11, served by
 core: it has no container of its own and is always on. Open it with

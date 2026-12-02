@@ -174,7 +174,7 @@ export class BundleSource implements Source {
     try {
       raw = await readFile(join(dir, 'manifest.json'));
     } catch {
-      throw new BadRequestException('No outpost bundle there (manifest.json is missing).');
+      throw new BadRequestException('No Outpost bundle there (manifest.json is missing).');
     }
     let m: BundleManifest;
     try {
@@ -183,7 +183,7 @@ export class BundleSource implements Source {
       throw new BadRequestException("The bundle's manifest.json is damaged.");
     }
     if (m.format !== 'outpost-sync' || typeof m.instance?.id !== 'string' || !m.offered?.datasets) throw new BadRequestException('Not an outpost bundle.');
-    if (m.version !== WIRE_VERSION) throw new BadRequestException('The bundle was made by another version of sync: update outpost.');
+    if (m.version !== WIRE_VERSION) throw new BadRequestException('The bundle was made by another version of sync: update Outpost.');
     m.files = Array.isArray(m.files) ? m.files : [];
     m.regions = Array.isArray(m.regions) ? m.regions : [];
     m.books = Array.isArray(m.books) ? m.books : [];

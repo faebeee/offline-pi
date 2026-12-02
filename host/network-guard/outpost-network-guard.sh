@@ -2,7 +2,7 @@
 #
 # outpost-network-guard.sh
 #
-# Enforces the block list of outpost's Network module. The module runs in a
+# Enforces the block list of Outpost's Network module. The module runs in a
 # rootless container and can't touch the firewall, so it writes the blocked
 # MAC addresses to <NETWORK_DATA_DIR>/blocked.macs (one per line) and this
 # script, run as root by outpost-network-guard.service whenever that file

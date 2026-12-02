@@ -61,8 +61,8 @@ You can do the same from a terminal on the Pi with
 ### What survives a reboot
 
 Your choice is stored on the Pi, not in the browser. A module you switched
-off stays off after a restart of the Pi or of outpost, until you switch
-it on again. outpost starts by itself when the Pi boots, and every module
+off stays off after a restart of the Pi or of Outpost, until you switch
+it on again. Outpost starts by itself when the Pi boots, and every module
 that is switched on is started again.
 
 Stopping a module never deletes its data. Maps regions, library books and

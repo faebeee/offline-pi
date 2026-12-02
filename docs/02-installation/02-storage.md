@@ -27,7 +27,7 @@ folder by default), with one subfolder per directory above: `core`,
 `files`, `maps`, `maps-assets`, `knowledge`, `network`.
 
 Do not edit the `*_DIR` lines in `.env` by hand. Re-run `./install.sh`
-instead. It asks "Where should outpost keep its data?" with the current
+instead. It asks "Where should Outpost keep its data?" with the current
 folder as the default. For the answer it:
 
 1. turns the path into an absolute path,
@@ -66,7 +66,7 @@ later runs without `--advanced`.
 
 ## Mount the drive automatically
 
-outpost itself does not mount drives, but the project folder has a helper
+Outpost itself does not mount drives, but the project folder has a helper
 for the Pi: `host/usb-storage` mounts a USB stick or SSD at every boot and
 whenever it is plugged in.
 
@@ -102,7 +102,7 @@ KNOWLEDGE_CONTENT_DIR=/media/Data/outpost/knowledge
 Use a subfolder of the mount point as the data directory, not the mount
 point itself (see the next section).
 
-If you plug the drive in while outpost is already running, the maps and
+If you plug the drive in while Outpost is already running, the maps and
 library containers still see the folder as it was when they started. Stop
 and start them on the dashboard (or run `./start.sh`).
 
@@ -138,7 +138,7 @@ keeps it and keeps `.env`.
 ## exFAT and other drives without Unix permissions
 
 External SSDs are often formatted as exFAT. exFAT has no Unix owners or
-permissions and rejects `chmod` and `chown`. outpost copes with that:
+permissions and rejects `chmod` and `chown`. Outpost copes with that:
 
 - `install.sh` copies data without permissions, owner and group
   (`rsync -a --no-perms --no-owner --no-group`).

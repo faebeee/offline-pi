@@ -22,7 +22,7 @@ Usage: ./manage.sh <command> [args]
   status                      every module: installed, running, health
   start MODULE / stop MODULE  same as the dashboard's START / STOP
   logs [MODULE]               follow the logs (default: core)
-  autostart on|off|status     start outpost when this machine boots (on by default)
+  autostart on|off|status     start Outpost when this machine boots (on by default)
   users                       the accounts that can log in, and their role
   users reset-password NAME   set a new password (e.g. the admin's, when forgotten)
   users setup-code            the code for creating the admin account (first run)
@@ -126,7 +126,7 @@ cmd_status() {
   latest="$(update_available)"
   if [[ -n "$latest" ]]; then
     echo
-    log_info "Update available: outpost $latest (install it with ./update.sh)"
+    log_info "Update available: Outpost $latest (install it with ./update.sh)"
   fi
 }
 
@@ -153,7 +153,7 @@ case "${1:-}" in
       on) require_env; ensure_linger; autostart_enable ;;
       off) autostart_disable ;;
       status)
-        if autostart_enabled; then log_ok "outpost starts at boot"; else log_info "outpost does not start at boot (./manage.sh autostart on)"; fi
+        if autostart_enabled; then log_ok "Outpost starts at boot"; else log_info "Outpost does not start at boot (./manage.sh autostart on)"; fi
         ;;
       *) usage; exit 1 ;;
     esac

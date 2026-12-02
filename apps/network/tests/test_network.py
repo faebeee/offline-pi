@@ -15,7 +15,7 @@ IW_DEV = """phy#0
 \t\tifindex 3
 \t\twdev 0x1
 \t\taddr dc:a6:32:00:00:01
-\t\tssid Basecamp-1
+\t\tssid Outpost
 \t\ttype AP
 \t\tchannel 6 (2437 MHz), width: 20 MHz, center1: 2437 MHz
 \t\ttxpower 31.00 dBm
@@ -56,7 +56,7 @@ def test_normalize_mac():
 
 def test_parsers():
     (iface,) = parse_iw_dev(IW_DEV)
-    assert (iface.name, iface.type, iface.ssid, iface.channel) == ("wlan0", "AP", "Basecamp-1", 6)
+    assert (iface.name, iface.type, iface.ssid, iface.channel) == ("wlan0", "AP", "Outpost", 6)
     st = parse_station_dump(STATIONS)
     a = st["12:34:56:78:9a:bc"]
     assert (a.signal_dbm, a.signal_avg_dbm, a.connected_seconds, a.inactive_ms) == (-34, -35, 137, 304)

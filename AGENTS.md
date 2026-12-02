@@ -1,6 +1,6 @@
-# AGENTS.md: conventions for outpost
+# AGENTS.md: conventions for Outpost
 
-outpost is **one app** meant to run offline on a host like a Raspberry Pi:
+Outpost is **one app** meant to run offline on a host like a Raspberry Pi:
 one Podman Compose project, one set of scripts, one `.env`, one port. It is
 made of **modules** (maps, library, network, ...), each a container behind
 **core**. Core is the **one API** (NestJS, one domain module per feature)
@@ -54,7 +54,7 @@ apps/files/              # the shared folder, served by core (domain files)
 apps/supplies/           # the supplies list, served by core (domain supplies)
 apps/board/              # the notice board, served by core (domain board)
 apps/users/              # the accounts screen, served by core (domain users, admins only)
-apps/connect/            # QR codes to join the Wi-Fi and outpost, HTTPS help (domain connect)
+apps/connect/            # QR codes to join the Wi-Fi and Outpost, HTTPS help (domain connect)
 apps/sync/               # sync with other outposts, served by core (domain sync, admins only)
 apps/notes/              # nested rich-text notes, served by core (domain notes; Tiptap editor)
 apps/missions/           # mission planning, served by core (domain missions)
@@ -147,7 +147,7 @@ core ──HTTP──> the host's Ollama :11434 (Assistant, if set up)
   on the dashboard and stored in `CORE_DATA_DIR/modules.json` (the modules
   switched *off*). Every service, core included, uses
   `restart: on-failure`: podman restarts a crash but not a stop (no
-  `restart: always`, so `podman-restart.service` skips outpost). **At
+  `restart: always`, so `podman-restart.service` skips Outpost). **At
   boot** the systemd user unit `outpost.service` (`lib/autostart.sh`,
   enabled by `install.sh`, with lingering) runs `start.sh --boot`, which
   starts the existing core container. When core starts it brings every
@@ -617,10 +617,10 @@ where it signs).
 
 - Always Podman Compose in scripts, docs and compose files, never
   `docker`/`docker-compose`.
-- Rootless Podman. outpost starts at boot through its own systemd user
+- Rootless Podman. Outpost starts at boot through its own systemd user
   unit (`outpost.service`, `./manage.sh autostart off` to stop that);
   lingering (`ensure_linger`) makes the user's systemd run at boot and keeps
-  outpost running after a logout. Never use `restart: always` or enable
+  Outpost running after a logout. Never use `restart: always` or enable
   `podman-restart.service`.
 - macOS (development): Podman runs in a VM (`podman machine`). The
   containers' host network, `/`, the Podman socket and storage root
@@ -736,7 +736,7 @@ apps/web/src/
   raw HTML. A change to a feature, setting, command or module updates its
   page here too (see `docs/06-development/09-documentation.md`).
 - `docs/07-changelog.md`: the changelog (see "Versioning & changelog").
-- Root `README.md`: what outpost is, quick start (`git clone`,
+- Root `README.md`: what Outpost is, quick start (`git clone`,
   `./install.sh`), the module table (path, internal port, description), the
   `.env` table, `manage.sh` usage, uninstall.
 - `apps/<name>/README.md`: what the module does, its settings and
@@ -751,7 +751,7 @@ from the root README). Details: `docs/06-development/10-releases.md`.
 - **Every change keeps the changelog current.** Add one line per notable
   change under `## Unreleased`, in `### Added` / `### Changed` /
   `### Fixed` / `### Removed`, in the same change as the code. Write for
-  the person running outpost (what changed, what they must do); no commit
+  the person running Outpost (what changed, what they must do); no commit
   hashes. Pure refactorings and docs-only edits need no line.
 - **A tag push makes the release:** `.github/workflows/images.yml`
   publishes the tag's images, then (job `release`) the GitHub Release with

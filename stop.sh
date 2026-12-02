@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # stop.sh - stop outpost: core first, then every module container. Nothing
 # is removed and the dashboard's module switches are kept, so ./start.sh
-# brings back the same state (outpost doesn't start on its own at boot).
+# brings back the same state (Outpost doesn't start on its own at boot).
 #
 #   ./stop.sh
 set -euo pipefail
@@ -25,11 +25,11 @@ if ! has_cmd podman; then
   exit 1
 fi
 if is_macos && [[ "$(macos_machine_state)" != running ]]; then
-  log_ok "The Podman machine is not running: outpost is already stopped."
+  log_ok "The Podman machine is not running: Outpost is already stopped."
   exit 0
 fi
 
-# outpost_running - names of the running outpost containers, core first:
+# outpost_running - names of the running Outpost containers, core first:
 # stopped before the modules, it can't start one again meanwhile.
 outpost_running() {
   podman ps --filter name='^outpost-' --format '{{.Names}}' 2>/dev/null \
@@ -38,7 +38,7 @@ outpost_running() {
 read_lines RUNNING outpost_running
 
 if [[ ${#RUNNING[@]} -eq 0 ]]; then
-  log_ok "outpost is already stopped."
+  log_ok "Outpost is already stopped."
   exit 0
 fi
 
@@ -56,4 +56,4 @@ if [[ $failed -ne 0 ]]; then
   log_error "Some containers are still running; see './manage.sh status'."
   exit 1
 fi
-log_ok "outpost is stopped. Run ./start.sh to start it again."
+log_ok "Outpost is stopped. Run ./start.sh to start it again."

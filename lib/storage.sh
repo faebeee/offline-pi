@@ -140,7 +140,7 @@ storage_configure() {
   old_root="$(get_env OUTPOST_DATA_DIR)"
   old_root="$(abs_path "${old_root:-$(guess_data_root ${vars[@]+"${vars[@]}"})}")"
   ui_note "Maps and books can take hundreds of GB: an SSD is a good place, e.g. /mnt/ssd/outpost."
-  new_root="$(prompt_dir "Where should outpost keep its data?" "$old_root")"
+  new_root="$(prompt_dir "Where should Outpost keep its data?" "$old_root")"
   set_env OUTPOST_DATA_DIR "$new_root"
 
   for var in ${vars[@]+"${vars[@]}"}; do

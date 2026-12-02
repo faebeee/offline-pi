@@ -1,6 +1,6 @@
 # Changelog
 
-What changed in each version of outpost, newest first. The version you run
+What changed in each version of Outpost, newest first. The version you run
 is shown at the bottom of the Info module's contents and by
 `./update.sh --check`. How versions are made is described in
 [Releases](06-development/10-releases.md).
@@ -11,7 +11,24 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Changed
+
+- The app is called **Outpost** (with a capital O) everywhere: the web
+  app, the installed app's name, the documentation and the scripts'
+  messages. Technical names stay as they are (`outpost-*` containers,
+  `outpost.service`, `~/outpost`, `OUTPOST_*` settings).
+- New installs name the hotspot `Outpost` (was `Basecamp-1`) and open at
+  `outpost.local` on it (was `basecamp.local`). An existing install keeps
+  its names; to switch, set `HOTSPOT_SSID="Outpost"` in
+  `/etc/hotspot-fallback.env` and run
+  `./manage.sh network hotspot-name outpost`; the new Wi-Fi name starts
+  with the next boot, and phones join it once.
+
+### Fixed
+
+- Maps over `https://`: the map stayed empty because its tiles, fonts and
+  symbols were loaded from `http://` addresses, which the browser blocks
+  on a secure page. They now use the address the page was opened with.
 
 ## 0.6.0 (2026-12-01)
 

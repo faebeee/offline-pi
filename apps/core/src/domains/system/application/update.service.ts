@@ -8,7 +8,7 @@ import { InternetService } from './internet.service';
 import { compareVersions, parseVersion } from './semver';
 
 /**
- * GitHub's newest release of outpost (drafts and pre-releases are skipped
+ * GitHub's newest release of Outpost (drafts and pre-releases are skipped
  * by /releases/latest). CORE_UPDATE_CHECK_URL points elsewhere, for a fork
  * or a mirror that answers the same JSON.
  */
@@ -176,7 +176,7 @@ export class UpdateService implements OnModuleInit, OnModuleDestroy {
       next.error = null;
       if (next.latest !== this.data.latest && next.latest) {
         const newer = this.installed && compareVersions(next.latest, this.installed) > 0;
-        this.log.log(newer ? `outpost ${next.latest} is available (installed: ${this.installed}); run ./update.sh on the Pi` : `Newest release: ${next.latest}`);
+        this.log.log(newer ? `Outpost ${next.latest} is available (installed: ${this.installed}); run ./update.sh on the Pi` : `Newest release: ${next.latest}`);
       }
     } catch (err) {
       const e = err as Error;

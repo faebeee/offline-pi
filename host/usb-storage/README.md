@@ -1,7 +1,7 @@
 # usb-storage
 
 Host-level helper (no container) for a Raspberry Pi: mounts a USB stick or
-SSD at every boot and whenever it is plugged in, so outpost's growing data
+SSD at every boot and whenever it is plugged in, so Outpost's growing data
 (maps, library) can live on it instead of the SD card.
 
 ```sh

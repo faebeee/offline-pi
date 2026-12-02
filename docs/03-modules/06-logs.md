@@ -75,7 +75,7 @@ someone for help.
 - `No logs from <module>`: the container's logs cannot be read, with the
   reason.
 
-Every account, admin or user, can read the logs. To keep outpost to the Pi,
+Every account, admin or user, can read the logs. To keep Outpost to the Pi,
 see `BIND_ADDRESS` in [Settings](../05-reference/01-settings.md). For logs
 in a terminal, see [Everyday commands](../04-operations/01-everyday-commands.md)
 and [Troubleshooting](../04-operations/05-troubleshooting.md).

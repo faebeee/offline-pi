@@ -3,7 +3,7 @@
 # install-usb-storage.sh
 #
 # Mounts a USB drive (stick or SSD) automatically: at every boot and
-# whenever it is plugged in. outpost's data directories (maps, library)
+# whenever it is plugged in. Outpost's data directories (maps, library)
 # can then live on it.
 #
 # It writes one /etc/fstab entry by UUID (nofail, so the Pi still boots
@@ -132,7 +132,7 @@ echo "Updated /etc/fstab (backup: $backup)"
 # --- udev: mount when plugged in ------------------------------------------
 
 cat > "$UDEV_RULE" <<EOF
-# Written by outpost host/usb-storage: mount the drive when it is plugged in.
+# Written by Outpost host/usb-storage: mount the drive when it is plugged in.
 SUBSYSTEM=="block", ENV{ID_FS_UUID}=="$UUID", ENV{SYSTEMD_WANTS}+="$UNIT"
 EOF
 chmod 644 "$UDEV_RULE"

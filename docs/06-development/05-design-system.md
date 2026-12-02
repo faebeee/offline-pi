@@ -1,6 +1,6 @@
 # Design system
 
-Every screen of outpost uses **Outpost**, one design system for
+Every screen of Outpost uses **Outpost**, one design system for
 offline-first apps used in emergencies and off-grid. The look: a field
 terminal that survived the collapse. Tactical, readable, never noisy.
 

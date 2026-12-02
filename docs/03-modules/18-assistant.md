@@ -4,7 +4,7 @@ The Assistant (`/assistant`) answers questions with a language model that
 runs on the Pi, through [Ollama](https://ollama.com) installed on the Pi
 itself. No internet is needed to use it, and nothing you ask leaves the Pi.
 
-outpost doesn't install Ollama or the models: it uses the Ollama that is
+Outpost doesn't install Ollama or the models: it uses the Ollama that is
 there. The Assistant appears in the menu once `./install.sh` has found
 Ollama and you said yes.
 
@@ -51,12 +51,12 @@ Any model from the [Ollama library](https://ollama.com/library) works, if
 the Pi has the memory for it. On a Raspberry Pi 5 with 8 GB, models up to
 about 3B answer at a few words a second; larger ones are very slow or don't
 fit. Ollama keeps its models in its own folder (on Linux
-`/usr/share/ollama/.ollama`), not in outpost's data folder.
+`/usr/share/ollama/.ollama`), not in Outpost's data folder.
 
 ## What it knows about the outpost
 
 The Assistant is meant as a companion for the outpost, not just a chat
-with a model. With every question, outpost tells it:
+with a model. With every question, Outpost tells it:
 
 - **Its role**: help people get things done with the outpost and stay
   safe, point them to the right screen with a link and short steps, answer

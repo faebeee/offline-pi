@@ -1,5 +1,5 @@
 [Unit]
-Description=outpost Network: watch the Network module's block list
+Description=Outpost Network: watch the Network module's block list
 
 [Path]
 # written by install-network-guard.sh: <NETWORK_DATA_DIR>/blocked.macs

@@ -1,6 +1,6 @@
 # API
 
-Core is the one API of outpost. The web app uses nothing else, and you
+Core is the one API of Outpost. The web app uses nothing else, and you
 can call it yourself, for example with `curl` from the Pi. Every feature is a
 domain with its routes under `/api/<domain>/`.
 
@@ -74,7 +74,7 @@ Socket.IO namespaces `/system`, `/logs` and `/sync`: every module whose manifest
 | `GET` | `system/vitals` | What the status strip shows (internet, CPU temperature, voltage, CPU, memory, root disk), for every account; `null` right after start |
 | `GET` | `system/snapshot` | The latest snapshot of the Pi (`null` right after start), including `internet` (outgoing internet: `online`, `offline`, `checking`, `disabled`) |
 | `GET` | `system/history` | One point per minute for 24 h, and the power events |
-| `GET` | `system/update` | Whether a newer release of outpost exists (the daily update check's last answer) |
+| `GET` | `system/update` | Whether a newer release of Outpost exists (the daily update check's last answer) |
 | `POST` | `system/update/check` | Ask GitHub now (at most once a minute) |
 
 ## logs

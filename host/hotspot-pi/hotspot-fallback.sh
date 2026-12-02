@@ -16,7 +16,7 @@
 #
 #   --iface IFACE   use IFACE without asking (also overrides WIFI_IFACE)
 #   --hotspot       skip the preferred WLAN and start the hotspot right
-#                   away (the hotspot switch of outpost's Network module)
+#                   away (the hotspot switch of Outpost's Network module)
 
 set -euo pipefail
 
@@ -24,7 +24,7 @@ ENV_FILE="/etc/hotspot-fallback.env"
 LOG_TAG="hotspot-fallback"
 PREFERRED_CON_NAME="preferred-wifi"
 HOTSPOT_CON_NAME="pi-hotspot"
-DEFAULT_HOTSPOT_SSID="Basecamp-1"
+DEFAULT_HOTSPOT_SSID="Outpost"
 
 log() {
     logger -t "$LOG_TAG" "$*"

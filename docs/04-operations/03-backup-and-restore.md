@@ -1,6 +1,6 @@
 # Backup and restore
 
-outpost has no backup command. A backup is a copy of two things: the
+Outpost has no backup command. A backup is a copy of two things: the
 settings file `.env` and the data directories. This page says which data
 you cannot get back and how to copy it by hand.
 
@@ -11,14 +11,14 @@ you cannot get back and how to copy it by hand.
 | Settings | `.env` in the project folder | Partly: `install.sh` asks again, but ports and module settings are lost. Small, always back it up. |
 | Points of interest | `MAPS_DATA_DIR` (`offline-maps.db`) | **No.** Places you saved yourself. |
 | Shared files | `FILES_DATA_DIR` | **No.** Whatever people uploaded. Plain files and folders: copy them as they are. |
-| Accounts | `CORE_DATA_DIR` (`users.json`) | **No.** User names, roles and password hashes. Without it outpost asks for a new admin account, and everyone else needs a new account. |
+| Accounts | `CORE_DATA_DIR` (`users.json`) | **No.** User names, roles and password hashes. Without it Outpost asks for a new admin account, and everyone else needs a new account. |
 | Logins | `CORE_DATA_DIR` (`sessions.json`, `cli.token`) | Not needed: without them everyone logs in again; core writes a new `cli.token` at every start. |
 | Notice board | `CORE_DATA_DIR` (`board.json`) | **No.** The posts exist only on this Pi. |
 | Missions | `CORE_DATA_DIR` (`missions.json`) | **No.** Every mission plan. |
 | Notes | `CORE_DATA_DIR` (`notes.json`) | **No.** Every note, with the deleted shared ones remembered for sync. |
 | Supplies list | `CORE_DATA_DIR` (`supplies.json`) | **No.** Your stock list and household settings. |
 | Sync | `CORE_DATA_DIR` (`instance.json`, `sync/`) | Recommended. This device's identity and its paired devices with their secrets (keep the backup private). Without it, pair the devices again; `sync/supplies/` and `sync/files-index.json` are rebuilt by the next sync. |
-| HTTPS certificate | `CORE_DATA_DIR` (`tls/`) | Recommended. outpost's certificate authority; keep the backup private (`ca.key`). Without it a new one is made, and every phone that installed the old certificate has to install the new one. |
+| HTTPS certificate | `CORE_DATA_DIR` (`tls/`) | Recommended. Outpost's certificate authority; keep the backup private (`ca.key`). Without it a new one is made, and every phone that installed the old certificate has to install the new one. |
 | Device names | `CORE_DATA_DIR` (`device-names.json`) | Partly: an admin names the devices again on the Network screen. |
 | Activity log | `CORE_DATA_DIR` (`activity.json`) | Not needed, unless you want to keep who did what. |
 | Connect Wi-Fi | `CORE_DATA_DIR` (`connect.json`) | Partly: an admin enters the Wi-Fi again on the Connect screen (holds the Wi-Fi password). |
@@ -38,7 +38,7 @@ grep '_DIR=' .env
 
 ## Make a backup
 
-Stop outpost's modules first, so no database is written while you copy
+Stop Outpost's modules first, so no database is written while you copy
 it. The simplest way is to stop the module with data you care about:
 
 ```sh
@@ -86,7 +86,7 @@ Switch it on again afterwards:
 5. Run `./install.sh`. It finds the existing `.env`, keeps your answers as
    defaults and asks for every data directory again. If you put the data
    somewhere else, give the new location here.
-6. `install.sh` builds everything and starts outpost. Maps downloads its
+6. `install.sh` builds everything and starts Outpost. Maps downloads its
    fonts and sprites during the build if you did not restore
    `MAPS_ASSETS_DIR`.
 
@@ -101,7 +101,7 @@ The accounts come back with `CORE_DATA_DIR/users.json`. Without it, open
 the web app right after the start and create the admin account again (see
 [Users and login](../03-modules/14-users.md)). The files in `CORE_DATA_DIR`
 that hold accounts and logins can only be read by the user who runs
-outpost; copy them as that user.
+Outpost; copy them as that user.
 
 ## See also
 

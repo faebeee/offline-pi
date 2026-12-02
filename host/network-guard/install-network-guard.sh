@@ -2,7 +2,7 @@
 #
 # install-network-guard.sh
 #
-# Installs the host helper that enforces the block list of outpost's
+# Installs the host helper that enforces the block list of Outpost's
 # Network module (see outpost-network-guard.sh): the script, a oneshot
 # service (also run at boot) and a path unit that runs it whenever the
 # module changes <NETWORK_DATA_DIR>/blocked.macs. Also installs the hotspot
@@ -17,7 +17,7 @@
 #
 #   --data-dir DIR   the Network module's data folder (default:
 #                    NETWORK_DATA_DIR from the outpost .env, else
-#                    <outpost>/data/network)
+#                    <Outpost>/data/network)
 
 set -euo pipefail
 

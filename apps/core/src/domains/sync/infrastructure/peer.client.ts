@@ -4,7 +4,7 @@ import { InstanceService } from '../../../platform/instance/instance.service';
 import { signedHeaders } from './peer-auth';
 import { PeersStore, type StoredPeer } from './peers.store';
 
-/** "10.42.0.1", "10.42.0.1:8080", "http://basecamp.local:8080/" -> "http://10.42.0.1:8080" */
+/** "10.42.0.1", "10.42.0.1:8080", "http://outpost.local:8080/" -> "http://10.42.0.1:8080" */
 export function normalizeUrl(input: string): string {
   let s = input.trim();
   if (!/^https?:\/\//i.test(s)) s = `http://${s}`;

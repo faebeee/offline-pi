@@ -2,7 +2,7 @@
 #
 # uninstall-usb-storage.sh
 #
-# Reverses install-usb-storage.sh: removes outpost's fstab entry and udev
+# Reverses install-usb-storage.sh: removes Outpost's fstab entry and udev
 # rule and restores fstab entries it had commented out. The drive stays
 # mounted until it is unplugged or the Pi reboots; nothing on it is deleted.
 #

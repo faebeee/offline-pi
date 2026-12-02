@@ -11,7 +11,7 @@
 #   knowledge sync-bg [--update] the same, detached (output in the container log)
 #   knowledge fetch-bg URL FILE SIZE
 #                               download one ZIM from a direct URL (another
-#                               outpost, sync), detached; adds it to the selection
+#                               Outpost, sync), detached; adds it to the selection
 #   knowledge fetch URL FILE SIZE the same in the foreground (fetch-bg runs it)
 #   knowledge prune [--dry-run] delete outdated versions and unselected ZIMs
 #   knowledge library           rebuild /data/library.xml from /data/zim
@@ -451,7 +451,7 @@ cmd_apply() {
 
 # --------------------------------------------------------------- fetch --
 # fetch-bg URL FILE SIZE: core's sync domain hands over one ZIM another
-# outpost serves (or core stages on loopback). Core can't write to the
+# Outpost serves (or core stages on loopback). Core can't write to the
 # content dir, so the container downloads it itself, from a direct URL with
 # range support (no metalink, no catalog).
 

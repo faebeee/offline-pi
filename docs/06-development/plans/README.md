@@ -1,6 +1,6 @@
 # Implementation plans: portal, radio, sync, update check
 
-> **Note (2026-11):** these plans predate the single-app layout. outpost
+> **Note (2026-11):** these plans predate the single-app layout. Outpost
 > is now one app (a Turborepo monorepo): modules live in `apps/<name>/` with
 > a `module.json`, are served by core under a path on one port, and are
 > configured through `lib/modules/<name>.sh` hooks (see

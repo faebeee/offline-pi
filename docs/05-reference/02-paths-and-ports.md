@@ -1,6 +1,6 @@
 # Paths and ports
 
-Everything outpost offers is on one origin: core on `PORT` (default
+Everything Outpost offers is on one origin: core on `PORT` (default
 `8080`). The browser never talks to a module directly. This page lists what
 lives under which path, which internal ports the modules use, and where
 their data and logs are.

@@ -2,8 +2,8 @@
 #
 # install-hotspot-name.sh
 #
-# Installs the hotspot name: devices on the Pi's Wi-Fi hotspot open outpost
-# at http://<name>.local:8080 (default name: basecamp). See
+# Installs the hotspot name: devices on the Pi's Wi-Fi hotspot open Outpost
+# at http://<name>.local:8080 (default name: outpost). See
 # outpost-hotspot-name.sh for how it works. Installs avahi-daemon and
 # avahi-utils (avahi-publish) if missing.
 #
@@ -12,7 +12,7 @@
 # Usage: sudo ./install-hotspot-name.sh [--name NAME] [--connection PROFILE]
 #
 #   --name NAME           the name without ".local" (a-z, 0-9, -; default:
-#                         the current one, else basecamp)
+#                         the current one, else outpost)
 #   --connection PROFILE  the hotspot's NetworkManager profile (default: the
 #                         current one, else pi-hotspot, as made by
 #                         host/hotspot-pi)
@@ -63,7 +63,7 @@ if [[ -f "$ENV_PATH" ]]; then
     [[ -n "$NAME" ]] || NAME="$(sed -n 's/^NAME=//p' "$ENV_PATH" | head -n 1)"
     [[ -n "$CON" ]] || CON="$(sed -n 's/^CONNECTION=//p' "$ENV_PATH" | head -n 1)"
 fi
-NAME="$(printf '%s' "${NAME:-basecamp}" | tr '[:upper:]' '[:lower:]')"
+NAME="$(printf '%s' "${NAME:-outpost}" | tr '[:upper:]' '[:lower:]')"
 NAME="${NAME%.local}"
 CON="${CON:-pi-hotspot}"
 if [[ ! "$NAME" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]]; then
@@ -131,9 +131,9 @@ fi
 
 cat <<EOF
 
-Installation complete. Devices on the hotspot open outpost at:
+Installation complete. Devices on the hotspot open Outpost at:
 
-    http://$NAME.local:8080      (or the port in outpost's .env)
+    http://$NAME.local:8080      (or the port in Outpost's .env)
 
 EOF
 if [[ "$hotspot_up" == true && "$dns_changed" == true ]]; then

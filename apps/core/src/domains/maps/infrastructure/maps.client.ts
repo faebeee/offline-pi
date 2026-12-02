@@ -121,11 +121,11 @@ export class MapsClient {
    * by the container from the forwarded host and prefix, so they point at
    * core's passthrough (/svc/maps/...).
    */
-  style(name: string, theme: string, host: string | undefined) {
+  style(name: string, theme: string, host: string | undefined, secure: boolean) {
     const c = this.c;
     return c.get<Record<string, unknown>>(`/api/styles/${encodeURIComponent(name)}.json`, {
       query: { theme },
-      headers: c.forwarded(host),
+      headers: c.forwarded(host, secure),
     });
   }
 

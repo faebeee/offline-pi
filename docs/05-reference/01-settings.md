@@ -1,6 +1,6 @@
 # Settings
 
-outpost has one configuration file: `.env` in the project folder. It is
+Outpost has one configuration file: `.env` in the project folder. It is
 created by `./install.sh` from `.env.example`, which documents every
 variable. `start.sh` and `manage.sh` only read it, and core only writes its
 own files in `CORE_DATA_DIR`, never `.env`. Accounts are not settings: they
@@ -60,9 +60,9 @@ Without `--advanced`, `PORT` and `BIND_ADDRESS` keep their current values
 | `CORE_DATA_DIR` | `./data/core` | Core's data: 24 h metric history and power events (`history.json`), `modules.json` (the modules switched off), Board posts (`board.json`), the Supplies list with its household settings (`supplies.json`), and the accounts: `users.json` (user names, roles, password hashes; back it up), `sessions.json` (hashes of the login tokens) and `cli.token` (the local admin token for `./manage.sh`), readable by the owner only. Small. |
 | `SAMPLE_INTERVAL_MS` | `2000` | How often the Pi is sampled and pushed to open dashboards, in milliseconds (minimum 500). |
 | `CORE_LOG_LEVEL` | `log` | Least severe level core logs: `verbose`, `debug`, `log`, `warn`, `error`, `fatal`. The Logs screen shows core's lines from this level up. |
-| `CORE_INTERNET_CHECK_URLS` | `https://build.protomaps.com/,https://download.kiwix.org/` | Servers asked whether the Pi gets out to the internet, for `NET` in the status strip: a HEAD request to the first that answers. These are servers outpost downloads from anyway. Empty: no check, no `NET` item. |
+| `CORE_INTERNET_CHECK_URLS` | `https://build.protomaps.com/,https://download.kiwix.org/` | Servers asked whether the Pi gets out to the internet, for `NET` in the status strip: a HEAD request to the first that answers. These are servers Outpost downloads from anyway. Empty: no check, no `NET` item. |
 | `CORE_INTERNET_CHECK_INTERVAL_MS` | `60000` | How often that check runs, in milliseconds (minimum 10000). |
-| `CORE_UPDATE_CHECK` | `true` | Ask GitHub whether a newer release of outpost exists and show admins a banner. Only while the internet check says online; the request says nothing about this Pi. `false`: no request at all. |
+| `CORE_UPDATE_CHECK` | `true` | Ask GitHub whether a newer release of Outpost exists and show admins a banner. Only while the internet check says online; the request says nothing about this Pi. `false`: no request at all. |
 | `CORE_UPDATE_CHECK_HOURS` | `24` | How often the update check runs, in hours (minimum 1). |
 | `CORE_UPDATE_CHECK_URL` | empty | Another GitHub `/releases/latest` URL, for a fork or a mirror. Empty: the outpost repository. |
 | `SYNC_TOMBSTONE_DAYS` | `180` | [Sync](../03-modules/15-sync.md): how long a deleted board post, note, mission or place is remembered, so a sync doesn't bring it back. At most 20000 per kind are kept; past that the oldest go first. |
