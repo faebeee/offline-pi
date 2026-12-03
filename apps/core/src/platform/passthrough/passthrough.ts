@@ -67,7 +67,8 @@ function forwardedHeaders(m: Module, req: IncomingMessage) {
   // core is the only proxy: what the client claims about earlier hops is dropped
   headers['x-forwarded-for'] = req.socket.remoteAddress ?? '';
   headers['x-forwarded-host'] = req.headers.host ?? '';
-  headers['x-forwarded-proto'] = 'http';
+  // HTTPS on the same port (polyglot): absolute URLs (map styles) must match
+  headers['x-forwarded-proto'] = (req.socket as { encrypted?: boolean }).encrypted ? 'https' : 'http';
   headers['x-forwarded-prefix'] = m.svcPath.slice(0, -1);
   return headers;
 }

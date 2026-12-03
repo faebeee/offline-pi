@@ -11,7 +11,10 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Fixed
+
+- **Maps over HTTPS**: the map stayed empty on `https://` because its tiles,
+  fonts and symbols were loaded over `http://` and the browser blocked them.
 
 ## 0.6.0 (2026-12-01)
 
