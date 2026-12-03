@@ -1,6 +1,8 @@
 import type { AssistantDone } from "@outpost/api-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSocket, useSocketEvent } from "../../app/realtime";
+import { translate } from "../../app/i18n";
+import { assistantMessages } from "./messages";
 
 /** A tool the Assistant used for an answer. */
 export type ToolUse = { name: string; label: string; state: "running" | "done" | "failed"; summary: string | null };
@@ -139,7 +141,7 @@ export function useChat() {
     if (!connected && pendingRef.current) {
       setMessages((all) => {
         const last = all[all.length - 1];
-        return last?.role === "assistant" ? [...all.slice(0, -1), { ...last, error: "The connection to the Pi was lost." }] : all;
+        return last?.role === "assistant" ? [...all.slice(0, -1), { ...last, error: translate(assistantMessages)("connectionLost") }] : all;
       });
       setPending(null);
     }

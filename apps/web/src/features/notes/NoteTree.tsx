@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
 import { Badge, Icon } from "../../ui/outpost";
 import { titleOf, type TreeNode } from "./tree";
+import { useT } from "../../app/i18n";
+import { notesMessages } from "./messages";
 
 /**
  * The notes as a nested, collapsible list. While filtering, `visible` holds
@@ -25,6 +27,7 @@ export function NoteTree({
   onOpen: (id: string) => void;
   onAdd: (parentId: string) => void;
 }) {
+  const t = useT(notesMessages);
   const shown = visible ? nodes.filter((n) => visible.has(n.note.id)) : nodes;
   if (!shown.length) return null;
   return (
@@ -47,7 +50,7 @@ export function NoteTree({
                   type="button"
                   className={`btn btn-ghost notes-twisty${open ? " is-open" : ""}`}
                   aria-expanded={open}
-                  aria-label={`${open ? "Collapse" : "Expand"} ${title}`}
+                  aria-label={t(open ? "collapse" : "expand", { title })}
                   onClick={() => onToggle(note.id)}
                 >
                   <Icon name="chevron" />
@@ -66,23 +69,19 @@ export function NoteTree({
                   <span className="notes-open-meta">
                     {note.sync && (
                       <Badge state="info" className="badge-sm">
-                        Shared
+                        {t("sharedBadge")}
                       </Badge>
                     )}
-                    {note.origin && <span className="label">From {note.origin.name}</span>}
-                    {!open && n.children.length > 0 && (
-                      <span className="label">
-                        {n.children.length} inside
-                      </span>
-                    )}
+                    {note.origin && <span className="label">{t("from", { name: note.origin.name })}</span>}
+                    {!open && n.children.length > 0 && <span className="label">{t("inside", { count: n.children.length })}</span>}
                   </span>
                 )}
               </button>
               <button
                 type="button"
                 className="btn btn-icon btn-ghost notes-add"
-                aria-label={`New note inside ${title}`}
-                title="New note inside"
+                aria-label={t("newInsideOf", { title })}
+                title={t("newInside")}
                 disabled={busy}
                 onClick={() => onAdd(note.id)}
               >

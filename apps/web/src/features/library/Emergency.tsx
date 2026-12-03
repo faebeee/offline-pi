@@ -1,10 +1,12 @@
 import { useLibraryEmergencyArticle, useLibraryEmergencyIndex, type EmergencyIndex, type EmergencyTopic } from "@outpost/api-client";
-import { bytes } from "@outpost/ui/outpost.js";
+import { bytes } from "../../app/format";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Banner, Icon } from "../../ui/outpost";
 import { isRunning, useModule } from "../modules/useModules";
 import { langName } from "./books";
+import { useT } from "../../app/i18n";
+import { libraryMessages } from "./messages";
 
 const OPEN_KEY = "outpost-library-emergency-open";
 
@@ -22,6 +24,7 @@ function storedOpen(): boolean {
  * Without a searchable book it offers the emergency starter set.
  */
 export function EmergencySection({ bookCount }: { bookCount: number }) {
+  const t = useT(libraryMessages);
   const running = isRunning(useModule("knowledge"));
   const index = useLibraryEmergencyIndex({ query: { enabled: running, staleTime: 60_000 } }).data;
   const [open, setOpen] = useState(storedOpen);
@@ -45,14 +48,14 @@ export function EmergencySection({ bookCount }: { bookCount: number }) {
       <div className="lib-section-head">
         <div className="lib-section-title">
           <h2 className="h2" id="lib-sos-title">
-            In an emergency
+            {t("emergency")}
           </h2>
           <span className="label">
-            {index.language ? `Best article in your ${langName(index.language)} books` : "Needs a searchable book"}
+            {index.language ? t("bestArticle", { lang: langName(index.language) }) : t("needsSearchable")}
           </span>
         </div>
         <button type="button" className="btn btn-sm" aria-expanded={open} aria-controls="lib-sos-body" onClick={toggle}>
-          {open ? "Hide" : "Show"}
+          {open ? t("hide") : t("show")}
         </button>
       </div>
       <div id="lib-sos-body" className="vstack lib-sos-body" hidden={!open}>
@@ -65,16 +68,13 @@ export function EmergencySection({ bookCount }: { bookCount: number }) {
               <div key={g.id} className="lib-sos-group">
                 <h3 className="label">{g.label}</h3>
                 <ul className="list lib-list lib-sos-list">
-                  {g.topics.map((t) => (
-                    <Topic key={t.id} topic={t} lang={index.language!} />
+                  {g.topics.map((topic) => (
+                    <Topic key={topic.id} topic={topic} lang={index.language!} />
                   ))}
                 </ul>
               </div>
             ))}
-            <p className="help">
-              Not a substitute for professional help: call the emergency number (112, in Switzerland 144 for an ambulance) when
-              you can.
-            </p>
+            <p className="help">{t("notSubstitute")}</p>
           </>
         )}
       </div>
@@ -84,9 +84,10 @@ export function EmergencySection({ bookCount }: { bookCount: number }) {
 
 /** One topic: opens its best article, or the search when there is none. */
 function Topic({ topic, lang }: { topic: EmergencyTopic; lang: string }) {
+  const t = useT(libraryMessages);
   const { data, isLoading, error } = useLibraryEmergencyArticle(topic.id, { query: { staleTime: 5 * 60_000, retry: false } });
   const hit = data?.hit;
-  const meta = isLoading ? "Looking it up…" : error ? "Search failed" : hit ? `${hit.title} · ${hit.book}` : "No article found, search instead";
+  const meta = isLoading ? t("lookingUp") : error ? t("searchFailed") : hit ? `${hit.title} · ${hit.book}` : t("noArticle");
   const body = (
     <>
       <span className="row-main">
@@ -112,21 +113,21 @@ function Topic({ topic, lang }: { topic: EmergencyTopic; lang: string }) {
 }
 
 function StarterBanner({ index, empty }: { index: EmergencyIndex; empty: boolean }) {
+  const t = useT(libraryMessages);
   const missing = index.starter.filter((b) => !b.installed);
   const size = missing.reduce((s, b) => s + b.size, 0);
   return (
     <Banner
       tone="info"
-      title={empty ? "Start with the emergency books" : "Add the emergency books"}
+      title={empty ? t("startEmergency") : t("addEmergency")}
       action={
         <Link to="/library/catalog" search={{ starter: true }} className="btn">
           <Icon name="download" />
-          Choose
+          {t("choose")}
         </Link>
       }
     >
-      The emergency topics open articles in books with a full-text index. The starter set ({missing.map((b) => b.title).join(", ")},
-      about {bytes(size)}) covers first aid, medicine and water. Download it while you have internet.
+      {t("starterBody", { titles: missing.map((b) => b.title).join(", "), size: bytes(size) })}
     </Banner>
   );
 }

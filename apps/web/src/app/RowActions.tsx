@@ -1,6 +1,8 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { Icon } from "../ui/outpost";
 import { Dialog } from "./Dialog";
+import { useT } from "./i18n";
+import { frameMessages } from "./messages";
 
 export type RowAction = {
   key: string;
@@ -28,6 +30,7 @@ export type RowAction = {
  * opens them as a sheet with the row's full name, so the row keeps its room.
  */
 export function RowActions({ title, actions, fold = 2 }: { title: string; actions: (RowAction | false | null | undefined)[]; fold?: number }) {
+  const t = useT(frameMessages);
   const [open, setOpen] = useState(false);
   const shown = actions.filter((a): a is RowAction => !!a);
   const folding = shown.length > fold;
@@ -57,7 +60,7 @@ export function RowActions({ title, actions, fold = 2 }: { title: string; action
         )}
       </span>
       {folding && (
-        <button type="button" className="btn btn-icon row-more" aria-label={`Actions for ${title}`} aria-haspopup="dialog" title="More" onClick={() => setOpen(true)}>
+        <button type="button" className="btn btn-icon row-more" aria-label={t("actionsFor", { name: title })} aria-haspopup="dialog" title={t("more")} onClick={() => setOpen(true)}>
           <Icon name="more" />
         </button>
       )}

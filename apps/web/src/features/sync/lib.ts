@@ -1,23 +1,37 @@
 import type { DatasetProfile, LocalItem, LocalItems, PreviewItem, RunState, SyncProfile } from "@outpost/api-client";
 import type { StatusState } from "@outpost/ui/outpost.js";
-import { bytes } from "@outpost/ui/outpost.js";
+import { bytes } from "../../app/format";
+import { getLocale, translate } from "../../app/i18n";
+import { syncMessages } from "./messages";
 
 export const DATASETS = ["board", "supplies", "notes", "missions", "files", "maps", "library"] as const;
 export type Dataset = (typeof DATASETS)[number];
 
-/** Label, one line on what is shared, and where its items come from (useSyncLocal). */
-export const DATASET_INFO: Record<Dataset, { label: string; hint: string; items: keyof LocalItems | null; itemsLabel: string }> = {
-  board: { label: "Board", hint: "Posts on the notice board.", items: "kinds", itemsLabel: "Kinds" },
-  supplies: { label: "Supplies", hint: "The stock list, shown read only on the other device.", items: null, itemsLabel: "" },
-  notes: { label: "Notes", hint: "Notes marked \"Share with paired outposts\".", items: null, itemsLabel: "" },
-  missions: { label: "Missions", hint: "Missions marked \"Share with paired outposts\".", items: null, itemsLabel: "" },
-  files: { label: "Files", hint: "The shared folder. Deleted files are not synced.", items: "folders", itemsLabel: "Folders" },
-  maps: { label: "Maps", hint: "Offline map regions, downloaded in the background.", items: "regions", itemsLabel: "Regions" },
-  library: { label: "Library", hint: "Books, downloaded in the background.", items: "books", itemsLabel: "Books" },
+/** Where each dataset's items come from (useSyncLocal), if it has a chooser. */
+const ITEMS: Record<Dataset, keyof LocalItems | null> = {
+  board: "kinds",
+  supplies: null,
+  notes: null,
+  missions: null,
+  files: "folders",
+  maps: "regions",
+  library: "books",
 };
 
+/** Label, one line on what is shared, and where its items come from (useSyncLocal). */
+export function datasetInfo(d: Dataset): { label: string; hint: string; items: keyof LocalItems | null; itemsLabel: string } {
+  const t = translate(syncMessages);
+  const items = ITEMS[d];
+  return {
+    label: t(`ds.${d}`),
+    hint: t(`hint.${d}`),
+    items,
+    itemsLabel: items ? t(`items.${d}` as "items.board") : "",
+  };
+}
+
 export function datasetLabel(id: string): string {
-  return DATASET_INFO[id as Dataset]?.label ?? id;
+  return (DATASETS as readonly string[]).includes(id) ? datasetInfo(id as Dataset).label : id;
 }
 
 /** "1.4 GB", or "" for unknown sizes. */
@@ -52,30 +66,29 @@ export function shortId(id: string): string {
 
 export const isRunning = (run: RunState | null | undefined) => run?.state === "running";
 
-export const RUN_STATE: Record<RunState["state"], { state: StatusState; label: string }> = {
-  running: { state: "info", label: "Running" },
-  done: { state: "ok", label: "Done" },
-  failed: { state: "crit", label: "Failed" },
-  cancelled: { state: "off", label: "Cancelled" },
-};
+const RUN_STATE: Record<RunState["state"], StatusState> = { running: "info", done: "ok", failed: "crit", cancelled: "off" };
 
-export function runTitle(run: RunState): string {
-  const name = run.peer?.name;
-  if (run.kind === "export") return name ? `Export for ${name}` : "Export";
-  if (run.kind === "import") return name ? `Import from ${name}` : "Import";
-  return name ? `Sync with ${name}` : "Sync";
+export function runState(state: RunState["state"]): { state: StatusState; label: string } {
+  return { state: RUN_STATE[state], label: translate(syncMessages)(`run.${state}`) };
 }
 
-export const ACTION: Record<PreviewItem["action"], { state: StatusState; label: string; hint: string }> = {
-  new: { state: "info", label: "New", hint: "Not here yet" },
-  update: { state: "info", label: "Newer", hint: "Newer than the copy here" },
-  conflict: { state: "cau", label: "Conflict", hint: "Changed on both sides: kept as a copy named \"(from <device>)\"" },
-  merge: { state: "ok", label: "Merge", hint: "Records merged with the ones here" },
-  snapshot: { state: "info", label: "Snapshot", hint: "Replaces the last copy from that device" },
-};
+export function runTitle(run: RunState): string {
+  const t = translate(syncMessages);
+  const name = run.peer?.name;
+  if (run.kind === "export") return name ? t("exportFor", { name }) : t("export");
+  if (run.kind === "import") return name ? t("importFrom", { name }) : t("import");
+  return name ? t("syncWith", { name }) : t("sync");
+}
+
+const ACTION_STATE: Record<PreviewItem["action"], StatusState> = { new: "info", update: "info", conflict: "cau", merge: "ok", snapshot: "info" };
+
+export function action(a: PreviewItem["action"]): { state: StatusState; label: string; hint: string } {
+  const t = translate(syncMessages);
+  return { state: ACTION_STATE[a], label: t(`act.${a}`), hint: t(`actHint.${a}`) };
+}
 
 export function localItemsFor(local: LocalItems | undefined, dataset: Dataset): LocalItem[] {
-  const key = DATASET_INFO[dataset].items;
+  const key = ITEMS[dataset];
   return key && local ? local[key] : [];
 }
 
@@ -95,12 +108,16 @@ export function fullProfile(p: SyncProfile): SyncProfile {
 
 /** "Sends board, files · receives maps" */
 export function profileSummary(p: SyncProfile): string {
+  const t = translate(syncMessages);
   const full = fullProfile(p);
+  const lower = (d: Dataset) => datasetInfo(d).label.toLocaleLowerCase(getLocale());
   const send = DATASETS.filter((d) => full[d].send).map((d) => {
     const items = full[d].items;
-    return DATASET_INFO[d].items !== null && items ? `${DATASET_INFO[d].label.toLowerCase()} (${items.length})` : DATASET_INFO[d].label.toLowerCase();
+    return ITEMS[d] !== null && items ? `${lower(d)} (${items.length})` : lower(d);
   });
-  const receive = DATASETS.filter((d) => full[d].receive).map((d) => DATASET_INFO[d].label.toLowerCase());
-  const parts = [send.length ? `Sends ${send.join(", ")}` : "Sends nothing", receive.length ? `receives ${receive.join(", ")}` : "receives nothing"];
-  return parts.join(" · ");
+  const receive = DATASETS.filter((d) => full[d].receive).map(lower);
+  return [
+    send.length ? t("sends", { list: send.join(", ") }) : t("sendsNothing"),
+    receive.length ? t("receives", { list: receive.join(", ") }) : t("receivesNothing"),
+  ].join(" · ");
 }

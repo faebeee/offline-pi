@@ -17,6 +17,9 @@ import { Banner, Icon, Illustration, ThemeToggle } from "../ui/outpost";
 import { Dialog } from "./Dialog";
 import { clearOfflineData } from "./pwa";
 import "./auth.css";
+import { useT } from "./i18n";
+import { LanguageSelect } from "./LanguageSelect";
+import { frameMessages } from "./messages";
 
 type Me = { user: Account; isAdmin: boolean };
 
@@ -36,6 +39,7 @@ export function useMe(): Me {
  * login back (main.tsx refetches the state).
  */
 export function AuthGate({ children }: { children: ReactNode }) {
+  const t = useT(frameMessages);
   const state = useAuthState({ query: { staleTime: 60_000, retry: 1, refetchOnWindowFocus: true } });
   if (state.isPending) return null;
   if (state.error && !state.data) {
@@ -43,11 +47,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
       <AuthFrame title="Outpost">
         <Banner
           tone="crit"
-          title="Can't reach the Pi"
+          title={t("cantReach")}
           action={
             <button type="button" className="btn btn-crit" onClick={() => void state.refetch()}>
               <Icon name="refresh" />
-              Retry
+              {t("retry")}
             </button>
           }
         >
@@ -77,7 +81,10 @@ function AuthFrame({ title, children }: { title: string; children: ReactNode }) 
       </header>
       <main className="auth-body grid-bg">
         <Illustration name="hero" className="auth-art" />
-        <div className="card auth-card">{children}</div>
+        <div className="card auth-card">
+          {children}
+          <LanguageSelect />
+        </div>
       </main>
     </div>
   );
@@ -99,6 +106,7 @@ const message = (err: unknown) => (err instanceof ApiError || err instanceof Err
  * the network can claim it first.
  */
 function SetupScreen() {
+  const t = useT(frameMessages);
   const signedIn = useSignedIn();
   const [code, setCode] = useState("");
   const [username, setUsername] = useState("admin");
@@ -111,12 +119,12 @@ function SetupScreen() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (password !== repeat) return setError("The two passwords differ.");
+    if (password !== repeat) return setError(t("passwordsDiffer"));
     setBusy(true);
     setError(null);
     try {
       signedIn(await authSetup({ code, username, password }));
-      toast("Admin account created.");
+      toast(t("adminCreated"));
     } catch (err) {
       setError(message(err));
     } finally {
@@ -125,16 +133,13 @@ function SetupScreen() {
   };
 
   return (
-    <AuthFrame title="Welcome">
+    <AuthFrame title={t("welcome")}>
       <form className="auth-form" onSubmit={(e) => void submit(e)}>
-        <h2 className="h2">Create the admin account</h2>
-        <p className="body-sm fg2">
-          Outpost is only open to accounts. This first one is the admin: it can add other accounts, start and stop
-          modules and delete shared data. Keep the password somewhere safe.
-        </p>
+        <h2 className="h2">{t("createAdmin")}</h2>
+        <p className="body-sm fg2">{t("createAdminBody")}</p>
         <div className="field">
           <label className="label" htmlFor={`${id}-c`}>
-            Setup code
+            {t("setupCode")}
           </label>
           <input
             id={`${id}-c`}
@@ -150,32 +155,32 @@ function SetupScreen() {
             onChange={(e) => setCode(e.target.value)}
           />
           <span className="help">
-            Shown at the end of <span className="mono">./install.sh</span> and <span className="mono">./start.sh</span> on the
-            Pi, or with <span className="mono">./manage.sh users setup-code</span>.
+            {t("setupCodeHelpA")} <span className="mono">./install.sh</span> {t("setupCodeHelpAnd")}{" "}
+            <span className="mono">./start.sh</span> {t("setupCodeHelpB")} <span className="mono">./manage.sh users setup-code</span>.
           </span>
         </div>
         <div className="field">
           <label className="label" htmlFor={`${id}-u`}>
-            User name
+            {t("userName")}
           </label>
           <input id={`${id}-u`} className="input" autoComplete="username" required maxLength={32} value={username} onChange={(e) => setUsername(e.target.value)} />
         </div>
         <div className="field">
           <label className="label" htmlFor={`${id}-p`}>
-            Password (at least 8 characters)
+            {t("passwordMin")}
           </label>
           <input id={`${id}-p`} className="input" type="password" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
         <div className={`field${mismatch ? " is-error" : ""}`}>
           <label className="label" htmlFor={`${id}-r`}>
-            Password again
+            {t("passwordAgain")}
           </label>
           <input id={`${id}-r`} className="input" type="password" autoComplete="new-password" required aria-invalid={mismatch || undefined} value={repeat} onChange={(e) => setRepeat(e.target.value)} />
-          {mismatch && <span className="field-error">The two passwords differ.</span>}
+          {mismatch && <span className="field-error">{t("passwordsDiffer")}</span>}
         </div>
-        {error && <Banner tone="crit" title="Not created">{error}</Banner>}
+        {error && <Banner tone="crit" title={t("notCreated")}>{error}</Banner>}
         <button type="submit" className="btn btn-primary btn-block" disabled={busy || !code.trim() || password.length < 8 || mismatch}>
-          Create and continue
+          {t("createContinue")}
         </button>
       </form>
     </AuthFrame>
@@ -183,6 +188,7 @@ function SetupScreen() {
 }
 
 function LoginScreen() {
+  const t = useT(frameMessages);
   const signedIn = useSignedIn();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -205,25 +211,25 @@ function LoginScreen() {
   };
 
   return (
-    <AuthFrame title="Log in">
+    <AuthFrame title={t("logIn")}>
       <form className="auth-form" onSubmit={(e) => void submit(e)}>
         <div className="field">
           <label className="label" htmlFor={`${id}-u`}>
-            User name
+            {t("userName")}
           </label>
           <input id={`${id}-u`} className="input" autoComplete="username" autoFocus required value={username} onChange={(e) => setUsername(e.target.value)} />
         </div>
         <div className="field">
           <label className="label" htmlFor={`${id}-p`}>
-            Password
+            {t("password")}
           </label>
           <input id={`${id}-p`} className="input" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
-        {error && <Banner tone="crit" title="Not logged in">{error}</Banner>}
+        {error && <Banner tone="crit" title={t("notLoggedIn")}>{error}</Banner>}
         <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
-          Log in
+          {t("logIn")}
         </button>
-        <p className="help">No account? Ask whoever runs this outpost. Forgot the admin password? On the Pi: ./manage.sh users reset-password NAME</p>
+        <p className="help">{t("loginHelp")}</p>
       </form>
     </AuthFrame>
   );
@@ -231,9 +237,10 @@ function LoginScreen() {
 
 /** Header button: who is logged in, change password, Users (admins), log out. */
 export function AccountButton() {
+  const t = useT(frameMessages);
   const { user } = useMe();
   const [open, setOpen] = useState(false);
-  const label = `Account: ${user.username}`;
+  const label = t("account", { name: user.username });
   return (
     <>
       <button type="button" className="btn btn-icon" aria-label={label} title={label} aria-haspopup="dialog" onClick={() => setOpen(true)}>
@@ -245,6 +252,7 @@ export function AccountButton() {
 }
 
 function AccountDialog({ onClose }: { onClose: () => void }) {
+  const t = useT(frameMessages);
   const { user, isAdmin } = useMe();
   const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
@@ -259,7 +267,7 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
       await authChangePassword({ current, password });
       setCurrent("");
       setPassword("");
-      toast("Password changed. Other devices are logged out.");
+      toast(t("passwordChanged"));
     } catch (err) {
       setError(message(err));
     } finally {
@@ -284,38 +292,37 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
         <>
           <button type="button" className="btn btn-crit account-logout" onClick={() => void logout()}>
             <Icon name="power" />
-            Log out
+            {t("logOut")}
           </button>
           <button type="submit" className="btn btn-primary" disabled={busy || !current || password.length < 8}>
-            Change password
+            {t("changePassword")}
           </button>
         </>
       }
     >
       <p className="body-sm fg2">
-        {isAdmin
-          ? "Admin: you can also start and stop modules, block devices, delete shared data and manage the accounts."
-          : "User: you can use every screen. Starting and stopping modules, blocking devices and deleting shared data is for admins."}
+        {isAdmin ? t("roleAdmin") : t("roleUser")}
       </p>
       {isAdmin && (
         <Link to="/users" className="btn" onClick={onClose}>
           <Icon name="users" />
-          Manage users
+          {t("manageUsers")}
         </Link>
       )}
       <div className="field">
         <label className="label" htmlFor={`${id}-c`}>
-          Current password
+          {t("currentPassword")}
         </label>
         <input id={`${id}-c`} className="input" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
       </div>
       <div className="field">
         <label className="label" htmlFor={`${id}-n`}>
-          New password (at least 8 characters)
+          {t("newPasswordMin")}
         </label>
         <input id={`${id}-n`} className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       </div>
-      {error && <Banner tone="crit" title="Not changed">{error}</Banner>}
+      {error && <Banner tone="crit" title={t("notChanged")}>{error}</Banner>}
+      <LanguageSelect />
     </Dialog>
   );
 }

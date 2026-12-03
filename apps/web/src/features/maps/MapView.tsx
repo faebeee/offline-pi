@@ -12,6 +12,11 @@ import {
 import type { MissionWaypoint } from "@outpost/api-client";
 import { MissionLayer } from "./missionLayer";
 import { parseCoords } from "./parseCoords";
+import { translate, useT } from "../../app/i18n";
+import { mapsMessages } from "./messages";
+
+/** For the imperative map code (markers, toasts): the current language. */
+const tm = () => translate(mapsMessages);
 import { Icon } from "../../ui/outpost";
 import { allStyleUrl, bearingTo, metres, pathMetres, polygonBounds, regionsKey as toRegionsKey, toBbox, unionBbox, type Bbox } from "./lib";
 
@@ -278,7 +283,7 @@ export function MapView({
       targetMarker.current = new Marker({ element, anchor: "center" }).setLngLat([r.lon, r.lat]).addTo(instance);
     }
     targetMarker.current.setLngLat([r.lon, r.lat]);
-    targetMarker.current.getElement().setAttribute("aria-label", `Coordinates ${coords(r.lat, r.lon)}`);
+    targetMarker.current.getElement().setAttribute("aria-label", tm()("coordinates", { coords: coords(r.lat, r.lon) }));
   };
   const clearTarget = () => {
     targetMarker.current?.remove();
@@ -400,7 +405,7 @@ export function MapView({
         const element = existing.getElement();
         const label = element.querySelector(".mk-label");
         if (label && label.textContent !== poi.name) label.textContent = poi.name;
-        element.setAttribute("aria-label", `Saved place ${poi.name}`);
+        element.setAttribute("aria-label", tm()("savedPlace", { name: poi.name }));
         element.setAttribute("aria-pressed", String(selected));
         continue;
       }
@@ -408,7 +413,7 @@ export function MapView({
       const element = document.createElement("button");
       element.type = "button";
       element.className = "mk poi-mk";
-      element.setAttribute("aria-label", `Saved place ${poi.name}`);
+      element.setAttribute("aria-label", tm()("savedPlace", { name: poi.name }));
       element.setAttribute("aria-pressed", String(selected));
       const shape = document.createElement("span");
       shape.className = "mk-shape";
@@ -466,7 +471,7 @@ export function MapView({
     const instance = map.current;
     if (!instance) return;
     if (!("geolocation" in navigator) || !window.isSecureContext) {
-      toast("Location needs HTTPS or localhost. Open the map on this device via localhost.");
+      toast(tm()("needsHttps"));
       return;
     }
     follow.current = true;
@@ -485,7 +490,7 @@ export function MapView({
           const element = document.createElement("div");
           element.className = "mk mk-own";
           element.setAttribute("role", "img");
-          element.setAttribute("aria-label", "Your position");
+          element.setAttribute("aria-label", tm()("yourPosition"));
           const shape = document.createElement("span");
           shape.className = "mk-shape";
           element.append(shape);
@@ -504,8 +509,8 @@ export function MapView({
         watch.current = null;
         toast(
           err.code === err.PERMISSION_DENIED
-            ? "Location blocked. Allow it in the browser settings, then try again."
-            : "No position fix. Move to open sky and try again.",
+            ? tm()("blocked")
+            : tm()("noFix"),
         );
       },
       { enableHighAccuracy: true, maximumAge: 10_000 },
@@ -540,7 +545,7 @@ export function MapView({
       } else {
         marker.setLngLat(p);
       }
-      marker.getElement().setAttribute("aria-label", `Measuring point ${i + 1}: ${coords(p[1], p[0])}`);
+      marker.getElement().setAttribute("aria-label", tm()("measurePoint", { n: i + 1, coords: coords(p[1], p[0]) }));
     });
 
     const attach = () => {
@@ -598,6 +603,8 @@ export function MapView({
     });
   }, [center, regions]);
 
+  const t = useT(mapsMessages);
+
   return (
     <div className="map-view">
       <div ref={container} className="map-canvas" />
@@ -609,7 +616,7 @@ export function MapView({
         >
           <Icon name={cached ? "ok" : "caution"} />
           <span className="map-badge-text">
-            {cached ? `Tiles cached · ${cached.label}` : "Not cached · outside regions"}
+            {cached ? t("tilesCached", { label: cached.label }) : t("notCached")}
           </span>
         </span>
       )}
@@ -618,7 +625,7 @@ export function MapView({
         <form
           className="map-goto"
           role="search"
-          aria-label="Go to coordinates"
+          aria-label={t("goTo")}
           onSubmit={(e) => {
             e.preventDefault();
             goTo();
@@ -634,7 +641,7 @@ export function MapView({
               value={gotoText}
               onChange={(e) => setGotoText(e.target.value)}
               placeholder="46.7546, 7.6296"
-              aria-label="Coordinates: latitude and longitude"
+              aria-label={t("coordsLabel")}
               aria-invalid={!!gotoError}
               aria-describedby="map-goto-help"
               autoComplete="off"
@@ -642,9 +649,9 @@ export function MapView({
               inputMode="text"
             />
             <button type="submit" className="btn btn-primary">
-              Go
+              {t("go")}
             </button>
-            <button type="button" className="btn btn-icon" aria-label="Close" onClick={() => setGotoOpen(false)}>
+            <button type="button" className="btn btn-icon" aria-label={t("close")} onClick={() => setGotoOpen(false)}>
               <Icon name="close" />
             </button>
           </div>
@@ -655,21 +662,21 @@ export function MapView({
           ) : target ? (
             <div className="map-goto-msg" id="map-goto-help" aria-live="polite">
               <span className="data">{coords(target.lat, target.lon)}</span>
-              {target.swapped && <span className="fg2">Read as latitude {target.lat}, longitude {target.lon}.</span>}
-              {target.outside && <span className="fg2">Outside the downloaded maps: no detail there.</span>}
+              {target.swapped && <span className="fg2">{t("readAs", { lat: target.lat, lon: target.lon })}</span>}
+              {target.outside && <span className="fg2">{t("outside")}</span>}
               <span className="map-goto-actions">
                 <button type="button" className="btn btn-sm" onClick={() => handlers.current.onPoiCreate(target.lat, target.lon)}>
                   <Icon name="plus" />
-                  Save as place
+                  {t("saveAsPlace")}
                 </button>
                 <button type="button" className="btn btn-sm btn-ghost" onClick={clearTarget}>
-                  Clear
+                  {t("clear")}
                 </button>
               </span>
             </div>
           ) : (
             <p className="map-goto-msg fg2" id="map-goto-help">
-              Decimal (46.7546, 7.6296), with N/S/E/W, or degrees, minutes, seconds (46°45'16"N 7°37'46"E).
+              {t("formats")}
             </p>
           )}
         </form>
@@ -689,8 +696,8 @@ export function MapView({
         <button
           type="button"
           className="btn btn-icon"
-          aria-label={gotoOpen ? "Close go to coordinates" : "Go to coordinates"}
-          title="Go to coordinates"
+          aria-label={gotoOpen ? t("closeGoTo") : t("goTo")}
+          title={t("goTo")}
           aria-pressed={gotoOpen}
           aria-expanded={gotoOpen}
           onClick={() => {
@@ -706,8 +713,8 @@ export function MapView({
         <button
           type="button"
           className="btn btn-icon"
-          aria-label={measuring ? "Stop measuring" : "Measure distance"}
-          title="Measure distance"
+          aria-label={measuring ? t("stopMeasuring") : t("measureDistance")}
+          title={t("measureDistance")}
           aria-pressed={measuring}
           onClick={toggleMeasure}
         >
@@ -716,7 +723,7 @@ export function MapView({
         <button
           type="button"
           className="btn btn-icon"
-          aria-label={panelOpen ? "Hide regions and places" : "Show regions and places"}
+          aria-label={panelOpen ? t("hideRegions") : t("showRegions")}
           aria-pressed={panelOpen}
           aria-controls="maps-panel"
           onClick={onTogglePanel}
@@ -726,18 +733,18 @@ export function MapView({
         <button
           type="button"
           className="btn btn-icon"
-          aria-label={showMissions ? "Hide mission waypoints" : "Show mission waypoints"}
-          title={showMissions ? `Mission waypoints shown (${missionWaypoints.length})` : "Mission waypoints hidden"}
+          aria-label={showMissions ? t("hideWaypoints") : t("showWaypoints")}
+          title={showMissions ? t("waypointsShown", { count: missionWaypoints.length }) : t("waypointsHidden")}
           aria-pressed={showMissions}
           onClick={onToggleMissions}
         >
           <Icon name="waypoint" />
         </button>
-        <div className="group" role="group" aria-label="Zoom">
+        <div className="group" role="group" aria-label={t("zoom")}>
           <button
             type="button"
             className="btn btn-icon"
-            aria-label="Zoom in"
+            aria-label={t("zoomIn")}
             onClick={() => map.current?.zoomIn()}
           >
             <Icon name="plus" />
@@ -745,7 +752,7 @@ export function MapView({
           <button
             type="button"
             className="btn btn-icon"
-            aria-label="Zoom out"
+            aria-label={t("zoomOut")}
             onClick={() => map.current?.zoomOut()}
           >
             <Icon name="minus" />
@@ -754,8 +761,8 @@ export function MapView({
         <button
           type="button"
           className="btn btn-icon map-compass"
-          aria-label={`Reset to north, heading ${fmtBearing(rotation)}`}
-          title={`Heading ${fmtBearing(rotation)}`}
+          aria-label={t("resetNorth", { bearing: fmtBearing(rotation) })}
+          title={t("heading", { bearing: fmtBearing(rotation) })}
           onClick={() => map.current?.easeTo({ bearing: 0, pitch: 0 })}
           style={{ "--map-bearing": `${-rotation}deg` } as React.CSSProperties}
         >
@@ -763,7 +770,7 @@ export function MapView({
         </button>
       </div>
 
-      <button type="button" className="map-locate" aria-label="Show my position" onClick={locate}>
+      <button type="button" className="map-locate" aria-label={t("showPosition")} onClick={locate}>
         <Icon name="locate" />
       </button>
     </div>
@@ -784,28 +791,31 @@ function MeasurePanel({
   onClear: () => void;
   onClose: () => void;
 }) {
+  const t = useT(mapsMessages);
   const last = points.at(-1);
   const prev = points.at(-2);
   return (
-    <div className="map-goto map-measure" role="region" aria-label="Measure distance">
+    <div className="map-goto map-measure" role="region" aria-label={t("measureDistance")}>
       <div className="map-measure-head">
-        <span className="label">Measure distance</span>
-        <button type="button" className="btn btn-icon" aria-label="Stop measuring" onClick={onClose}>
+        <span className="label">{t("measureDistance")}</span>
+        <button type="button" className="btn btn-icon" aria-label={t("stopMeasuring")} onClick={onClose}>
           <Icon name="close" />
         </button>
       </div>
       {points.length === 0 ? (
-        <p className="map-goto-msg fg2">Tap the map to add points. Drag a point to move it.</p>
+        <p className="map-goto-msg fg2">{t("tapToAdd")}</p>
       ) : (
         <div className="map-goto-msg" aria-live="polite">
           <span className="data map-measure-total">{points.length < 2 ? "0 m" : fmtDistance(pathMetres(points))}</span>
           <span className="fg2">
-            {points.length} {points.length === 1 ? "point" : "points"}
-            {last && prev ? ` · last leg ${fmtDistance(metres(prev, last))} at ${fmtBearing(bearingTo(prev, last))}` : ""}
+            {t("points", { count: points.length })}
+            {last && prev
+              ? ` · ${t("lastLeg", { distance: fmtDistance(metres(prev, last)), bearing: fmtBearing(bearingTo(prev, last)) })}`
+              : ""}
           </span>
           {own && last && (
             <span className="fg2">
-              From your position: {fmtDistance(metres(own, last))} at {fmtBearing(bearingTo(own, last))}
+              {t("fromYou", { distance: fmtDistance(metres(own, last)), bearing: fmtBearing(bearingTo(own, last)) })}
             </span>
           )}
         </div>
@@ -814,10 +824,10 @@ function MeasurePanel({
         <span className="map-goto-actions">
           <button type="button" className="btn btn-sm" onClick={onUndo}>
             <Icon name="back" />
-            Undo
+            {t("undo")}
           </button>
           <button type="button" className="btn btn-sm btn-ghost" onClick={onClear}>
-            Clear
+            {t("clear")}
           </button>
         </span>
       )}

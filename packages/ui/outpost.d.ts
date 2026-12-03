@@ -65,6 +65,6 @@ export function toast(
 export function holdToConfirm(
   button: HTMLButtonElement,
   onConfirm: () => void,
-  options?: { duration?: number; label?: string },
+  options?: { duration?: number; label?: string; ariaLabel?: string },
 ): () => void;
 export function onVisibility(fn: (visible: boolean) => void): () => void;

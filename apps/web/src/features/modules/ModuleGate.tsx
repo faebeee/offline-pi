@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { useMe } from "../../app/auth";
 import { Banner, Illustration } from "../../ui/outpost";
 import { isRunning, useControlModule, useModules } from "./useModules";
+import { useT } from "../../app/i18n";
+import { moduleMessages } from "./messages";
 
 /**
  * Renders a module's screen only while its container runs. Otherwise it
@@ -34,35 +36,36 @@ function Gate({
   /** what to show instead, with the scene to draw ("lost" when core is gone) */
   fallback: (node: ReactNode, art: string) => ReactNode;
 }) {
+  const t = useT(moduleMessages);
   const { data, error } = useModules();
   const control = useControlModule();
   const { isAdmin } = useMe();
 
   if (error && !data) {
     return fallback(
-      <Banner tone="crit" title="Core is not reachable">
+      <Banner tone="crit" title={t("coreUnreachable")}>
         {error.message}
       </Banner>,
       "lost",
     );
   }
-  if (!data) return fallback(<p className="label">Loading…</p>, id);
+  if (!data) return fallback(<p className="label">{t("loading")}</p>, id);
 
   const m = data.modules.find((x) => x.id === id);
   if (isRunning(m)) return <>{children}</>;
 
   if (!m || !m.installed) {
     return fallback(
-      <Banner tone="info" title={`${m?.label ?? id} is not installed`}>
-        Add it by re-running ./install.sh on the Pi.
+      <Banner tone="info" title={t("isNotInstalled", { label: m?.label ?? id })}>
+        {t("addByInstall")}
       </Banner>,
       id,
     );
   }
   if (m.missing.length) {
     return fallback(
-      <Banner tone="cau" title={`${m.label} is not configured`}>
-        It needs {m.missing.join(", ")}: run ./install.sh on the Pi.
+      <Banner tone="cau" title={t("isNotConfigured", { label: m.label })}>
+        {t("needs", { missing: m.missing.join(", ") })}
       </Banner>,
       id,
     );
@@ -74,7 +77,7 @@ function Gate({
     <div className="vstack">
       <Banner
         tone="info"
-        title={`${m.label} is not running`}
+        title={t("isNotRunning", { label: m.label })}
         action={
           canControl &&
           isAdmin && (
@@ -84,21 +87,21 @@ function Gate({
               disabled={starting}
               onClick={() => control.mutate({ id: m.id, action: "start" })}
             >
-              {starting ? "Starting…" : `Start ${m.label}`}
+              {starting ? t("startingDots") : t("startLabel", { label: m.label })}
             </button>
           )
         }
       >
         {!canControl
           ? m.inCore
-            ? m.error || "It is part of Outpost: see the Logs screen (core) for why it stopped."
+            ? m.error || t("partOfOutpostStopped")
             : data.controlError
           : isAdmin
-            ? "Start it here; the page opens as soon as it is up."
-            : "Ask an admin to start it; the page opens as soon as it is up."}
+            ? t("startHere")
+            : t("askAdminStart")}
       </Banner>
       {control.error && (
-        <Banner tone="crit" title={`Could not start ${m.label}`}>
+        <Banner tone="crit" title={t("couldNotStart", { label: m.label })}>
           {control.error.message}
         </Banner>
       )}

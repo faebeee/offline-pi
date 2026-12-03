@@ -15,7 +15,8 @@ import {
   type SupplyItem,
   type SupplyItemCategory,
 } from "@outpost/api-client";
-import { ago, toast } from "@outpost/ui/outpost.js";
+import { toast } from "@outpost/ui/outpost.js";
+import { ago } from "../../app/format";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useScrollTarget } from "../../app/target";
@@ -25,37 +26,44 @@ import { Badge, Banner, Icon, Illustration, Progress } from "../../ui/outpost";
 import { ModuleGate } from "../modules/ModuleGate";
 import { isRunning, useModule } from "../modules/useModules";
 import "./supplies.css";
+import { formatNumber, useT, type T } from "../../app/i18n";
+import { moduleMessages } from "../modules/messages";
+import { suppliesMessages } from "./messages";
+
+type ST = T<(typeof suppliesMessages)["en"]>;
 
 const POLL_MS = 30_000;
 
-export const CATEGORIES: { id: SupplyItemCategory; label: string; unit: string }[] = [
-  { id: "water", label: "Water", unit: "L" },
-  { id: "food", label: "Food", unit: "kg" },
-  { id: "medicine", label: "Medicine and first aid", unit: "pcs" },
-  { id: "hygiene", label: "Hygiene", unit: "pcs" },
-  { id: "power", label: "Power and light", unit: "pcs" },
-  { id: "tools", label: "Tools", unit: "pcs" },
-  { id: "other", label: "Other", unit: "pcs" },
+export const CATEGORIES: { id: SupplyItemCategory; unit: string }[] = [
+  { id: "water", unit: "L" },
+  { id: "food", unit: "kg" },
+  { id: "medicine", unit: "pcs" },
+  { id: "hygiene", unit: "pcs" },
+  { id: "power", unit: "pcs" },
+  { id: "tools", unit: "pcs" },
+  { id: "other", unit: "pcs" },
 ];
 
-const num = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+const num = (n: number) => formatNumber(n, undefined, { maximumFractionDigits: 2 });
 
 /** Supplies: the household's emergency stock, expiry dates and days of water. */
 export function SuppliesScreen({ item }: { item?: number } = {}) {
+  const t = useT(suppliesMessages);
+  const title = useT(moduleMessages)("label.supplies");
   const running = isRunning(useModule("supplies"));
   const status = useSuppliesStatus({ query: { enabled: running, refetchInterval: POLL_MS } }).data;
   const context = status
     ? [
-        `${status.items} ${status.items === 1 ? "item" : "items"}`,
-        status.waterDays != null ? `Water ${num(status.waterDays)} d` : null,
-        status.updatedAt ? `Updated ${ago(status.updatedAt)}` : null,
+        t("items", { count: status.items }),
+        status.waterDays != null ? t("waterDays", { days: num(status.waterDays) }) : null,
+        status.updatedAt ? t("updated", { age: ago(status.updatedAt) }) : null,
       ]
         .filter(Boolean)
         .join(" · ")
     : undefined;
 
   return (
-    <Screen module="supplies" title="Supplies" context={running ? context : undefined}>
+    <Screen module="supplies" title={title} context={running ? context : undefined}>
       <ModuleGate id="supplies">
         <Supplies status={status} target={item} />
       </ModuleGate>
@@ -66,6 +74,7 @@ export function SuppliesScreen({ item }: { item?: number } = {}) {
 type Editing = { item: SupplyItem | null; category: SupplyItemCategory } | null;
 
 function Supplies({ status, target }: { status: SuppliesStatus | undefined; target?: number }) {
+  const t = useT(suppliesMessages);
   const qc = useQueryClient();
   const items = useSuppliesItems({ query: { refetchInterval: POLL_MS } });
   const [editing, setEditing] = useState<Editing>(null);
@@ -86,44 +95,39 @@ function Supplies({ status, target }: { status: SuppliesStatus | undefined; targ
       {status && <Summary status={status} onSettings={() => setSettings(true)} />}
 
       {expired.length > 0 && (
-        <Banner tone="crit" title={`${expired.length} expired`}>
-          {names(expired)}. Replace {expired.length === 1 ? "it" : "them"} or take {expired.length === 1 ? "it" : "them"} off
-          the list.
+        <Banner tone="crit" title={t("expiredTitle", { count: expired.length })}>
+          {t("expiredBody", { count: expired.length, names: names(expired) })}
         </Banner>
       )}
       {expiring.length > 0 && (
-        <Banner tone="cau" title={`${expiring.length} expiring within ${status?.settings.expiryWarningDays ?? 30} days`}>
-          {names(expiring)}. Use {expiring.length === 1 ? "it" : "them"} first and buy fresh.
+        <Banner tone="cau" title={t("expiringTitle", { count: expiring.length, days: status?.settings.expiryWarningDays ?? 30 })}>
+          {t("expiringBody", { count: expiring.length, names: names(expiring) })}
         </Banner>
       )}
       {low.length > 0 && (
-        <Banner tone="cau" title={`${low.length} below the minimum`}>
+        <Banner tone="cau" title={t("lowTitle", { count: low.length })}>
           {names(low)}.
         </Banner>
       )}
       {items.error && (
-        <Banner tone="crit" title="Could not load the supplies">
+        <Banner tone="crit" title={t("loadFailed")}>
           {items.error.message}
         </Banner>
       )}
 
       <div className="supplies-bar">
-        <h2 className="h2">Stock</h2>
+        <h2 className="h2">{t("stock")}</h2>
         <button type="button" className="btn btn-primary" onClick={() => setEditing({ item: null, category: "water" })}>
           <Icon name="plus" />
-          Add item
+          {t("addItem")}
         </button>
       </div>
 
       {items.isSuccess && list.length === 0 ? (
         <div className="empty">
           <Illustration name="supplies" />
-          <p className="empty-title">No supplies listed yet</p>
-          <p>
-            List what you keep for an emergency: water, food, medicine, batteries. Outpost then warns you before things
-            expire and tells you how long the water lasts. A good start is water and food for a week for everyone in
-            the household.
-          </p>
+          <p className="empty-title">{t("emptyTitle")}</p>
+          <p>{t("emptyBody")}</p>
         </div>
       ) : (
         CATEGORIES.map((c) => {
@@ -133,16 +137,16 @@ function Supplies({ status, target }: { status: SuppliesStatus | undefined; targ
             <section key={c.id} className="supplies-section" aria-labelledby={`sup-${c.id}`}>
               <div className="supplies-section-head">
                 <h3 className="label" id={`sup-${c.id}`}>
-                  {c.label} · {inCat.length}
+                  {t(`cat.${c.id}`)} · {inCat.length}
                 </h3>
                 <button type="button" className="btn btn-sm btn-ghost" onClick={() => setEditing({ item: null, category: c.id })}>
                   <Icon name="plus" />
-                  Add
+                  {t("add")}
                 </button>
               </div>
               <ul className="list supplies-list">
                 {inCat.map((i) => (
-                  <ItemRow key={i.id} item={i} target={i.id === target} onEdit={() => setEditing({ item: i, category: i.category })} onChanged={refresh} />
+                  <ItemRow key={i.id} t={t} item={i} target={i.id === target} onEdit={() => setEditing({ item: i, category: i.category })} onChanged={refresh} />
                 ))}
               </ul>
             </section>
@@ -160,6 +164,7 @@ function Supplies({ status, target }: { status: SuppliesStatus | undefined; targ
 
 /** Days of water against the target, and the counts. */
 function Summary({ status, onSettings }: { status: SuppliesStatus; onSettings: () => void }) {
+  const t = useT(suppliesMessages);
   const s = status.settings;
   const days = status.waterDays ?? 0;
   const ratio = Math.min(1, days / Math.max(1, s.targetDays));
@@ -168,40 +173,34 @@ function Summary({ status, onSettings }: { status: SuppliesStatus; onSettings: (
     <article className="card supplies-summary">
       <div className="supplies-water">
         <div className="supplies-water-head">
-          <span className="label">Water</span>
+          <span className="label">{t("water")}</span>
           {short ? (
             <Badge state={days < s.targetDays / 2 ? "crit" : "cau"} className="badge-sm">
-              Below target
+              {t("belowTarget")}
             </Badge>
           ) : (
             <Badge state="ok" className="badge-sm">
-              Enough
+              {t("enough")}
             </Badge>
           )}
         </div>
         <div className="supplies-readout">
           <span className="readout-value">{num(days)}</span>
-          <span className="readout-unit">of {s.targetDays} days</span>
+          <span className="readout-unit">{t("ofDays", { days: s.targetDays })}</span>
         </div>
         <Progress ratio={ratio} />
         <p className="body-sm fg2">
-          {num(status.waterLitres)} L for {s.people} {s.people === 1 ? "person" : "people"} at {num(s.waterLitresPerDay)} L each a
-          day. Expired water and items not counted in L, dl, cl or ml are left out.
+          {t("waterLine", {
+            litres: num(status.waterLitres),
+            people: t("people", { count: s.people }),
+            perDay: num(s.waterLitresPerDay),
+          })}
         </p>
       </div>
-      <dl className="kv supplies-counts">
-        <dt>Items</dt>
-        <dd>{status.items}</dd>
-        <dt>Expired</dt>
-        <dd>{status.expired}</dd>
-        <dt>Expiring</dt>
-        <dd>{status.expiring}</dd>
-        <dt>Low</dt>
-        <dd>{status.low}</dd>
-      </dl>
+      <Counts t={t} c={status} className="kv supplies-counts" />
       <button type="button" className="btn btn-sm supplies-settings" onClick={onSettings}>
         <Icon name="sliders" />
-        Household
+        {t("household")}
       </button>
     </article>
   );
@@ -211,27 +210,64 @@ function Summary({ status, onSettings }: { status: SuppliesStatus; onSettings: (
  * The stock of other outposts, as their last sync brought it: read only,
  * with its age. Shown only once a paired device has sent its supplies.
  */
+/** The four counts, here and for a paired device. */
+function Counts({ t, c, className }: { t: ST; c: Pick<SuppliesStatus, "items" | "expired" | "expiring" | "low">; className: string }) {
+  return (
+    <dl className={className}>
+      <dt>{t("itemsLabel")}</dt>
+      <dd>{c.items}</dd>
+      <dt>{t("expired")}</dt>
+      <dd>{c.expired}</dd>
+      <dt>{t("expiring")}</dt>
+      <dd>{c.expiring}</dd>
+      <dt>{t("low")}</dt>
+      <dd>{c.low}</dd>
+    </dl>
+  );
+}
+
+/** Expired / expiring / low badges of one item. */
+function Flags({ t, i }: { t: ST; i: SupplyItem }) {
+  return (
+    <span className="supplies-flags">
+      {i.expired ? (
+        <Badge state="crit" className="badge-sm">
+          {t("expired")}
+        </Badge>
+      ) : i.expiring ? (
+        <Badge state="cau" className="badge-sm">
+          {t("expiring")}
+        </Badge>
+      ) : null}
+      {i.low && (
+        <Badge state="cau" className="badge-sm">
+          {t("low")}
+        </Badge>
+      )}
+    </span>
+  );
+}
+
 function OtherDevices() {
+  const t = useT(suppliesMessages);
   const peers = useSuppliesPeers({ query: { refetchInterval: POLL_MS } }).data ?? [];
   if (!peers.length) return null;
   return (
     <section className="supplies-peers vstack" aria-labelledby="sup-peers">
       <div className="supplies-bar">
         <h2 className="h2" id="sup-peers">
-          Other devices
+          {t("otherDevices")}
         </h2>
       </div>
-      <p className="help">
-        The stock of paired outposts, as the last sync brought it. Read only: it changes on that device.
-      </p>
+      <p className="help">{t("otherHelp")}</p>
       {peers.map((p) => (
-        <PeerCard key={p.peerId} peer={p} />
+        <PeerCard key={p.peerId} peer={p} t={t} />
       ))}
     </section>
   );
 }
 
-function PeerCard({ peer: p }: { peer: PeerStock }) {
+function PeerCard({ peer: p, t }: { peer: PeerStock; t: ST }) {
   const [open, setOpen] = useState(false);
   const listId = useId();
   const st = p.status;
@@ -240,33 +276,29 @@ function PeerCard({ peer: p }: { peer: PeerStock }) {
     <article className="card">
       <div className="card-head">
         <h3 className="h2">{p.peerName}</h3>
-        <span className="label">As of {ago(p.fetchedAt / 1000)}</span>
+        <span className="label">{t("asOf", { age: ago(p.fetchedAt / 1000) })}</span>
       </div>
       <dl className="kv supplies-peer-kv">
-        <dt>Water</dt>
+        <dt>{t("water")}</dt>
         <dd>
-          {st.waterDays != null ? `${num(st.waterDays)} of ${s.targetDays} days` : "none"} · {num(st.waterLitres)} L for{" "}
-          {s.people} {s.people === 1 ? "person" : "people"}
+          {t("peerWaterLine", {
+            water: st.waterDays != null ? t("peerWater", { days: num(st.waterDays), target: s.targetDays }) : t("none"),
+            litres: num(st.waterLitres),
+            people: t("people", { count: s.people }),
+          })}
         </dd>
-        <dt>Items</dt>
-        <dd>{st.items}</dd>
-        <dt>Expired</dt>
-        <dd>{st.expired}</dd>
-        <dt>Expiring</dt>
-        <dd>{st.expiring}</dd>
-        <dt>Low</dt>
-        <dd>{st.low}</dd>
       </dl>
+      <Counts t={t} c={st} className="kv supplies-peer-kv" />
       {p.items.length > 0 && (
         <button type="button" className="btn btn-sm btn-ghost" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}>
           <Icon name="list" />
-          {open ? "Hide items" : `Show ${p.items.length} ${p.items.length === 1 ? "item" : "items"}`}
+          {open ? t("hideItems") : t("showItems", { count: p.items.length })}
         </button>
       )}
       {open && (
         <ul className="list supplies-list" id={listId}>
           {p.items.map((i) => {
-            const meta = [CATEGORIES.find((c) => c.id === i.category)?.label, i.location, expiryText(i)].filter(Boolean);
+            const meta = [t(`cat.${i.category}`), i.location, expiryText(t, i)].filter(Boolean);
             return (
               <li key={i.id}>
                 <div className="row static">
@@ -274,22 +306,7 @@ function PeerCard({ peer: p }: { peer: PeerStock }) {
                     <span className="row-title">{i.name}</span>
                     {meta.length > 0 && <span className="row-meta">{meta.join(" · ")}</span>}
                   </span>
-                  <span className="supplies-flags">
-                    {i.expired ? (
-                      <Badge state="crit" className="badge-sm">
-                        Expired
-                      </Badge>
-                    ) : i.expiring ? (
-                      <Badge state="cau" className="badge-sm">
-                        Expiring
-                      </Badge>
-                    ) : null}
-                    {i.low && (
-                      <Badge state="cau" className="badge-sm">
-                        Low
-                      </Badge>
-                    )}
-                  </span>
+                  <Flags t={t} i={i} />
                   <span className="row-value">
                     {num(i.quantity)} {i.unit}
                   </span>
@@ -303,42 +320,39 @@ function PeerCard({ peer: p }: { peer: PeerStock }) {
   );
 }
 
-function expiryText(i: SupplyItem): string | null {
+function expiryText(t: ST, i: SupplyItem): string | null {
   if (!i.expires || i.daysLeft == null) return null;
-  if (i.daysLeft < 0) return `expired ${i.expires}`;
-  if (i.daysLeft === 0) return "expires today";
-  if (i.daysLeft <= 60) return `expires in ${i.daysLeft} d`;
-  return `until ${i.expires}`;
+  if (i.daysLeft < 0) return t("expiredOn", { date: i.expires });
+  if (i.daysLeft === 0) return t("expiresToday");
+  if (i.daysLeft <= 60) return t("expiresIn", { days: i.daysLeft });
+  return t("until", { date: i.expires });
 }
 
-function ItemRow({ item: i, target = false, onEdit, onChanged }: { item: SupplyItem; target?: boolean; onEdit: () => void; onChanged: () => void }) {
+function ItemRow({
+  t,
+  item: i,
+  target = false,
+  onEdit,
+  onChanged,
+}: {
+  t: ST;
+  item: SupplyItem;
+  target?: boolean;
+  onEdit: () => void;
+  onChanged: () => void;
+}) {
   const ref = useScrollTarget<HTMLLIElement>(target);
   const adjust = useMutation({ mutationFn: (delta: number) => suppliesAdjust(i.id, { delta }), onSettled: onChanged });
-  const meta = [i.location, expiryText(i), i.minimum != null ? `min ${num(i.minimum)}` : null].filter(Boolean);
+  const meta = [i.location, expiryText(t, i), i.minimum != null ? t("min", { n: num(i.minimum) }) : null].filter(Boolean);
   return (
     <li ref={ref} className={target ? "is-target" : undefined}>
       <div className="row-actions">
-        <button type="button" className="row" onClick={onEdit} aria-label={`Edit ${i.name}`}>
+        <button type="button" className="row" onClick={onEdit} aria-label={t("edit", { name: i.name })}>
           <span className="row-main">
             <span className="row-title">{i.name}</span>
             {meta.length > 0 && <span className="row-meta">{meta.join(" · ")}</span>}
           </span>
-          <span className="supplies-flags">
-            {i.expired ? (
-              <Badge state="crit" className="badge-sm">
-                Expired
-              </Badge>
-            ) : i.expiring ? (
-              <Badge state="cau" className="badge-sm">
-                Expiring
-              </Badge>
-            ) : null}
-            {i.low && (
-              <Badge state="cau" className="badge-sm">
-                Low
-              </Badge>
-            )}
-          </span>
+          <Flags t={t} i={i} />
           <span className="row-value">
             {num(i.quantity)} {i.unit}
           </span>
@@ -346,8 +360,8 @@ function ItemRow({ item: i, target = false, onEdit, onChanged }: { item: SupplyI
         <button
           type="button"
           className="btn btn-icon"
-          aria-label={`One less ${i.name}`}
-          title="One less"
+          aria-label={t("oneLessName", { name: i.name })}
+          title={t("oneLess")}
           disabled={adjust.isPending || i.quantity <= 0}
           onClick={() => adjust.mutate(-1)}
         >
@@ -356,8 +370,8 @@ function ItemRow({ item: i, target = false, onEdit, onChanged }: { item: SupplyI
         <button
           type="button"
           className="btn btn-icon"
-          aria-label={`One more ${i.name}`}
-          title="One more"
+          aria-label={t("oneMoreName", { name: i.name })}
+          title={t("oneMore")}
           disabled={adjust.isPending}
           onClick={() => adjust.mutate(1)}
         >
@@ -377,6 +391,7 @@ function parseNumber(s: string): number | null {
 }
 
 function ItemDialog({ editing, onClose, onSaved }: { editing: NonNullable<Editing>; onClose: () => void; onSaved: () => void }) {
+  const t = useT(suppliesMessages);
   const i = editing.item;
   const [name, setName] = useState(i?.name ?? "");
   const [category, setCategory] = useState<SupplyItemCategory>(editing.category);
@@ -410,7 +425,7 @@ function ItemDialog({ editing, onClose, onSaved }: { editing: NonNullable<Editin
     onSuccess: () => {
       onSaved();
       onClose();
-      toast(i ? "Saved." : `${name.trim()} added.`);
+      toast(i ? t("saved") : t("addedToast", { name: name.trim() }));
     },
   });
   const remove = useMutation({
@@ -418,13 +433,13 @@ function ItemDialog({ editing, onClose, onSaved }: { editing: NonNullable<Editin
     onSuccess: () => {
       onSaved();
       onClose();
-      toast(`${i!.name} deleted.`);
+      toast(t("deletedToast", { name: i!.name }));
     },
   });
 
   return (
     <Dialog
-      title={i ? "Edit item" : "Add item"}
+      title={i ? t("editItem") : t("addItem")}
       onClose={onClose}
       scroll
       onSubmit={() => !invalid && save.mutate()}
@@ -435,31 +450,31 @@ function ItemDialog({ editing, onClose, onSaved }: { editing: NonNullable<Editin
               type="button"
               className="btn btn-crit supplies-delete"
               disabled={remove.isPending}
-              onClick={() => window.confirm(`Delete "${i.name}" from the list?`) && remove.mutate()}
+              onClick={() => window.confirm(t("confirmDelete", { name: i.name })) && remove.mutate()}
             >
               <Icon name="trash" />
-              Delete
+              {t("delete")}
             </button>
           )}
           <button type="button" className="btn" onClick={onClose}>
-            Cancel
+            {t("cancel")}
           </button>
           <button type="submit" className="btn btn-primary" disabled={invalid || save.isPending}>
-            {i ? "Save" : "Add"}
+            {i ? t("save") : t("add")}
           </button>
         </>
       }
     >
       <div className="field">
         <label className="label" htmlFor={f("name")}>
-          What
+          {t("what")}
         </label>
         <input
           id={f("name")}
           className="input"
           required
           maxLength={100}
-          placeholder="e.g. Mineral water 1.5 L"
+          placeholder={t("whatPlaceholder")}
           autoFocus
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -467,7 +482,7 @@ function ItemDialog({ editing, onClose, onSaved }: { editing: NonNullable<Editin
       </div>
       <div className="field">
         <label className="label" htmlFor={f("cat")}>
-          Category
+          {t("category")}
         </label>
         <select
           id={f("cat")}
@@ -482,7 +497,7 @@ function ItemDialog({ editing, onClose, onSaved }: { editing: NonNullable<Editin
         >
           {CATEGORIES.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.label}
+              {t(`cat.${c.id}`)}
             </option>
           ))}
         </select>
@@ -490,13 +505,13 @@ function ItemDialog({ editing, onClose, onSaved }: { editing: NonNullable<Editin
       <div className="supplies-fields">
         <div className="field">
           <label className="label" htmlFor={f("qty")}>
-            Quantity
+            {t("quantity")}
           </label>
           <input id={f("qty")} className="input mono" inputMode="decimal" placeholder="0" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
         </div>
         <div className="field">
           <label className="label" htmlFor={f("unit")}>
-            Unit
+            {t("unit")}
           </label>
           <input id={f("unit")} className="input" maxLength={20} list={f("units")} value={unit} onChange={(e) => setUnit(e.target.value)} />
           <datalist id={f("units")}>
@@ -507,32 +522,32 @@ function ItemDialog({ editing, onClose, onSaved }: { editing: NonNullable<Editin
         </div>
         <div className="field">
           <label className="label" htmlFor={f("min")}>
-            Minimum
+            {t("minimum")}
           </label>
-          <input id={f("min")} className="input mono" inputMode="decimal" placeholder="none" value={minimum} onChange={(e) => setMinimum(e.target.value)} />
+          <input id={f("min")} className="input mono" inputMode="decimal" placeholder={t("none")} value={minimum} onChange={(e) => setMinimum(e.target.value)} />
         </div>
       </div>
-      {category === "water" && <p className="help">Count water in L (or dl, cl, ml) so it counts towards the days of water.</p>}
+      {category === "water" && <p className="help">{t("waterHelp")}</p>}
       <div className="field">
         <label className="label" htmlFor={f("exp")}>
-          Best before (optional)
+          {t("bestBefore")}
         </label>
         <input id={f("exp")} className="input mono" type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />
       </div>
       <div className="field">
         <label className="label" htmlFor={f("loc")}>
-          Where it is kept (optional)
+          {t("where")}
         </label>
-        <input id={f("loc")} className="input" maxLength={100} placeholder="e.g. Cellar, shelf 2" value={location} onChange={(e) => setLocation(e.target.value)} />
+        <input id={f("loc")} className="input" maxLength={100} placeholder={t("wherePlaceholder")} value={location} onChange={(e) => setLocation(e.target.value)} />
       </div>
       <div className="field">
         <label className="label" htmlFor={f("note")}>
-          Note (optional)
+          {t("note")}
         </label>
         <textarea id={f("note")} className="textarea" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
       {(save.error ?? remove.error) && (
-        <Banner tone="crit" title="Did not work">
+        <Banner tone="crit" title={t("didNotWork")}>
           {(save.error ?? remove.error)!.message}
         </Banner>
       )}
@@ -541,6 +556,7 @@ function ItemDialog({ editing, onClose, onSaved }: { editing: NonNullable<Editin
 }
 
 function SettingsDialog({ settings, onClose, onSaved }: { settings: SuppliesSettings; onClose: () => void; onSaved: () => void }) {
+  const t = useT(suppliesMessages);
   const [people, setPeople] = useState(String(settings.people));
   const [litres, setLitres] = useState(String(settings.waterLitresPerDay));
   const [target, setTarget] = useState(String(settings.targetDays));
@@ -588,26 +604,26 @@ function SettingsDialog({ settings, onClose, onSaved }: { settings: SuppliesSett
 
   return (
     <Dialog
-      title="Household"
+      title={t("household")}
       onClose={onClose}
       onSubmit={() => !invalid && save.mutate()}
       actions={
         <>
           <button type="button" className="btn" onClick={onClose}>
-            Cancel
+            {t("cancel")}
           </button>
           <button type="submit" className="btn btn-primary" disabled={invalid || save.isPending}>
-            Save
+            {t("save")}
           </button>
         </>
       }
     >
-      {field("people", "People", people, setPeople)}
-      {field("litres", "Water per person and day (L)", litres, setLitres, "For drinking and cooking. 3 L is a common rule.")}
-      {field("target", "Stock should last (days)", target, setTarget, "Authorities advise about a week.")}
-      {field("warn", "Warn before expiry (days)", warn, setWarn)}
+      {field("people", t("peopleLabel"), people, setPeople)}
+      {field("litres", t("perDay"), litres, setLitres, t("perDayHelp"))}
+      {field("target", t("target"), target, setTarget, t("targetHelp"))}
+      {field("warn", t("warn"), warn, setWarn)}
       {save.error && (
-        <Banner tone="crit" title="Not saved">
+        <Banner tone="crit" title={t("notSaved")}>
           {save.error.message}
         </Banner>
       )}

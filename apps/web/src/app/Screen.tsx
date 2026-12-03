@@ -5,6 +5,8 @@ import { useModules } from "../features/modules/useModules";
 import { Nav } from "./Nav";
 import { CommandMenuButton } from "./CommandMenu";
 import { applyUpdate, usePwa } from "./pwa";
+import { formatDate, useT } from "./i18n";
+import { frameMessages } from "./messages";
 
 /**
  * One screen in the Outpost frame (DESIGN.md section 6): header with the
@@ -29,10 +31,11 @@ export function Screen({
   bleed?: boolean;
   children: ReactNode;
 }) {
+  const t = useT(frameMessages);
   const { data } = useModules();
   const { isAdmin } = useMe();
   const entry = data?.modules.find((m) => m.id === module);
-  const label = module === "home" ? "Home" : (entry?.label ?? module);
+  const label = module === "home" ? t("home") : (entry?.label ?? module);
   // admin-only screens (System, Logs, Settings, Diagnostics, Users): core
   // refuses their data to others anyway; say so instead of showing errors
   const blocked = !!entry?.adminOnly && !isAdmin;
@@ -60,8 +63,8 @@ export function Screen({
           {blocked ? (
             <>
               <Illustration name="lost" className="gate-art" />
-              <Banner tone="info" title="Admins only">
-                {label} is only open to admins. Ask an admin if you need something from it.
+              <Banner tone="info" title={t("adminsOnly")}>
+                {t("adminsOnlyBody", { label })}
               </Banner>
             </>
           ) : (
@@ -82,28 +85,28 @@ function savedTime(at: number): string {
   const d = new Date(at);
   const hm = d.toISOString().slice(11, 16);
   if (d.toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10)) return `${hm}Z`;
-  return `${d.getUTCDate()} ${d.toLocaleString("en", { month: "short", timeZone: "UTC" })} ${hm}Z`;
+  return `${formatDate(d, { day: "numeric", month: "short", timeZone: "UTC" })} ${hm}Z`;
 }
 
 /** Offline copies and a waiting new version (src/app/pwa.ts). */
 function PwaBanners() {
+  const t = useT(frameMessages);
   const pwa = usePwa();
   return (
     <>
       {pwa.offline && (
-        <Banner tone="cau" title="No link to the Pi">
-          Showing what this device saw last{pwa.savedAt ? ` (saved ${savedTime(pwa.savedAt)})` : ""}. Changes can't be saved
-          until the link is back.
+        <Banner tone="cau" title={t("offlineTitle")}>
+          {t("offlineBody", { saved: pwa.savedAt ? t("offlineSaved", { time: savedTime(pwa.savedAt) }) : "" })}
         </Banner>
       )}
       {pwa.updateReady && (
         <Banner
           tone="info"
-          title="A new version of Outpost is ready"
+          title={t("updateReady")}
           action={
             <button type="button" className="btn" onClick={applyUpdate}>
               <Icon name="refresh" />
-              Reload
+              {t("reload")}
             </button>
           }
         />

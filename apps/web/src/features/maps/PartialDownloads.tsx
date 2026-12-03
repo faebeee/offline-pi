@@ -4,16 +4,12 @@ import {
   type Job,
   type PartialDownload,
 } from "@outpost/api-client";
-import { bytes } from "@outpost/ui/outpost.js";
+import { bytes } from "../../app/format";
 import { useState } from "react";
 import { Badge, Banner, HoldButton, Icon } from "../../ui/outpost";
 import { amount } from "./JobView";
-
-const REASON: Record<PartialDownload["reason"], string> = {
-  paused: "Paused",
-  failed: "Failed",
-  interrupted: "Interrupted",
-};
+import { useT } from "../../app/i18n";
+import { mapsMessages } from "./messages";
 
 /**
  * Region downloads that did not finish (paused, failed, cut off by a
@@ -32,6 +28,7 @@ export function PartialDownloads({
   onResumed: (job: Job) => void;
   onChanged: () => void;
 }) {
+  const t = useT(mapsMessages);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -64,9 +61,9 @@ export function PartialDownloads({
 
   return (
     <>
-      <p className="label">Unfinished downloads · {downloads.length}</p>
+      <p className="label">{t("unfinished", { count: downloads.length })}</p>
       {error && (
-        <Banner tone="crit" title="Request failed">
+        <Banner tone="crit" title={t("requestFailed")}>
           {error}
         </Banner>
       )}
@@ -81,21 +78,21 @@ export function PartialDownloads({
                     Z{d.minzoom}–{d.maxzoom} · {amount(d.downloadedBytes, d.estimate.transferBytes)}
                   </span>
                 </span>
-                <Badge state={d.reason === "failed" ? "crit" : "cau"}>{REASON[d.reason]}</Badge>
+                <Badge state={d.reason === "failed" ? "crit" : "cau"}>{t(`reason.${d.reason}`)}</Badge>
               </div>
               <button
                 type="button"
                 className="btn"
                 onClick={() => void resume(d)}
                 disabled={busy || pending === d.name}
-                title={busy ? "Another download is running" : undefined}
+                title={busy ? t("anotherRunning") : undefined}
               >
-                Resume
+                {t("resume")}
               </button>
               <button
                 type="button"
                 className="btn btn-icon"
-                aria-label={confirming === d.name ? `Keep ${d.label}` : `Cancel the download of ${d.label}`}
+                aria-label={confirming === d.name ? t("keep", { label: d.label }) : t("cancelDownload", { label: d.label })}
                 aria-expanded={confirming === d.name}
                 onClick={() => setConfirming(confirming === d.name ? null : d.name)}
               >
@@ -105,10 +102,8 @@ export function PartialDownloads({
             {d.error && <p className="help">{d.error}</p>}
             {confirming === d.name && (
               <div className="region-confirm">
-                <p className="help">
-                  Deletes the {bytes(d.downloadedBytes)} downloaded so far. Starting again downloads everything anew.
-                </p>
-                <HoldButton label={`Cancel ${d.label}`} onConfirm={() => void discard(d)} className="btn-block" />
+                <p className="help">{t("deletesSoFar", { size: bytes(d.downloadedBytes) })}</p>
+                <HoldButton label={t("cancelLabel", { label: d.label })} onConfirm={() => void discard(d)} className="btn-block" />
               </div>
             )}
           </li>

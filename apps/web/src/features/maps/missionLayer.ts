@@ -2,6 +2,8 @@ import type { MissionWaypoint } from "@outpost/api-client";
 import { Marker, Popup, type Map as MapLibreMap } from "../../app/maplibre";
 import { KIND_INFO, STATUS_INFO } from "../missions/lib";
 import "../missions/markers.css";
+import { translate } from "../../app/i18n";
+import { mapsMessages } from "./messages";
 
 /**
  * The Maps screen's mission layer: the waypoints of every open mission
@@ -47,7 +49,7 @@ export class MissionLayer {
       marker.setLngLat([w.lon, w.lat]);
       const element = marker.getElement();
       (element as HTMLElement & { _wp?: MissionWaypoint })._wp = w;
-      element.setAttribute("aria-label", `Mission ${w.missionTitle}: ${kind.label} ${w.name}`);
+      element.setAttribute("aria-label", translate(mapsMessages)("wpLabel", { mission: w.missionTitle, kind: kind.label, name: w.name }));
       const shape = element.querySelector(".mission-mk-shape");
       if (shape) shape.textContent = kind.letter;
       const label = element.querySelector(".mk-label");
@@ -77,10 +79,11 @@ export class MissionLayer {
     title.textContent = w.name;
     const meta = document.createElement("span");
     meta.className = "label";
-    meta.textContent = `${KIND_INFO[w.kind]?.label ?? "Waypoint"}${w.route ? ` · stop ${w.index + 1}` : ""}`;
+    const t = translate(mapsMessages);
+    meta.textContent = `${KIND_INFO[w.kind]?.label ?? t("waypoint")}${w.route ? ` · ${t("stop", { n: w.index + 1 })}` : ""}`;
     const mission = document.createElement("span");
     mission.className = "body-sm";
-    mission.textContent = `Mission: ${w.missionTitle} (${STATUS_INFO[w.status]?.label ?? w.status})`;
+    mission.textContent = t("missionLine", { title: w.missionTitle, status: STATUS_INFO[w.status]?.label ?? w.status });
     root.append(title, meta, mission);
     if (w.note) {
       const note = document.createElement("span");
@@ -91,7 +94,7 @@ export class MissionLayer {
     const link = document.createElement("button");
     link.type = "button";
     link.className = "btn btn-sm";
-    link.textContent = "Open mission";
+    link.textContent = t("openMission");
     link.addEventListener("click", () => this.onOpen(w.missionId));
     root.append(link);
     this.popupKey = key;

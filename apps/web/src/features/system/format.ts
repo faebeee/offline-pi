@@ -1,20 +1,23 @@
 import type { StatusState } from "@outpost/ui/outpost.js";
+import { byteUnits, fixed } from "../../app/format";
+import { translate } from "../../app/i18n";
+import { systemMessages } from "./messages";
 
 // ------------------------------------------------------------ formatting
 export function fmtBytes(n: number | null | undefined, digits = 1): string {
   if (n == null || !Number.isFinite(n)) return "--";
-  const units = ["B", "KB", "MB", "GB", "TB"];
+  const units = byteUnits();
   let i = 0;
   while (Math.abs(n) >= 1024 && i < units.length - 1) {
     n /= 1024;
     i++;
   }
-  return `${n.toFixed(i === 0 ? 0 : digits)} ${units[i]}`;
+  return `${fixed(n, i === 0 ? 0 : digits)} ${units[i]}`;
 }
 
 export const fmtRate = (n: number | null | undefined) => (n == null ? "--" : `${fmtBytes(n)}/s`);
 
-export const fmtNum = (n: number | null | undefined, d = 1) => (n == null || !Number.isFinite(n) ? "--" : n.toFixed(d));
+export const fmtNum = (n: number | null | undefined, d = 1) => (n == null || !Number.isFinite(n) ? "--" : fixed(n, d));
 
 export function fmtUptime(s: number): string {
   const d = Math.floor(s / 86400);
@@ -44,7 +47,8 @@ function levelFor(
   return "good";
 }
 
-export const SEV_LABEL: Record<Level, string> = { good: "Normal", warning: "Elevated", serious: "High", critical: "Critical" };
+/** "Normal", "Elevated", "High", "Critical" in the language in use. */
+export const sevLabel = (l: Level): string => translate(systemMessages)(`sev.${l}`);
 export const SEV_RANK: Record<Level, number> = { good: 0, warning: 1, serious: 2, critical: 3 };
 /** Outpost status per severity: ok / cau / crit. */
 export const TONE: Record<Level, "ok" | "cau" | "crit"> = { good: "ok", warning: "cau", serious: "crit", critical: "crit" };

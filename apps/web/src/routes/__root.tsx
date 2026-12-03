@@ -6,6 +6,8 @@ import { CommandMenuProvider } from "../app/CommandMenu";
 import { StripProvider } from "../app/strip";
 import { Screen } from "../app/Screen";
 import { Banner, Illustration } from "../ui/outpost";
+import { useT } from "../app/i18n";
+import { frameMessages } from "../app/messages";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   component: Root,
@@ -33,10 +35,11 @@ function Root() {
 }
 
 function NotFound() {
+  const t = useT(frameMessages);
   return (
-    <Screen module="home" title="Not found">
+    <Screen module="home" title={t("notFound")}>
       <Illustration name="lost" className="gate-art" />
-      <Banner tone="info" title="This page does not exist" action={<Link to="/" className="btn">Home</Link>} />
+      <Banner tone="info" title={t("notFoundBody")} action={<Link to="/" className="btn">{t("home")}</Link>} />
     </Screen>
   );
 }

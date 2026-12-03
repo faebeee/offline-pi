@@ -8,7 +8,8 @@ import {
   useFilesStatus,
   type FileEntry,
 } from "@outpost/api-client";
-import { ago, bytes, toast } from "@outpost/ui/outpost.js";
+import { toast } from "@outpost/ui/outpost.js";
+import { ago, bytes } from "../../app/format";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useRef, useState, type DragEvent } from "react";
@@ -22,23 +23,26 @@ import { isRunning, useModule } from "../modules/useModules";
 import { QrDialog, useShareOrigin } from "../connect/share";
 import { joinPath, useUploads, type Upload } from "./upload";
 import "./files.css";
+import { useT } from "../../app/i18n";
+import { filesMessages } from "./messages";
 
 /** Files: a shared folder on the Pi for everyone on its network. */
 export function FilesScreen({ path, file }: { path: string; file?: string }) {
+  const t = useT(filesMessages);
   const running = isRunning(useModule("files"));
   const status = useFilesStatus({ query: { enabled: running, refetchInterval: 30_000 } }).data;
   const context = status
     ? [
-        `${status.files} ${status.files === 1 ? "file" : "files"}`,
+        t("files", { count: status.files }),
         bytes(status.usedBytes),
-        status.freeBytes != null ? `${bytes(status.freeBytes)} free` : null,
+        status.freeBytes != null ? t("free", { size: bytes(status.freeBytes) }) : null,
       ]
         .filter(Boolean)
         .join(" · ")
     : undefined;
 
   return (
-    <Screen module="files" title="Shared files" context={running ? context : undefined}>
+    <Screen module="files" title={t("title")} context={running ? context : undefined}>
       <ModuleGate id="files">
         <Folder path={path} file={file} maxUpload={status?.maxUploadBytes ?? null} />
       </ModuleGate>
@@ -49,6 +53,7 @@ export function FilesScreen({ path, file }: { path: string; file?: string }) {
 type Dialog = { kind: "folder" } | { kind: "rename"; entry: FileEntry } | { kind: "qr"; entry: FileEntry } | null;
 
 function Folder({ path, file, maxUpload }: { path: string; file?: string; maxUpload: number | null }) {
+  const t = useT(filesMessages);
   const origin = useShareOrigin();
   const qc = useQueryClient();
   const listing = useFilesList({ path: path || undefined }, { query: { refetchInterval: 15_000 } });
@@ -75,7 +80,7 @@ function Folder({ path, file, maxUpload }: { path: string; file?: string; maxUpl
 
   const remove = useMutation({
     mutationFn: (e: FileEntry) => filesRemove({ path: e.path }),
-    onSuccess: (_, e) => toast(`${e.name} deleted.`),
+    onSuccess: (_, e) => toast(t("deleted", { name: e.name })),
     onSettled: refresh,
   });
 
@@ -83,7 +88,7 @@ function Folder({ path, file, maxUpload }: { path: string; file?: string; maxUpl
     if (!files?.length) return;
     const list = [...files];
     const big = maxUpload ? list.filter((f) => f.size > maxUpload) : [];
-    if (big.length) toast(`${big.map((f) => f.name).join(", ")}: larger than the limit of ${bytes(maxUpload)}.`);
+    if (big.length) toast(t("tooBig", { names: big.map((f) => f.name).join(", "), size: bytes(maxUpload) }));
     add(
       list.filter((f) => !big.includes(f)),
       path,
@@ -99,8 +104,10 @@ function Folder({ path, file, maxUpload }: { path: string; file?: string; maxUpl
   const confirmDelete = (e: FileEntry) => {
     const what =
       e.kind === "folder"
-        ? `Delete the folder "${e.name}"${e.items ? ` and the ${e.items} ${e.items === 1 ? "item" : "items"} in it` : ""}? This can't be undone.`
-        : `Delete "${e.name}"? This can't be undone.`;
+        ? e.items
+          ? t("deleteFolderItems", { name: e.name, count: e.items })
+          : t("deleteFolder", { name: e.name })
+        : t("deleteFile", { name: e.name });
     if (window.confirm(what)) remove.mutate(e);
   };
 
@@ -128,16 +135,16 @@ function Folder({ path, file, maxUpload }: { path: string; file?: string; maxUpl
           action={
             <a className="btn btn-primary" href={`${target.url}?download=true`} download={target.name}>
               <Icon name="download" />
-              Download
+              {t("download")}
             </a>
           }
         >
-          {bytes(target.size)} · the file the link or QR code points at.
+          {t("pointed", { size: bytes(target.size) })}
         </Banner>
       )}
       {file && listing.isSuccess && !target && (
-        <Banner tone="info" title="File not found">
-          {file} is no longer in this folder: renamed, moved or deleted.
+        <Banner tone="info" title={t("notFound")}>
+          {t("notFoundBody", { name: file })}
         </Banner>
       )}
       <div className="files-bar">
@@ -145,11 +152,11 @@ function Folder({ path, file, maxUpload }: { path: string; file?: string; maxUpl
         <div className="files-buttons">
           <button type="button" className="btn" onClick={() => setDialog({ kind: "folder" })}>
             <Icon name="plus" />
-            Folder
+            {t("folder")}
           </button>
           <button type="button" className="btn btn-primary" onClick={() => input.current?.click()}>
             <Icon name="download" className="i-up" />
-            Upload
+            {t("upload")}
           </button>
           <input
             ref={input}
@@ -169,10 +176,10 @@ function Folder({ path, file, maxUpload }: { path: string; file?: string; maxUpl
       {listing.error && (
         <Banner
           tone={listing.error.status === 404 ? "info" : "crit"}
-          title={listing.error.status === 404 ? "This folder is gone" : "Could not read the folder"}
+          title={listing.error.status === 404 ? t("gone") : t("readFailed")}
           action={
             <Link to="/files" className="btn">
-              Top folder
+              {t("top")}
             </Link>
           }
         >
@@ -180,7 +187,7 @@ function Folder({ path, file, maxUpload }: { path: string; file?: string; maxUpl
         </Banner>
       )}
       {remove.error && (
-        <Banner tone="crit" title="Could not delete">
+        <Banner tone="crit" title={t("deleteFailed")}>
           {remove.error.message}
         </Banner>
       )}
@@ -188,11 +195,8 @@ function Folder({ path, file, maxUpload }: { path: string; file?: string; maxUpl
       {listing.isSuccess && entries.length === 0 ? (
         <div className="empty">
           {path ? <Icon name="folder" /> : <Illustration name="files" />}
-          <p className="empty-title">{path ? "This folder is empty" : "Nothing shared yet"}</p>
-          <p>
-            Upload photos, documents or scans here. Everyone on the Pi's network can open and download them, with no
-            internet. Drop files on this page or press UPLOAD.
-          </p>
+          <p className="empty-title">{path ? t("emptyFolder") : t("nothingShared")}</p>
+          <p>{t("emptyBody")}</p>
         </div>
       ) : (
         <ul className="list files-list" aria-busy={listing.isFetching}>
@@ -203,21 +207,21 @@ function Folder({ path, file, maxUpload }: { path: string; file?: string; maxUpl
                 <RowActions
                   title={e.name}
                   actions={[
-                    !!e.url && { key: "dl", icon: "download", label: "Download", name: `Download ${e.name}`, href: `${e.url}?download=true`, download: e.name },
+                    !!e.url && { key: "dl", icon: "download", label: t("download"), name: t("downloadName", { name: e.name }), href: `${e.url}?download=true`, download: e.name },
                     e.kind === "file" && {
                       key: "qr",
                       icon: "qr",
-                      label: "QR code for a phone",
-                      name: `QR code for ${e.name}`,
-                      title: "QR code: open it on a phone",
+                      label: t("qr"),
+                      name: t("qrName", { name: e.name }),
+                      title: t("qrTitle"),
                       onClick: () => setDialog({ kind: "qr", entry: e }),
                     },
-                    { key: "rename", icon: "edit", label: "Rename", name: `Rename ${e.name}`, onClick: () => setDialog({ kind: "rename", entry: e }) },
+                    { key: "rename", icon: "edit", label: t("rename"), name: t("renameName", { name: e.name }), onClick: () => setDialog({ kind: "rename", entry: e }) },
                     {
                       key: "delete",
                       icon: "trash",
-                      label: "Delete",
-                      name: `Delete ${e.name}`,
+                      label: t("delete"),
+                      name: t("deleteName", { name: e.name }),
                       crit: true,
                       disabled: remove.isPending,
                       onClick: () => confirmDelete(e),
@@ -233,15 +237,15 @@ function Folder({ path, file, maxUpload }: { path: string; file?: string; maxUpl
       {dragging && (
         <div className="files-drop" aria-hidden="true">
           <Icon name="download" className="i-up" />
-          <span>Drop to upload to {path ? `"${path.split("/").pop()}"` : "the top folder"}</span>
+          <span>{t("dropTo", { where: path ? `“${path.split("/").pop()}”` : t("topFolder") })}</span>
         </div>
       )}
 
       {dialog?.kind === "folder" && (
         <PromptDialog
-          title="New folder"
-          label="Name"
-          confirm="Create"
+          title={t("newFolder")}
+          label={t("name")}
+          confirm={t("create")}
           maxLength={255}
           busy={change.isPending}
           error={change.error?.message}
@@ -250,10 +254,10 @@ function Folder({ path, file, maxUpload }: { path: string; file?: string; maxUpl
       )}
       {dialog?.kind === "rename" && (
         <PromptDialog
-          title={`Rename ${dialog.entry.kind}`}
-          label="New name"
+          title={dialog.entry.kind === "folder" ? t("renameFolder") : t("renameFile")}
+          label={t("newName")}
           initial={dialog.entry.name}
-          confirm="Rename"
+          confirm={t("rename")}
           maxLength={255}
           busy={change.isPending}
           error={change.error?.message}
@@ -266,11 +270,10 @@ function Folder({ path, file, maxUpload }: { path: string; file?: string; maxUpl
         <QrDialog
           title={dialog.entry.name}
           text={`${origin}/files?${new URLSearchParams({ ...(path ? { path } : {}), file: dialog.entry.name })}`}
-          label={`QR code: open ${dialog.entry.name} in Outpost`}
+          label={t("qrLabel", { name: dialog.entry.name })}
           onClose={() => setDialog(null)}
         >
-          Scan it with a phone on the Pi's network: Outpost opens this folder with the file ready to download, after
-          logging in.
+          {t("qrBody")}
         </QrDialog>
       )}
     </div>
@@ -279,12 +282,13 @@ function Folder({ path, file, maxUpload }: { path: string; file?: string; maxUpl
 
 /** Top › Photos › 2026, each a link up. */
 function Crumbs({ path }: { path: string }) {
+  const t = useT(filesMessages);
   const parts = path ? path.split("/") : [];
   return (
-    <nav className="files-crumbs" aria-label="Folder">
+    <nav className="files-crumbs" aria-label={t("crumbs")}>
       <Link to="/files" className="btn btn-sm btn-ghost" aria-current={parts.length ? undefined : "page"}>
         <Icon name="folder" />
-        Shared
+        {t("shared")}
       </Link>
       {parts.map((p, i) => {
         const to = parts.slice(0, i + 1).join("/");
@@ -317,9 +321,10 @@ function monogram(e: FileEntry): string {
 }
 
 function EntryLink({ e }: { e: FileEntry }) {
+  const t = useT(filesMessages);
   const meta =
     e.kind === "folder"
-      ? [e.items == null ? null : `${e.items} ${e.items === 1 ? "item" : "items"}`, ago(e.modified)]
+      ? [e.items == null ? null : t("items", { count: e.items }), ago(e.modified)]
       : [bytes(e.size), ago(e.modified)];
   const body = (
     <>
@@ -341,7 +346,7 @@ function EntryLink({ e }: { e: FileEntry }) {
     );
   }
   return (
-    <a href={e.url ?? undefined} target="_blank" rel="noopener" className="row has-mono" title={`Open ${e.name}`}>
+    <a href={e.url ?? undefined} target="_blank" rel="noopener" className="row has-mono" title={t("open", { name: e.name })}>
       {body}
     </a>
   );
@@ -359,16 +364,17 @@ function Uploads({
   onClear: () => void;
 }) {
   // replacing a file loses the old one like a delete: admins only (core checks)
+  const t = useT(filesMessages);
   const { isAdmin } = useMe();
   if (!uploads.length) return null;
   const active = uploads.filter((u) => u.state === "queued" || u.state === "sending").length;
   return (
-    <section className="card files-uploads" aria-label="Uploads" aria-live="polite">
+    <section className="card files-uploads" aria-label={t("uploads")} aria-live="polite">
       <div className="card-head">
-        <span className="label">{active ? `Uploading · ${active} left` : "Uploads"}</span>
+        <span className="label">{active ? t("uploading", { count: active }) : t("uploads")}</span>
         {!active && (
           <button type="button" className="btn btn-sm" onClick={onClear}>
-            Clear
+            {t("clear")}
           </button>
         )}
       </div>
@@ -381,17 +387,17 @@ function Uploads({
             </div>
             {u.state === "sending" && <Progress ratio={u.size ? u.sent / u.size : 0} />}
             <div className="files-upload-meta body-sm fg2">
-              <span>{u.state === "sending" ? `${bytes(u.sent)} of ${bytes(u.size)}` : bytes(u.size)}</span>
+              <span>{u.state === "sending" ? t("sentOf", { sent: bytes(u.sent), total: bytes(u.size) }) : bytes(u.size)}</span>
               {u.error && <span>{u.error}</span>}
               <span className="files-upload-actions">
                 {u.state === "exists" && isAdmin && (
                   <button type="button" className="btn btn-sm" onClick={() => onOverwrite(u)}>
-                    Replace it
+                    {t("replace")}
                   </button>
                 )}
                 {(u.state === "queued" || u.state === "sending") && (
                   <button type="button" className="btn btn-sm" onClick={() => onCancel(u.id)}>
-                    Cancel
+                    {t("cancel")}
                   </button>
                 )}
               </span>
@@ -404,18 +410,19 @@ function Uploads({
 }
 
 function UploadBadge({ u }: { u: Upload }) {
+  const t = useT(filesMessages);
   switch (u.state) {
     case "queued":
-      return <Badge state="info" className="badge-sm">Queued</Badge>;
+      return <Badge state="info" className="badge-sm">{t("queued")}</Badge>;
     case "sending":
-      return <Badge state="info" className="badge-sm is-busy">Uploading</Badge>;
+      return <Badge state="info" className="badge-sm is-busy">{t("uploadingBadge")}</Badge>;
     case "done":
-      return <Badge state="ok" className="badge-sm">Done</Badge>;
+      return <Badge state="ok" className="badge-sm">{t("done")}</Badge>;
     case "exists":
-      return <Badge state="cau" className="badge-sm">Exists</Badge>;
+      return <Badge state="cau" className="badge-sm">{t("exists")}</Badge>;
     case "cancelled":
-      return <Badge state="off" className="badge-sm">Cancelled</Badge>;
+      return <Badge state="off" className="badge-sm">{t("cancelled")}</Badge>;
     default:
-      return <Badge state="crit" className="badge-sm">Failed</Badge>;
+      return <Badge state="crit" className="badge-sm">{t("failed")}</Badge>;
   }
 }

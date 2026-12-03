@@ -2,6 +2,8 @@ import { useConnectInfo } from "@outpost/api-client";
 import { Dialog } from "../../app/Dialog";
 import { QrCode } from "./qr";
 import "./connect.css";
+import { useT } from "../../app/i18n";
+import { frameMessages } from "../../app/messages";
 
 const LOOPBACK = /^(localhost|127\.|\[::1\])/;
 
@@ -34,13 +36,14 @@ export function QrDialog({
   children?: React.ReactNode;
   onClose: () => void;
 }) {
+  const t = useT(frameMessages);
   return (
     <Dialog
       title={title}
       onClose={onClose}
       actions={
         <button type="button" className="btn" onClick={onClose}>
-          Close
+          {t("close")}
         </button>
       }
     >

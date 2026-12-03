@@ -12,9 +12,14 @@ import { ProfileDialog } from "./ProfileDialog";
 import { RunPanel } from "./RunPanel";
 import { useSyncLive } from "./useSyncLive";
 import "./sync.css";
+import { useT } from "../../app/i18n";
+import { moduleMessages } from "../modules/messages";
+import { syncMessages } from "./messages";
 
 /** Sync: share board, supplies, files, maps and books with other outposts (admins only). */
 export function SyncScreen() {
+  const t = useT(syncMessages);
+  const title = useT(moduleMessages)("label.sync");
   const qc = useQueryClient();
   const status = useSyncLive();
   const [sharing, setSharing] = useState<PeerView | null>(null);
@@ -26,7 +31,7 @@ export function SyncScreen() {
   const context = data
     ? [
         data.instance.name,
-        `${data.peers.length} PAIRED`,
+        t("paired", { count: data.peers.length }),
         busy && run ? `${runTitle(run)} · ${run.stage}` : null,
       ]
         .filter(Boolean)
@@ -37,10 +42,10 @@ export function SyncScreen() {
   const sharingPeer = sharing ? (data?.peers.find((p) => p.id === sharing.id) ?? sharing) : null;
 
   return (
-    <Screen module="sync" title="Sync" context={context}>
+    <Screen module="sync" title={title} context={context}>
       <div className="sync vstack">
         {status.error && (
-          <Banner tone="crit" title="Could not load sync">
+          <Banner tone="crit" title={t("loadFailed")}>
             {status.error.message}
           </Banner>
         )}
@@ -51,7 +56,7 @@ export function SyncScreen() {
             <section className="sync-section" aria-labelledby="sync-peers">
               <div className="sync-section-head">
                 <h2 className="h2" id="sync-peers">
-                  Paired devices <span className="fg3">· {data.peers.length}</span>
+                  {t("pairedDevices")} <span className="fg3">· {data.peers.length}</span>
                 </h2>
               </div>
               <Peers peers={data.peers} busy={busy} onSharing={setSharing} />
@@ -67,13 +72,14 @@ export function SyncScreen() {
 }
 
 function ThisDevice({ instance }: { instance: SyncInstance }) {
+  const t = useT(syncMessages);
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
   const rename = useMutation({
     mutationFn: (name: string) => syncRename({ name }),
     onSuccess: (i) => {
       setEditing(false);
-      toast(`This device is now called ${i.name}.`);
+      toast(t("renamed", { name: i.name }));
     },
     onSettled: () => void qc.invalidateQueries({ queryKey: getSyncStatusQueryKey() }),
   });
@@ -81,26 +87,26 @@ function ThisDevice({ instance }: { instance: SyncInstance }) {
     <article className="card">
       <div className="card-head">
         <div className="row-main">
-          <span className="label">This device</span>
+          <span className="label">{t("thisDevice")}</span>
           <h2 className="h2">{instance.name}</h2>
         </div>
-        <button type="button" className="btn btn-icon" aria-label="Rename this device" title="Rename" onClick={() => setEditing(true)}>
+        <button type="button" className="btn btn-icon" aria-label={t("renameThis")} title={t("rename")} onClick={() => setEditing(true)}>
           <Icon name="edit" />
         </button>
       </div>
       <dl className="kv">
         <dt>ID</dt>
         <dd title={instance.id}>{shortId(instance.id)}</dd>
-        <dt>Address</dt>
+        <dt>{t("address")}</dt>
         <dd>{window.location.host}</dd>
       </dl>
-      <p className="help">Other devices see this name in their list and on board posts that came from here.</p>
+      <p className="help">{t("nameHelp")}</p>
       {editing && (
         <PromptDialog
-          title="Rename this device"
-          label="Name"
+          title={t("renameThis")}
+          label={t("name")}
           initial={instance.name}
-          confirm="Rename"
+          confirm={t("rename")}
           maxLength={40}
           busy={rename.isPending}
           error={rename.error?.message}

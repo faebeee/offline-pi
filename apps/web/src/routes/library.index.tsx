@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Screen } from "../app/Screen";
 import { Library, LibraryContext, type LibrarySearch } from "../features/library/Library";
 import { ModuleGate } from "../features/modules/ModuleGate";
+import { useT } from "../app/i18n";
+import { libraryMessages } from "../features/library/messages";
 
 export const Route = createFileRoute("/library/")({
   // ?q=&scope=lang:eng|id:<uuid>&start=: search results, linkable
@@ -20,8 +22,9 @@ export const Route = createFileRoute("/library/")({
 /** Library (kiwix): installed books and full-text search. */
 function LibraryScreen() {
   const search = Route.useSearch();
+  const t = useT(libraryMessages);
   return (
-    <Screen module="knowledge" title="Library" context={<LibraryContext />}>
+    <Screen module="knowledge" title={t("library")} context={<LibraryContext />}>
       <ModuleGate id="knowledge">
         <Library search={search} />
       </ModuleGate>

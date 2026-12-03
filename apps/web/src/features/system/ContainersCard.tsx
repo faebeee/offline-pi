@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { useControlModule, useModules } from "../modules/useModules";
 import { fmtBytes, fmtNum, fmtUptime } from "./format";
 import { Notice, SmBadge } from "./parts";
+import { useT } from "../../app/i18n";
+import { systemMessages } from "./messages";
 
 const STATE_TONE: Record<string, StatusState> = {
   running: "ok",
@@ -24,6 +26,7 @@ const moduleFor = (mods: ModuleStatus[], c: ContainerInfo) =>
  * STOP needs a second click within 4 s.
  */
 export function ContainersCard({ info }: { info: ContainersInfo }) {
+  const t = useT(systemMessages);
   const { data } = useModules();
   const control = useControlModule();
   const [armed, setArmed] = useState<string | null>(null);
@@ -51,15 +54,15 @@ export function ContainersCard({ info }: { info: ContainersInfo }) {
   };
 
   function controlButton(c: ContainerInfo) {
-    if (c.self) return <span className="fg3 body-sm">This app</span>;
+    if (c.self) return <span className="fg3 body-sm">{t("thisApp")}</span>;
     const m = moduleFor(mods, c);
     if (!m) return null;
-    if (m.missing.length) return <span className="fg3 body-sm">Run ./install.sh</span>;
+    if (m.missing.length) return <span className="fg3 body-sm">{t("runInstall")}</span>;
     const pending = m.id === pendingId ? control.variables?.action : (m.busy ?? undefined);
     if (pending) {
       return (
         <button type="button" className="btn btn-sm btn-ghost" disabled>
-          {pending === "stop" ? "Stopping" : "Starting"}…
+          {pending === "stop" ? t("stopping") : t("starting")}
         </button>
       );
     }
@@ -70,23 +73,23 @@ export function ContainersCard({ info }: { info: ContainersInfo }) {
             type="button"
             className="btn btn-sm btn-crit"
             autoFocus
-            aria-label={`Confirm stop ${m.label}`}
+            aria-label={t("confirmStopLabel", { label: m.label })}
             onClick={() => run(m, "stop")}
           >
-            Confirm stop
+            {t("confirmStop")}
           </button>
         );
       }
       return (
-        <button type="button" className="btn btn-sm btn-ghost" aria-label={`Stop ${m.label}`} onClick={() => arm(m.id)}>
-          Stop
+        <button type="button" className="btn btn-sm btn-ghost" aria-label={t("stopLabel", { label: m.label })} onClick={() => arm(m.id)}>
+          {t("stop")}
         </button>
       );
     }
     if (c.state === "stopping") return null;
     return (
-      <button type="button" className="btn btn-sm" aria-label={`Start ${m.label}`} onClick={() => run(m, "start")}>
-        Start
+      <button type="button" className="btn btn-sm" aria-label={t("startLabel", { label: m.label })} onClick={() => run(m, "start")}>
+        {t("start")}
       </button>
     );
   }
@@ -94,9 +97,9 @@ export function ContainersCard({ info }: { info: ContainersInfo }) {
   const running = info.list.filter((c) => c.state === "running").length;
   const unhealthy = info.list.filter((c) => c.health === "unhealthy").length;
   const summary = info.available
-    ? `${running} running` +
-      (info.list.length > running ? ` · ${info.list.length - running} stopped` : "") +
-      (unhealthy ? ` · ${unhealthy} unhealthy` : "")
+    ? t("nRunning", { count: running }) +
+      (info.list.length > running ? t("nStopped", { count: info.list.length - running }) : "") +
+      (unhealthy ? t("nUnhealthy", { count: unhealthy }) : "")
     : "";
   const cols = ctl ? 8 : 7;
   const host = location.hostname;
@@ -104,31 +107,35 @@ export function ContainersCard({ info }: { info: ContainersInfo }) {
   return (
     <article className="card wide">
       <div className="card-head">
-        <h2 className="h2">Apps and containers</h2>
+        <h2 className="h2">{t("apps")}</h2>
         <span className="label">{summary}</span>
       </div>
       {!info.available && (
-        <Notice tone="info" title="No container data" body={info.error || "Container information unavailable."} />
+        <Notice tone="info" title={t("noContainerData")} body={info.error || t("containerUnavailable")} />
       )}
       {failed && (
         <div role="alert" className="ctl-error">
-          <Notice tone="crit" title={`Could not ${failed.action} ${failed.label}`} body={failed.message} />
+          <Notice
+            tone="crit"
+            title={t(failed.action === "start" ? "couldNotStart" : "couldNotStop", { label: failed.label })}
+            body={failed.message}
+          />
         </div>
       )}
       <div className="table-wrap">
         <table className="table containers-table">
           <thead>
             <tr>
-              <th>App / container</th>
-              <th>State</th>
-              <th>Ports</th>
-              <th>Uptime</th>
+              <th>{t("appContainer")}</th>
+              <th>{t("state")}</th>
+              <th>{t("ports")}</th>
+              <th>{t("uptime")}</th>
               <th className="num">CPU</th>
-              <th className="num">Memory</th>
-              <th>Image</th>
+              <th className="num">{t("memory")}</th>
+              <th>{t("image")}</th>
               {ctl && (
                 <th>
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{t("actions")}</span>
                 </th>
               )}
             </tr>
@@ -137,7 +144,7 @@ export function ContainersCard({ info }: { info: ContainersInfo }) {
             {info.available && !info.list.length && (
               <tr>
                 <td colSpan={cols} className="fg3">
-                  No containers.
+                  {t("noContainers")}
                 </td>
               </tr>
             )}
@@ -171,9 +178,9 @@ export function ContainersCard({ info }: { info: ContainersInfo }) {
                       </span>
                     </td>
                     <td>
-                      <Ports c={c} mod={mod} host={host} />
+                      <Ports c={c} mod={mod} host={host} local={t("local")} hostNetwork={t("hostNetwork")} />
                     </td>
-                    <td>{c.state === "running" ? age : <span className="fg3">{age} ago</span>}</td>
+                    <td>{c.state === "running" ? age : <span className="fg3">{t("agoTime", { time: age })}</span>}</td>
                     <td className="num">{c.cpuPercent == null ? "--" : `${fmtNum(c.cpuPercent, 1)}%`}</td>
                     <td className="num">{c.memoryBytes == null ? "--" : fmtBytes(c.memoryBytes)}</td>
                     <td className="fg2">{(c.image || "--").replace(/^localhost\//, "")}</td>
@@ -189,16 +196,28 @@ export function ContainersCard({ info }: { info: ContainersInfo }) {
 }
 
 /** Modules are reached under their path in this app; their own port is loopback only. */
-function Ports({ c, mod, host }: { c: ContainerInfo; mod: ModuleStatus | undefined; host: string }) {
+function Ports({
+  c,
+  mod,
+  host,
+  local,
+  hostNetwork,
+}: {
+  c: ContainerInfo;
+  mod: ModuleStatus | undefined;
+  host: string;
+  local: string;
+  hostNetwork: string;
+}) {
   if (mod) {
     return (
       <>
         {c.state === "running" ? <Link to={mod.path}>{mod.path}</Link> : mod.path}
-        {c.ports.length > 0 && <span className="fg3"> ({c.ports.map((p) => p.hostPort).join(", ")}, local)</span>}
+        {c.ports.length > 0 && <span className="fg3"> ({c.ports.map((p) => p.hostPort).join(", ")}, {local})</span>}
       </>
     );
   }
-  if (!c.ports.length) return c.hostNetwork ? <span className="fg3">host network</span> : <>--</>;
+  if (!c.ports.length) return c.hostNetwork ? <span className="fg3">{hostNetwork}</span> : <>--</>;
   return (
     <>
       {c.ports.map((p, i) => (

@@ -1,3 +1,5 @@
+import { translate } from "../../app/i18n";
+import { filesMessages } from "./messages";
 import { useCallback, useRef, useState } from "react";
 
 /** Where a file's bytes live: core serves them itself. */
@@ -71,7 +73,7 @@ export function useUploads(onDone: () => void) {
       }
       finish({ state: xhr.status === 409 ? "exists" : "failed", error: message });
     };
-    xhr.onerror = () => finish({ state: "failed", error: "The connection to the Pi was lost." });
+    xhr.onerror = () => finish({ state: "failed", error: translate(filesMessages)("connectionLost") });
     xhr.onabort = () => finish({ state: "cancelled", error: undefined });
     patch(next.id, { state: "sending", sent: 0 });
     xhr.send(next.file);

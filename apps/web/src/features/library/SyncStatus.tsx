@@ -6,12 +6,14 @@ import {
   useLibrarySync,
   type LibrarySync,
 } from "@outpost/api-client";
-import { ago, bytes } from "@outpost/ui/outpost.js";
+import { ago, bytes } from "../../app/format";
 import type { StatusState } from "@outpost/ui/outpost.js";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { isRunning, useModule } from "../modules/useModules";
 import { Badge, Banner, Icon, Progress } from "../../ui/outpost";
+import { translate, useT } from "../../app/i18n";
+import { libraryMessages } from "./messages";
 
 /**
  * The knowledge container's background sync (the selected books). Polled
@@ -47,18 +49,15 @@ export function useSync() {
 
 /** Badge state and label for the sync. */
 export function syncBadge(sync: LibrarySync | undefined): { tone: StatusState; label: string } | null {
+  const t = translate(libraryMessages);
   if (!sync || sync.state === "unknown") return null;
-  if (sync.state === "running") return { tone: "info", label: "Syncing" };
-  if (sync.result === "problems") return { tone: "cau", label: "Sync problems" };
-  if (sync.result === "interrupted") return { tone: "cau", label: "Sync interrupted" };
-  return { tone: "ok", label: "Up to date" };
+  if (sync.state === "running") return { tone: "info", label: t("syncing") };
+  if (sync.result === "problems") return { tone: "cau", label: t("syncProblems") };
+  if (sync.result === "interrupted") return { tone: "cau", label: t("syncInterrupted") };
+  return { tone: "ok", label: t("upToDate") };
 }
 
-const PHASE: Record<string, string> = {
-  checking: "Checking which books are missing",
-  catalog: "Reading the Kiwix catalog",
-  downloading: "Downloading",
-};
+const PHASES = ["checking", "catalog", "downloading"] as const;
 
 /** Strip item + the sync card: what is downloading and how far, or how the last sync ended. */
 /** Start the sync now (update: also newer versions); re-reads the status. */
@@ -83,21 +82,23 @@ export function useStartSync() {
 }
 
 export function SyncStatus({ sync }: { sync: LibrarySync | undefined }) {
+  const t = useT(libraryMessages);
   const running = sync?.state === "running";
   const retry = useStartSync();
   if (!sync || sync.state === "unknown") return null;
 
   if (running) {
     const ratio = sync.size && sync.downloadedBytes != null ? sync.downloadedBytes / sync.size : null;
-    const step = sync.phase ? (PHASE[sync.phase] ?? "Syncing") : "Syncing";
+    const phase = PHASES.find((p) => p === sync.phase);
+    const step = phase ? t(`phase.${phase}`) : t("syncing");
     return (
       <div className="card lib-sync" role="status" aria-live="polite">
         <div className="lib-sync-head">
           <Badge state="info" className="badge-sm">
-            Syncing
+            {t("syncing")}
           </Badge>
           <span className="label">
-            {sync.phase === "downloading" && sync.count ? `Book ${sync.index} of ${sync.count}` : step}
+            {sync.phase === "downloading" && sync.count ? t("bookOf", { index: sync.index ?? 0, count: sync.count }) : step}
           </span>
         </div>
         {sync.phase === "downloading" && sync.file ? (
@@ -106,20 +107,17 @@ export function SyncStatus({ sync }: { sync: LibrarySync | undefined }) {
             {ratio !== null && <Progress ratio={Math.min(1, ratio)} />}
             <div className="body-sm fg2">
               {ratio !== null && sync.downloadedBytes != null && sync.size
-                ? `About ${bytes(sync.downloadedBytes)} of ${bytes(sync.size)}`
+                ? t("aboutOf", { done: bytes(sync.downloadedBytes), total: bytes(sync.size) })
                 : sync.size
                   ? bytes(sync.size)
                   : ""}
-              {sync.failed ? ` · ${sync.failed} failed so far` : ""}
+              {sync.failed ? ` · ${t("failedSoFar", { count: sync.failed })}` : ""}
             </div>
           </>
         ) : (
           <div className="body-sm fg2">{step}…</div>
         )}
-        <p className="help">
-          Downloading in the background. Each book appears in the list as soon as it is complete; the library stays
-          usable meanwhile.
-        </p>
+        <p className="help">{t("background")}</p>
       </div>
     );
   }
@@ -128,17 +126,17 @@ export function SyncStatus({ sync }: { sync: LibrarySync | undefined }) {
     return (
       <Banner
         tone="cau"
-        title={sync.result === "problems" ? "The last sync had problems" : "The last sync was interrupted"}
+        title={sync.result === "problems" ? t("lastProblems") : t("lastInterrupted")}
         action={
           <button type="button" className="btn" disabled={retry.busy} onClick={() => void retry.start()}>
             <Icon name="refresh" />
-            Retry
+            {t("retry")}
           </button>
         }
       >
         {sync.message ?? ""}
         {sync.updatedAt ? ` (${ago(sync.updatedAt).toLowerCase()})` : ""}
-        {retry.error ? ` Retry failed: ${retry.error}` : ""}
+        {retry.error ? ` ${t("retryFailed", { error: retry.error })}` : ""}
       </Banner>
     );
   }

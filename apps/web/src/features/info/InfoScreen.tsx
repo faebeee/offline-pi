@@ -5,9 +5,14 @@ import { Screen } from "../../app/Screen";
 import { Banner, Icon, Illustration } from "../../ui/outpost";
 import { Markdown } from "./Markdown";
 import "./info.css";
+import { useT } from "../../app/i18n";
+import { moduleMessages } from "../modules/messages";
+import { infoMessages } from "./messages";
 
 /** The Info module: the Markdown files of docs/, with chapters and search. */
 export function InfoScreen({ slug }: { slug: string }) {
+  const t = useT(infoMessages);
+  const infoLabel = useT(moduleMessages)("label.info");
   const index = useInfoIndex();
   const page = useInfoPage({ slug });
   const entries = index.data?.entries ?? [];
@@ -25,9 +30,9 @@ export function InfoScreen({ slug }: { slug: string }) {
   }, [loaded]);
 
   return (
-    <Screen module="info" title={page.data?.title ?? "Info"}>
+    <Screen module="info" title={page.data?.title ?? infoLabel}>
       <div className="docs">
-        <aside className="docs-side" aria-label="Documentation">
+        <aside className="docs-side" aria-label={t("documentation")}>
           <Toc
             entries={entries}
             current={page.data?.slug ?? slug}
@@ -42,25 +47,26 @@ export function InfoScreen({ slug }: { slug: string }) {
               <Illustration name="lost" className="gate-art" />
               <Banner
                 tone="info"
-                title="This page does not exist"
+                title={t("notExist")}
                 action={
                   <Link to="/info/$" params={{ _splat: "" }} className="btn">
-                    Contents
+                    {t("contents")}
                   </Link>
                 }
               >
-                It may have been moved or renamed. The files are in the project's docs/ folder.
+                {t("moved")}
               </Banner>
             </>
           ) : !page.data ? (
-            <p className="label">Loading…</p>
+            <p className="label">{t("loading")}</p>
           ) : (
             <>
+              {t("englishOnly") && <p className="help docs-lang">{t("englishOnly")}</p>}
               {page.data.trail.length > 0 && (
-                <nav className="docs-trail label" aria-label="Chapter">
-                  {page.data.trail.map((t) => (
-                    <Link key={t.slug} to="/info/$" params={{ _splat: t.slug }}>
-                      {t.title}
+                <nav className="docs-trail label" aria-label={t("chapter")}>
+                  {page.data.trail.map((c) => (
+                    <Link key={c.slug} to="/info/$" params={{ _splat: c.slug }}>
+                      {c.title}
                     </Link>
                   ))}
                 </nav>
@@ -85,9 +91,10 @@ export function InfoScreen({ slug }: { slug: string }) {
 }
 
 function Pager({ entry, dir }: { entry: InfoEntry; dir: "prev" | "next" }) {
+  const t = useT(infoMessages);
   return (
     <Link to="/info/$" params={{ _splat: entry.slug }} className={`docs-pager-link is-${dir}`}>
-      <span className="label">{dir === "prev" ? "Previous" : "Next"}</span>
+      <span className="label">{dir === "prev" ? t("previous") : t("next")}</span>
       <span className="docs-pager-title">{entry.title}</span>
     </Link>
   );
@@ -108,6 +115,7 @@ function Toc({
   version: string | null;
   changelog: string | null;
 }) {
+  const t = useT(infoMessages);
   const [query, setQuery] = useState("");
   const q = useDeferredValue(query.trim());
   const searching = q.length >= 2;
@@ -124,8 +132,8 @@ function Toc({
     <details className="docs-toc" open={wide || open} onToggle={(e) => !wide && setOpen(e.currentTarget.open)}>
       <summary className="docs-toc-summary">
         <Icon name="list" />
-        <span>{currentEntry ? currentEntry.title : "Contents"}</span>
-        <span className="label">{entries.length} pages</span>
+        <span>{currentEntry ? currentEntry.title : t("contents")}</span>
+        <span className="label">{t("pages", { count: entries.length })}</span>
       </summary>
 
       <div className="docs-toc-body">
@@ -134,8 +142,8 @@ function Toc({
           <input
             className="input"
             type="search"
-            placeholder="Search the docs"
-            aria-label="Search the documentation"
+            placeholder={t("search")}
+            aria-label={t("searchLabel")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -143,7 +151,7 @@ function Toc({
 
         {searching ? (
           <ul className="docs-hits" aria-live="polite">
-            {search.data?.hits.length === 0 && <li className="help">Nothing found for “{q}”.</li>}
+            {search.data?.hits.length === 0 && <li className="help">{t("nothing", { query: q })}</li>}
             {search.data?.hits.map((h) => (
               <li key={h.slug}>
                 <Link to="/info/$" params={{ _splat: h.slug }} className="docs-hit" onClick={() => setQuery("")}>
@@ -165,7 +173,7 @@ function Toc({
                   aria-current={e.slug === current ? "page" : undefined}
                   className="docs-link"
                 >
-                  {e.depth === 0 ? "Start" : e.title}
+                  {e.depth === 0 ? t("start") : e.title}
                 </Link>
               </li>
             ))}
@@ -177,7 +185,7 @@ function Toc({
             <span>Outpost {version}</span>
             {changelog && (
               <Link to="/info/$" params={{ _splat: changelog }}>
-                Changelog
+                {t("changelog")}
               </Link>
             )}
           </p>

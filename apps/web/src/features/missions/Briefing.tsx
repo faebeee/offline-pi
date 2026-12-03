@@ -11,6 +11,8 @@ import { titleOf as noteTitle } from "../notes/tree";
 import "../notes/notes.css";
 import { LIMITS } from "./lib";
 import type { MissionDraft } from "./useMissionDraft";
+import { useT } from "../../app/i18n";
+import { missionsMessages } from "./messages";
 
 /** The briefing (rich text, the Notes editor) and the notes the mission refers to. */
 export function Briefing({ m }: { m: MissionDraft }) {
@@ -26,13 +28,14 @@ export function Briefing({ m }: { m: MissionDraft }) {
 }
 
 function BriefingEditor({ m }: { m: MissionDraft }) {
+  const t = useT(missionsMessages);
   const ref = useRef(m);
   ref.current = m;
   const editor = useEditor({
     extensions: EXTENSIONS,
     content: m.draft.briefing as JSONContent,
     editorProps: {
-      attributes: { class: "doc notes-doc", "aria-label": "Briefing", "aria-multiline": "true", role: "textbox" },
+      attributes: { class: "doc notes-doc", "aria-label": t("briefing"), "aria-multiline": "true", role: "textbox" },
     },
     onCreate: ({ editor: e }) => ref.current.settleBriefing(e.getJSON() as Record<string, unknown>),
     onUpdate: ({ editor: e }) => ref.current.change({ briefing: e.getJSON() as Record<string, unknown> }),
@@ -46,6 +49,7 @@ function BriefingEditor({ m }: { m: MissionDraft }) {
 }
 
 function LinkedNotes({ m }: { m: MissionDraft }) {
+  const t = useT(missionsMessages);
   const running = isRunning(useModule("notes"));
   const list = useNotesList({ query: { enabled: running } });
   const qc = useQueryClient();
@@ -72,7 +76,7 @@ function LinkedNotes({ m }: { m: MissionDraft }) {
     <section className="card" aria-labelledby="mission-notes-title">
       <div className="card-head">
         <h3 className="label" id="mission-notes-title">
-          Linked notes · {ids.length}
+          {t("linkedNotes", { count: ids.length })}
         </h3>
       </div>
 
@@ -87,16 +91,16 @@ function LinkedNotes({ m }: { m: MissionDraft }) {
                     <Icon name="edit" />
                     <span className="row-main">
                       <span className="row-title">{noteTitle(note)}</span>
-                      {note.sync && <span className="row-meta">Shared</span>}
+                      {note.sync && <span className="row-meta">{t("shared")}</span>}
                     </span>
                   </Link>
                 ) : (
                   <span className="row static">
                     <Icon name="offline" />
                     <span className="row-main">
-                      <span className="row-title fg2">{list.isSuccess ? "Not here any more" : "Note"}</span>
+                      <span className="row-title fg2">{list.isSuccess ? t("notHere") : t("noteWord")}</span>
                       <span className="row-meta">
-                        {list.isSuccess ? "Deleted, or not synced to this outpost" : running ? "Loading" : "Notes is not running"}
+                        {list.isSuccess ? t("notSynced") : running ? t("loading") : t("notesNotRunning")}
                       </span>
                     </span>
                   </span>
@@ -104,7 +108,7 @@ function LinkedNotes({ m }: { m: MissionDraft }) {
                 <button
                   type="button"
                   className="btn btn-icon"
-                  aria-label={`Remove link to ${note ? noteTitle(note) : "this note"}`}
+                  aria-label={t("removeLink", { title: note ? noteTitle(note) : t("thisNote") })}
                   onClick={() => remove(nid)}
                 >
                   <Icon name="close" />
@@ -114,27 +118,27 @@ function LinkedNotes({ m }: { m: MissionDraft }) {
           })}
         </ul>
       ) : (
-        <p className="help">Link notes the team should read: routes, contacts, how-tos.</p>
+        <p className="help">{t("linkHelp")}</p>
       )}
 
       {running ? (
         <div className="vstack">
           <label className="search">
             <Icon name="search" />
-            <span className="sr-only">Find a note to link</span>
+            <span className="sr-only">{t("findNote")}</span>
             <input
               className="input"
               type="search"
-              placeholder={full ? `At most ${LIMITS.notes} notes` : "Find a note to link"}
+              placeholder={full ? t("atMostNotes", { count: LIMITS.notes }) : t("findNote")}
               autoComplete="off"
               disabled={full}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
-          {query.trim() && matches.length === 0 && <p className="help">No other note matches “{query.trim()}”.</p>}
+          {query.trim() && matches.length === 0 && <p className="help">{t("noOtherNote", { q: query.trim() })}</p>}
           {matches.length > 0 && (
-            <ul className="list" aria-label="Notes to link">
+            <ul className="list" aria-label={t("notesToLink")}>
               {matches.map((n) => (
                 <li key={n.id}>
                   <button type="button" className="row" onClick={() => add(n)}>
@@ -149,7 +153,7 @@ function LinkedNotes({ m }: { m: MissionDraft }) {
           )}
         </div>
       ) : (
-        <p className="help">Notes is not running, so no notes can be linked now.</p>
+        <p className="help">{t("cantLink")}</p>
       )}
     </section>
   );

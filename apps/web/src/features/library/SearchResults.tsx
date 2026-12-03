@@ -4,11 +4,14 @@ import { Link } from "@tanstack/react-router";
 import { Banner, Icon } from "../../ui/outpost";
 import { scopeParams, searchScopes } from "./books";
 import type { LibrarySearch } from "./Library";
+import { formatNumber, useT } from "../../app/i18n";
+import { libraryMessages } from "./messages";
 
 export const PAGE = 25;
 
 /** Full-text hits for ?q=&scope=&start=, paged; each opens in the reader. */
 export function SearchResults({ books, search }: { books: Book[] | undefined; search: LibrarySearch }) {
+  const t = useT(libraryMessages);
   const q = search.q ?? "";
   const start = Math.max(0, search.start ?? 0);
   const scopes = searchScopes(books ?? []);
@@ -26,22 +29,26 @@ export function SearchResults({ books, search }: { books: Book[] | undefined; se
   const clear = (
     <Link to="/library" className="btn">
       <Icon name="back" />
-      All books
+      {t("allBooksBack")}
     </Link>
   );
 
   let body: React.ReactNode = null;
   if (books && !params) {
-    body = <Banner tone="info" title="Nothing to search">No installed book has a full-text index.</Banner>;
+    body = (
+      <Banner tone="info" title={t("nothingToSearch")}>
+        {t("noFullText")}
+      </Banner>
+    );
   } else if (result.error) {
     body = (
       <Banner
         tone="crit"
-        title="Search failed"
+        title={t("searchFailed")}
         action={
           <button type="button" className="btn btn-crit" onClick={() => void result.refetch()}>
             <Icon name="refresh" />
-            Retry
+            {t("retry")}
           </button>
         }
       >
@@ -49,15 +56,13 @@ export function SearchResults({ books, search }: { books: Book[] | undefined; se
       </Banner>
     );
   } else if (!data) {
-    body = <p className="label">Searching…</p>;
+    body = <p className="label">{t("searching")}</p>;
   } else if (!data.hits.length) {
     body = (
       <div className="empty">
         <Icon name="search" />
-        <h3 className="empty-title">No results</h3>
-        <p>
-          Nothing in {scope?.label ?? "the library"} matches “{q}”. Try other words, or another language or book.
-        </p>
+        <h3 className="empty-title">{t("noResults")}</h3>
+        <p>{t("nothingMatches", { scope: scope?.label ?? t("theLibrary"), q })}</p>
       </div>
     );
   } else {
@@ -71,7 +76,7 @@ export function SearchResults({ books, search }: { books: Book[] | undefined; se
                 <span className="row-main">
                   <span className="row-title">{h.title}</span>
                   <span className="row-meta">
-                    {[h.book, h.wordCount ? `${h.wordCount.toLocaleString("en-US")} words` : ""].filter(Boolean).join(" · ")}
+                    {[h.book, h.wordCount ? t("words", { n: formatNumber(h.wordCount) }) : ""].filter(Boolean).join(" · ")}
                   </span>
                   {h.snippet && <span className="lib-snippet">{h.snippet}</span>}
                 </span>
@@ -81,21 +86,19 @@ export function SearchResults({ books, search }: { books: Book[] | undefined; se
           ))}
         </ul>
         {(data.start > 0 || last < data.total) && (
-          <nav className="lib-pager" aria-label="Result pages">
+          <nav className="lib-pager" aria-label={t("resultPages")}>
             {data.start > 0 ? (
               <Link to="/library" search={{ ...search, start: Math.max(0, data.start - PAGE) || undefined }} className="btn">
                 <Icon name="back" />
-                Previous
+                {t("previous")}
               </Link>
             ) : (
               <span />
             )}
-            <span className="label">
-              {data.start + 1}–{last} of {data.total.toLocaleString("en-US")}
-            </span>
+            <span className="label">{t("range", { from: data.start + 1, to: last, total: formatNumber(data.total) })}</span>
             {last < data.total ? (
               <Link to="/library" search={{ ...search, start: last }} className="btn">
-                Next
+                {t("next")}
                 <Icon name="chevron" />
               </Link>
             ) : (
@@ -112,10 +115,10 @@ export function SearchResults({ books, search }: { books: Book[] | undefined; se
       <div className="lib-section-head">
         <div className="lib-section-title">
           <h2 className="h2" id="lib-results-title">
-            Results
+            {t("results")}
           </h2>
           <span className="label">
-            {data && !result.isPlaceholderData ? `${data.total.toLocaleString("en-US")} for “${q}”` : `“${q}”`}
+            {data && !result.isPlaceholderData ? t("resultsFor", { total: formatNumber(data.total), q }) : `“${q}”`}
             {scope ? ` · ${scope.label}` : ""}
           </span>
         </div>

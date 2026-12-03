@@ -1,4 +1,6 @@
 import type { InfoEntry } from "@outpost/api-client";
+import { translate } from "../../app/i18n";
+import { infoMessages } from "./messages";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
@@ -72,14 +74,14 @@ function DocLink({ href, file, entries, children }: { href: string; file: string
       );
     case "web":
       return (
-        <a href={t.href} target="_blank" rel="noreferrer noopener" title={`${t.href} (needs internet)`}>
+        <a href={t.href} target="_blank" rel="noreferrer noopener" title={translate(infoMessages)("needsInternet", { href: t.href })}>
           {children}
         </a>
       );
     case "file":
       // not readable in the app: say which file of the project it is
       return (
-        <span className="doc-file" title={`File in the project folder: ${t.path}`}>
+        <span className="doc-file" title={translate(infoMessages)("fileIn", { path: t.path })}>
           {children}
         </span>
       );

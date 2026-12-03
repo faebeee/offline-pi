@@ -7,7 +7,8 @@ import {
   type CatalogBook,
   type LibraryCatalog,
 } from "@outpost/api-client";
-import { bytes, toast } from "@outpost/ui/outpost.js";
+import { toast } from "@outpost/ui/outpost.js";
+import { bytes } from "../../app/format";
 import type { StatusState } from "@outpost/ui/outpost.js";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -17,14 +18,19 @@ import { Badge, Banner, HoldButton, Icon } from "../../ui/outpost";
 import { isRunning, useModule } from "../modules/useModules";
 import { SyncStatus, useStartSync, useSync } from "./SyncStatus";
 import "./library.css";
+import { useT, type T } from "../../app/i18n";
+import { Rich } from "../../app/Rich";
+import { libraryMessages } from "./messages";
+
+type LT = T<(typeof libraryMessages)["en"]>;
 
 const KEY = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/;
 
-const STATE: Record<CatalogBook["state"], { tone: StatusState; label: string } | null> = {
-  installed: { tone: "ok", label: "Installed" },
-  downloading: { tone: "info", label: "Downloading" },
-  queued: { tone: "info", label: "Queued" },
-  missing: { tone: "cau", label: "Not downloaded" },
+const STATE: Record<CatalogBook["state"], StatusState | null> = {
+  installed: "ok",
+  downloading: "info",
+  queued: "info",
+  missing: "cau",
   available: null,
 };
 
@@ -36,19 +42,20 @@ export function useCatalog(syncing: boolean) {
 
 /** Context line: "3 OF 17 BOOKS SELECTED · 120 GB FREE". */
 export function CatalogContext() {
+  const t = useT(libraryMessages);
   const sync = useSync();
   const { data } = useCatalog(sync?.state === "running");
   const books = data?.groups.flatMap((g) => g.books) ?? [];
   const selected = books.filter((b) => b.selected).length;
   return (
     <>
-      <span>Kiwix · downloads to this box</span>
+      <span>{t("downloadsHere")}</span>
       <span>
         {data
-          ? [`${selected} of ${books.length} selected`, data.freeBytes != null ? `${bytes(data.freeBytes)} free` : ""]
+          ? [t("selectedOf", { selected, total: books.length }), data.freeBytes != null ? t("free", { size: bytes(data.freeBytes) }) : ""]
               .filter(Boolean)
               .join(" · ")
-          : "Loading"}
+          : t("loading")}
       </span>
     </>
   );
@@ -60,6 +67,7 @@ export function CatalogContext() {
  * Deleting is an admin's call: a user can only add books.
  */
 export function Catalog({ starter = false }: { starter?: boolean }) {
+  const t = useT(libraryMessages);
   const qc = useQueryClient();
   const sync = useSync();
   const { data, error, refetch, isFetching } = useCatalog(sync?.state === "running");
@@ -117,11 +125,7 @@ export function Catalog({ starter = false }: { starter?: boolean }) {
       setDraft(null);
       setAdded([]);
       toast(
-        remove.length && download.length
-          ? "Selection saved. Books removed, downloads started."
-          : remove.length
-            ? "Selection saved. Books removed."
-            : "Selection saved. Downloads started.",
+        remove.length && download.length ? t("savedBoth") : remove.length ? t("savedRemoved") : t("savedDownloads"),
       );
     } catch (err) {
       setFailure(err instanceof ApiError || err instanceof Error ? err.message : String(err));
@@ -134,11 +138,11 @@ export function Catalog({ starter = false }: { starter?: boolean }) {
     return (
       <Banner
         tone="crit"
-        title="Can't read the book catalog"
+        title={t("cantReadCatalog")}
         action={
           <button type="button" className="btn btn-crit" disabled={isFetching} onClick={() => void refetch()}>
             <Icon name="refresh" />
-            Retry
+            {t("retry")}
           </button>
         }
       >
@@ -146,25 +150,24 @@ export function Catalog({ starter = false }: { starter?: boolean }) {
       </Banner>
     );
   }
-  if (!data) return <div className="body-sm fg3">Loading the catalog…</div>;
+  if (!data) return <div className="body-sm fg3">{t("loadingTheCatalog")}</div>;
 
   // books added by name, not saved yet
   const pending: CatalogBook[] = added
     .filter((k) => !byKey.has(k))
-    .map((k) => ({ key: k, title: k, description: "Added by its Kiwix name.", size: null, language: null, selected: false, state: "available" }));
+    .map((k) => ({ key: k, title: k, description: t("addedByName"), size: null, language: null, selected: false, state: "available" }));
   const groups = pending.length
     ? (() => {
         const other = data.groups.find((g) => g.id === "other");
         const rest = data.groups.filter((g) => g.id !== "other");
-        return [...rest, { id: "other", label: "Other books", books: [...(other?.books ?? []), ...pending] }];
+        return [...rest, { id: "other", label: other?.label ?? t("otherBooks"), books: [...(other?.books ?? []), ...pending] }];
       })()
     : data.groups;
 
   return (
     <>
-      <Banner tone="info" title="Nothing downloads until you choose">
-        Tick the books this box should keep and apply. Downloads need an internet connection and run in the background;
-        each book can be read as soon as it is complete.
+      <Banner tone="info" title={t("nothingUntil")}>
+        {t("nothingUntilBody")}
       </Banner>
 
       <SyncStatus sync={sync} />
@@ -186,6 +189,7 @@ export function Catalog({ starter = false }: { starter?: boolean }) {
             {g.books.map((b) => (
               <BookRow
                 key={b.key}
+                t={t}
                 book={b}
                 checked={chosen.has(b.key)}
                 locked={locked(b) && chosen.has(b.key)}
@@ -197,6 +201,7 @@ export function Catalog({ starter = false }: { starter?: boolean }) {
       ))}
 
       <AddByName
+        t={t}
         known={(k) => byKey.has(k) || added.includes(k)}
         onAdd={(k) => {
           setAdded((a) => [...a, k]);
@@ -204,29 +209,29 @@ export function Catalog({ starter = false }: { starter?: boolean }) {
         }}
       />
 
-      <div className="card lib-apply" role="region" aria-label="Apply selection">
+      <div className="card lib-apply" role="region" aria-label={t("applySelection")}>
         <div className="lib-apply-text">
           <span className="body-sm">
             {changed
               ? [
                   download.length
-                    ? `Download ${download.length} ${download.length === 1 ? "book" : "books"} · ${unknownSize ? "at least " : "about "}${bytes(downloadBytes)}`
+                    ? `${t("downloadN", { count: download.length })} · ${t(unknownSize ? "atLeast" : "about", { size: bytes(downloadBytes) })}`
                     : "",
-                  remove.length ? `Delete ${remove.length} ${remove.length === 1 ? "book" : "books"} · ${bytes(removeBytes)}` : "",
+                  remove.length ? `${t("deleteN", { count: remove.length })} · ${bytes(removeBytes)}` : "",
                 ]
                   .filter(Boolean)
-                  .join(" · ") || "No change to what is on disk"
-              : "No changes"}
+                  .join(" · ") || t("noDiskChange")
+              : t("noChanges")}
           </span>
-          {data.freeBytes != null && <span className="body-sm fg3">{bytes(data.freeBytes)} free on the library disk</span>}
+          {data.freeBytes != null && <span className="body-sm fg3">{t("freeOnDisk", { size: bytes(data.freeBytes) })}</span>}
         </div>
         <div className="lib-apply-actions">
           <button type="button" className="btn btn-ghost" disabled={!changed || busy} onClick={() => setDraft(null)}>
-            Reset
+            {t("reset")}
           </button>
           {remove.length ? (
             <HoldButton
-              label={`Hold to delete ${remove.length} and apply`}
+              label={t("holdDelete", { count: remove.length })}
               onConfirm={() => void apply()}
               disabled={!changed || busy}
               className="btn-crit"
@@ -234,35 +239,34 @@ export function Catalog({ starter = false }: { starter?: boolean }) {
           ) : (
             <button type="button" className="btn btn-primary" disabled={!changed || busy} onClick={() => void apply()}>
               <Icon name="download" />
-              Apply
+              {t("apply")}
             </button>
           )}
         </div>
         {tooBig && (
-          <Banner tone="cau" title="Probably not enough space">
-            The selected downloads need about {bytes(downloadBytes)}, but only {bytes(data.freeBytes)} are free. Books
-            that don't fit are skipped.
+          <Banner tone="cau" title={t("notEnough")}>
+            {t("notEnoughBody", { need: bytes(downloadBytes), free: bytes(data.freeBytes) })}
           </Banner>
         )}
         {failure && (
-          <Banner tone="crit" title="The selection wasn't applied">
+          <Banner tone="crit" title={t("notApplied")}>
             {failure}
           </Banner>
         )}
       </div>
 
       <div className="lib-foot body-sm fg3">
-        <Link to="/library">Back to the library</Link>
+        <Link to="/library">{t("backToLibrary")}</Link>
         {saved.size > 0 && (
           <button
             type="button"
             className="btn btn-ghost btn-sm"
             disabled={updates.busy || sync?.state === "running"}
             onClick={() => void updates.start(true)}
-            title="Downloads newer versions of installed books; the old file is replaced once the new one is complete"
+            title={t("newerHelp")}
           >
             <Icon name="refresh" />
-            Check for newer versions
+            {t("checkNewer")}
           </button>
         )}
         {updates.error && <span>{updates.error}</span>}
@@ -272,11 +276,13 @@ export function Catalog({ starter = false }: { starter?: boolean }) {
 }
 
 function BookRow({
+  t,
   book,
   checked,
   locked,
   onToggle,
 }: {
+  t: LT;
   book: CatalogBook;
   checked: boolean;
   /** kept books a user may not untick (only an admin deletes books) */
@@ -288,7 +294,7 @@ function BookRow({
   const deleting = book.state === "installed" && !checked;
   return (
     <li>
-      <label className="row lib-pick" htmlFor={id} title={locked ? "Only an admin can remove books" : book.key}>
+      <label className="row lib-pick" htmlFor={id} title={locked ? t("onlyAdminRemoves") : book.key}>
         <input id={id} type="checkbox" checked={checked} disabled={locked} onChange={onToggle} />
         <span className="row-main">
           <span className="row-title">{book.title}</span>
@@ -300,30 +306,31 @@ function BookRow({
         <span className="lib-pick-side">
           {deleting ? (
             <Badge state="crit" className="badge-sm">
-              Will be deleted
+              {t("willDelete")}
             </Badge>
           ) : (
-            state && (
-              <Badge state={state.tone} className="badge-sm">
-                {state.label}
+            state &&
+            book.state !== "available" && (
+              <Badge state={state} className="badge-sm">
+                {t(`state.${book.state}`)}
               </Badge>
             )
           )}
-          <span className="row-value">{book.size ? `${book.state === "installed" ? "" : "~"}${bytes(book.size)}` : "Size ?"}</span>
+          <span className="row-value">{book.size ? `${book.state === "installed" ? "" : "~"}${bytes(book.size)}` : t("sizeUnknown")}</span>
         </span>
       </label>
     </li>
   );
 }
 
-function AddByName({ known, onAdd }: { known: (key: string) => boolean; onAdd: (key: string) => void }) {
+function AddByName({ t, known, onAdd }: { t: LT; known: (key: string) => boolean; onAdd: (key: string) => void }) {
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const key = value.trim().replace(/\.zim$/, "").replace(/_\d{4}-\d{2}(-\d{2})?[a-z]?$/, "");
-    if (!KEY.test(key)) return setError("Use the file name from download.kiwix.org, e.g. wikipedia_de_all_nopic.");
-    if (known(key)) return setError("That book is already in the list.");
+    if (!KEY.test(key)) return setError(t("badKey"));
+    if (known(key)) return setError(t("already"));
     setError(null);
     setValue("");
     onAdd(key);
@@ -333,7 +340,7 @@ function AddByName({ known, onAdd }: { known: (key: string) => boolean; onAdd: (
       <div className="lib-search-row">
         <div className="field">
           <label className="label" htmlFor="lib-add">
-            Another book by its Kiwix name
+            {t("byName")}
           </label>
           <input
             className="input"
@@ -347,42 +354,36 @@ function AddByName({ known, onAdd }: { known: (key: string) => boolean; onAdd: (
         </div>
         <button className="btn" type="submit" disabled={!value.trim()}>
           <Icon name="plus" />
-          Add
+          {t("add")}
         </button>
       </div>
-      <p className="help">
-        {error ?? (
-          <>
-            Any file from <span className="mono">download.kiwix.org/zim/</span>, without the date and <span className="mono">.zim</span>.
-            Its size is known once the download starts.
-          </>
-        )}
-      </p>
+      <p className="help">{error ?? <Rich text={t("anyFile")} />}</p>
     </form>
   );
 }
 
 /** The emergency starter set (the books the library's emergency index needs), ticked in one go. */
 function StarterSet({ books, chosen, onTick }: { books: CatalogBook[]; chosen: Set<string>; onTick: () => void }) {
+  const t = useT(libraryMessages);
   const missing = books.filter((b) => !chosen.has(b.key));
   if (!books.length) return null;
   const size = missing.reduce((s, b) => s + (b.size ?? 0), 0);
   return missing.length ? (
     <Banner
       tone="info"
-      title="Emergency starter set"
+      title={t("starterSet")}
       action={
         <button type="button" className="btn" onClick={onTick}>
           <Icon name="ok" />
-          Tick {missing.length === books.length ? "all" : missing.length}
+          {missing.length === books.length ? t("tickAll") : t("tickN", { count: missing.length })}
         </button>
       }
     >
-      {books.map((b) => b.title).join(", ")}: first aid, medicines and water, what the library's emergency topics open.
-      {missing.length < books.length ? ` ${missing.length} not ticked yet,` : ""} about {bytes(size)} to download.
+      {t("starterSetBody", { titles: books.map((b) => b.title).join(", ") })}
+      {missing.length < books.length ? ` ${t("notTicked", { count: missing.length })}` : ""} {t("toDownload", { size: bytes(size) })}
     </Banner>
   ) : (
-    <Banner tone="ok" title="Emergency starter set ticked">
+    <Banner tone="ok" title={t("starterTicked")}>
       {books.map((b) => b.title).join(", ")}.
     </Banner>
   );

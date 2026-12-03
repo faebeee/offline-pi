@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Illustration } from "../ui/outpost";
+import { useT } from "./i18n";
+import { frameMessages } from "./messages";
 
 const KEY = "outpost.booted";
 
@@ -17,6 +19,7 @@ function seen(): boolean {
  * or key ends it, and it is skipped with reduced motion or motion-off.
  */
 export function Boot() {
+  const t = useT(frameMessages);
   const [show, setShow] = useState(
     () =>
       !seen() &&
@@ -48,16 +51,16 @@ export function Boot() {
         <p className="boot-name">Outpost</p>
         <ul className="boot-lines">
           <li>
-            Field terminal <b>Loaded</b>
+            {t("bootTerminal")} <b>{t("bootLoaded")}</b>
           </li>
           <li>
-            Runs from <b>This Pi</b>
+            {t("bootRuns")} <b>{t("bootThisPi")}</b>
           </li>
           <li>
-            Internet <b>Not required</b>
+            {t("bootInternet")} <b>{t("bootNotRequired")}</b>
           </li>
           <li>
-            Core link <b>Opening</b>
+            {t("bootCore")} <b>{t("bootOpening")}</b>
           </li>
         </ul>
       </div>

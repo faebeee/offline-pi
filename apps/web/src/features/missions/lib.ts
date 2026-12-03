@@ -1,5 +1,9 @@
 import type { Mission, MissionSummary, Risk, Waypoint, ChecklistItem } from "@outpost/api-client";
 import type { StatusState } from "@outpost/ui/outpost.js";
+import { translate } from "../../app/i18n";
+import { missionsMessages } from "./messages";
+
+const t = () => translate(missionsMessages);
 
 export type MissionStatus = MissionSummary["status"];
 export type WaypointKind = Waypoint["kind"];
@@ -12,41 +16,55 @@ export const STATUSES: readonly MissionStatus[] = ["active", "ready", "planning"
 export const STATUS_FLOW: readonly MissionStatus[] = ["planning", "ready", "active", "done", "cancelled"];
 
 /** Badge per status: neutral ones carry a neutral icon, never colour alone. */
-export const STATUS_INFO: Record<MissionStatus, { label: string; cls: string; icon: string }> = {
-  planning: { label: "Planning", cls: "", icon: "edit" },
-  ready: { label: "Ready", cls: "badge-info", icon: "info" },
-  active: { label: "Active", cls: "badge-ok", icon: "ok" },
-  done: { label: "Done", cls: "", icon: "ok" },
-  cancelled: { label: "Cancelled", cls: "", icon: "close" },
+export const STATUS_INFO: Record<MissionStatus, { readonly label: string; cls: string; icon: string }> = {
+  planning: { get label() { return t()("status.planning"); }, cls: "", icon: "edit" },
+  ready: { get label() { return t()("status.ready"); }, cls: "badge-info", icon: "info" },
+  active: { get label() { return t()("status.active"); }, cls: "badge-ok", icon: "ok" },
+  done: { get label() { return t()("status.done"); }, cls: "", icon: "ok" },
+  cancelled: { get label() { return t()("status.cancelled"); }, cls: "", icon: "close" },
 };
 
 export const KINDS: readonly WaypointKind[] = ["meeting", "objective", "camp", "water", "danger", "other"];
-/** Label and the letter shown in the marker (shape + letter + word, not colour alone). */
-export const KIND_INFO: Record<WaypointKind, { label: string; letter: string }> = {
-  meeting: { label: "Meeting point", letter: "M" },
-  objective: { label: "Objective", letter: "O" },
-  camp: { label: "Camp", letter: "C" },
-  water: { label: "Water", letter: "W" },
-  danger: { label: "Danger", letter: "!" },
-  other: { label: "Other", letter: "·" },
+/**
+ * Label and the letter shown in the marker (shape + letter + word, not colour alone).
+ * The letter stays the same in every language (it is the marker's shape); the label is translated when read.
+ */
+const kind = (k: WaypointKind, letter: string) => ({ get label() { return t()(`kind.${k}`); }, letter });
+export const KIND_INFO: Record<WaypointKind, { readonly label: string; letter: string }> = {
+  meeting: kind("meeting", "M"),
+  objective: kind("objective", "O"),
+  camp: kind("camp", "C"),
+  water: kind("water", "W"),
+  danger: kind("danger", "!"),
+  other: kind("other", "·"),
 };
 
 export const GROUPS: readonly CheckGroup[] = ["gear", "task", "other"];
-export const GROUP_LABEL: Record<CheckGroup, string> = { gear: "Gear", task: "Tasks", other: "Other" };
+export const GROUP_LABEL: Record<CheckGroup, string> = {
+  get gear() { return t()("group.gear"); },
+  get task() { return t()("group.task"); },
+  get other() { return t()("group.other"); },
+};
 
 export const LEVELS: readonly RiskLevel[] = ["low", "medium", "high"];
-export const LEVEL_INFO: Record<RiskLevel, { label: string; state: StatusState }> = {
-  low: { label: "Low", state: "info" },
-  medium: { label: "Medium", state: "cau" },
-  high: { label: "High", state: "crit" },
+const level = (l: RiskLevel, state: StatusState) => ({ get label() { return t()(`level.${l}`); }, state });
+export const LEVEL_INFO: Record<RiskLevel, { readonly label: string; state: StatusState }> = {
+  low: level("low", "info"),
+  medium: level("medium", "cau"),
+  high: level("high", "crit"),
 };
 
 /** What core keeps per mission (missions.model.ts LIMITS). */
 export const LIMITS = { waypoints: 200, timetable: 300, team: 100, checklist: 500, comms: 50, risks: 100, notes: 50 };
 
-/** core's title for a mission without one */
+/** core's title for a mission without one (stored in English; compared, never shown) */
 export const UNTITLED = "Untitled mission";
-export const titleOf = (m: { title: string }) => m.title.trim() || UNTITLED;
+/** What a mission without a title is called on screen, in the current language. */
+export const untitled = () => t()("untitled");
+export const titleOf = (m: { title: string }) => {
+  const title = m.title.trim();
+  return !title || title === UNTITLED ? untitled() : title;
+};
 
 /**
  * A new entry id (letters, digits, - and _). crypto.randomUUID() only exists
@@ -80,19 +98,17 @@ export function fmtRange(start: string | null, end: string | null): string {
     const sameDay = start.slice(0, 10) === end.slice(0, 10);
     return `${fmtTime(start)}–${sameDay ? end.slice(11) : fmtTime(end)}`;
   }
-  if (start) return `From ${fmtTime(start)}`;
-  if (end) return `Until ${fmtTime(end)}`;
+  if (start) return t()("from", { time: fmtTime(start) });
+  if (end) return t()("until", { time: fmtTime(end) });
   return "";
 }
-
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** "3 waypoints · 5 steps · 4/9 checked" (only what the mission has). */
 export function countsLine(m: Pick<MissionSummary, "waypoints" | "steps" | "checked" | "checks">): string {
   const parts: string[] = [];
-  if (m.waypoints) parts.push(plural(m.waypoints, "waypoint"));
-  if (m.steps) parts.push(plural(m.steps, "step"));
-  if (m.checks) parts.push(`${m.checked}/${m.checks} checked`);
+  if (m.waypoints) parts.push(t()("waypoints", { count: m.waypoints }));
+  if (m.steps) parts.push(t()("steps", { count: m.steps }));
+  if (m.checks) parts.push(t()("checked", { done: m.checked, total: m.checks }));
   return parts.join(" · ");
 }
 

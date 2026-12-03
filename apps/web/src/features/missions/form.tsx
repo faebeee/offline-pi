@@ -4,6 +4,8 @@ import { Dialog } from "../../app/Dialog";
 import { Icon } from "../../ui/outpost";
 import { byTime, type Draft } from "./lib";
 import type { MissionDraft } from "./useMissionDraft";
+import { translate, useT } from "../../app/i18n";
+import { missionsMessages } from "./messages";
 
 /** Label above, the control, helper or error below (DESIGN.md inputs). */
 export function Field({
@@ -89,6 +91,7 @@ export function EntryDialog({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const t = useT(missionsMessages);
   return (
     <Dialog
       title={title}
@@ -111,11 +114,11 @@ export function EntryDialog({
               }}
             >
               <Icon name="trash" />
-              Delete
+              {t("delete")}
             </button>
           )}
           <button type="button" className="btn" onClick={onClose}>
-            Cancel
+            {t("cancel")}
           </button>
           <button type="submit" className="btn btn-primary" disabled={!valid}>
             {saveLabel}
@@ -137,7 +140,7 @@ export type Item<K extends ListField> = Draft[K][number];
  * list). Deleting offers Undo; a deleted waypoint or team member is
  * cleared from the timetable, like core does.
  */
-export function listOps<K extends ListField>(m: MissionDraft, field: K, noun: string) {
+export function listOps<K extends ListField>(m: MissionDraft, field: K) {
   const get = (d: Draft) => d[field] as Item<K>[];
   const set = (d: Draft, list: Item<K>[]): Partial<Draft> => {
     const out = (field === "timetable" ? byTime(list as Draft["timetable"]) : list) as Draft[K];
@@ -172,8 +175,9 @@ export function listOps<K extends ListField>(m: MissionDraft, field: K, noun: st
       });
       if (!removed) return;
       const back = removed;
-      toast(`${noun} deleted.`, {
-        action: "Undo",
+      const t = translate(missionsMessages);
+      toast(t("entryDeleted", { noun: t(`noun.${field}`) }), {
+        action: t("undo"),
         onAction: () =>
           m.change((d) => {
             const list = get(d);

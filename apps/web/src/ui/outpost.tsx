@@ -15,6 +15,27 @@ import {
   THEMES,
 } from "@outpost/ui/outpost.js";
 import { illustration } from "@outpost/ui/illustrations.js";
+import { useT, type T } from "../app/i18n";
+import { frameMessages } from "../app/messages";
+
+type FrameT = T<(typeof frameMessages)["en"]>;
+
+const THEME_KEYS = {
+  dark: ["themeDark", "themeDarkHint"],
+  light: ["themeLight", "themeLightHint"],
+  neon: ["themeNeon", "themeNeonHint"],
+  netrun: ["themeNetrun", "themeNetrunHint"],
+  toxic: ["themeToxic", "themeToxicHint"],
+  red: ["themeRed", "themeRedHint"],
+  term: ["themeTerm", "themeTermHint"],
+  paper: ["themePaper", "themePaperHint"],
+} as const satisfies Record<Theme, readonly [keyof (typeof frameMessages)["en"], keyof (typeof frameMessages)["en"]]>;
+
+/** A theme's name and hint in the current language. */
+function themeText(t: FrameT, id: Theme): { label: string; hint: string } {
+  const [label, hint] = THEME_KEYS[id];
+  return { label: t(label), hint: t(hint) };
+}
 
 /** Sprite icon, decorative unless the parent labels it. */
 export function Icon({ name, className = "" }: { name: string; className?: string }) {
@@ -76,14 +97,16 @@ export function HoldButton({
   disabled?: boolean;
   className?: string;
 }) {
+  const t = useT(frameMessages);
   const ref = useRef<HTMLButtonElement>(null);
   const confirm = useRef(onConfirm);
   confirm.current = onConfirm;
+  const ariaLabel = t("holdToConfirm", { label });
 
   useEffect(() => {
     if (!ref.current) return;
-    return holdToConfirm(ref.current, () => confirm.current(), { label });
-  }, [label]);
+    return holdToConfirm(ref.current, () => confirm.current(), { label, ariaLabel });
+  }, [label, ariaLabel]);
 
   return <button ref={ref} type="button" className={`btn hold ${className}`.trim()} disabled={disabled} />;
 }
@@ -128,10 +151,11 @@ export function Banner({
  * light) opens a dialog with every theme. A choice applies at once.
  */
 export function ThemeToggle() {
+  const t = useT(frameMessages);
   const theme = useTheme();
-  const current = THEMES.find((t) => t.id === theme) ?? THEMES[0]!;
+  const current = THEMES.find((x) => x.id === theme) ?? THEMES[0]!;
   const [open, setOpen] = useState(false);
-  const label = `Theme: ${current.label}. Change theme`;
+  const label = t("themeButton", { name: themeText(t, current.id).label });
   return (
     <>
       <button
@@ -150,6 +174,7 @@ export function ThemeToggle() {
 }
 
 function ThemeDialog({ current, onClose }: { current: Theme; onClose: () => void }) {
+  const t = useT(frameMessages);
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -170,23 +195,23 @@ function ThemeDialog({ current, onClose }: { current: Theme; onClose: () => void
     >
       <div className="dialog-head">
         <h2 className="h2" id="theme-title">
-          Theme
+          {t("theme")}
         </h2>
-        <button type="button" className="btn btn-icon" aria-label="Close" onClick={onClose}>
+        <button type="button" className="btn btn-icon" aria-label={t("close")} onClick={onClose}>
           <Icon name="close" />
         </button>
       </div>
       <div className="theme-list" role="radiogroup" aria-labelledby="theme-title">
-        {THEMES.map((t) => (
+        {THEMES.map((th) => (
           <button
-            key={t.id}
+            key={th.id}
             type="button"
             role="radio"
-            aria-checked={t.id === current}
+            aria-checked={th.id === current}
             className="theme-option"
-            onClick={() => applyTheme(t.id)}
+            onClick={() => applyTheme(th.id)}
           >
-            <span className={`theme-swatch t-${t.id}`} aria-hidden="true">
+            <span className={`theme-swatch t-${th.id}`} aria-hidden="true">
               <span>Aa</span>
               <span />
               <span />
@@ -194,8 +219,8 @@ function ThemeDialog({ current, onClose }: { current: Theme; onClose: () => void
               <span />
             </span>
             <span className="theme-option-text">
-              <span className="theme-option-name">{t.label}</span>
-              <span className="theme-option-hint">{t.hint}</span>
+              <span className="theme-option-name">{themeText(t, th.id).label}</span>
+              <span className="theme-option-hint">{themeText(t, th.id).hint}</span>
             </span>
             <Icon name="ok" className="theme-option-check" />
           </button>

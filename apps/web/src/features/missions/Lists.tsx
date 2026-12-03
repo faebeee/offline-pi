@@ -4,6 +4,8 @@ import { Badge, Icon, Progress } from "../../ui/outpost";
 import { EntryDialog, Field, listOps, SectionEmpty, Seg } from "./form";
 import { GROUP_LABEL, GROUPS, LEVEL_INFO, LEVELS, LIMITS, newId, type CheckGroup, type RiskLevel } from "./lib";
 import type { MissionDraft } from "./useMissionDraft";
+import { useT } from "../../app/i18n";
+import { missionsMessages } from "./messages";
 
 function ListHead({ label, add, full, onAdd }: { label: string; add: string; full: boolean; onAdd: () => void }) {
   return (
@@ -20,15 +22,16 @@ function ListHead({ label, add, full, onAdd }: { label: string; add: string; ful
 /* ---------------------------------------------------------------- team --- */
 
 export function Team({ m }: { m: MissionDraft }) {
-  const ops = listOps(m, "team", "Team member");
+  const tr = useT(missionsMessages);
+  const ops = listOps(m, "team");
   const team = m.draft.team;
   const [editing, setEditing] = useState<TeamMember | "new" | null>(null);
   return (
     <div className="mission-section">
-      <ListHead label={`Team · ${team.length}`} add="Add person" full={team.length >= LIMITS.team} onAdd={() => setEditing("new")} />
+      <ListHead label={tr("teamHead", { count: team.length })} add={tr("addPerson")} full={team.length >= LIMITS.team} onAdd={() => setEditing("new")} />
       {team.length === 0 ? (
-        <SectionEmpty icon="users" title="No team yet">
-          Add who takes part, their role, callsign and how to reach them.
+        <SectionEmpty icon="users" title={tr("noTeam")}>
+          {tr("noTeamBody")}
         </SectionEmpty>
       ) : (
         <ul className="list">
@@ -40,7 +43,7 @@ export function Team({ m }: { m: MissionDraft }) {
                 </span>
                 <span className="row-main">
                   <span className="row-title">{t.name}</span>
-                  <span className="row-meta">{[t.role, t.callsign].filter(Boolean).join(" · ") || "No role"}</span>
+                  <span className="row-meta">{[t.role, t.callsign].filter(Boolean).join(" · ") || tr("noRole")}</span>
                 </span>
                 {t.contact && <span className="row-value mission-value">{t.contact}</span>}
               </button>
@@ -71,14 +74,15 @@ function MemberDialog({
   onDelete?: () => void;
   onClose: () => void;
 }) {
+  const tr = useT(missionsMessages);
   const [name, setName] = useState(member?.name ?? "");
   const [role, setRole] = useState(member?.role ?? "");
   const [callsign, setCallsign] = useState(member?.callsign ?? "");
   const [contact, setContact] = useState(member?.contact ?? "");
   return (
     <EntryDialog
-      title={member ? "Edit team member" : "New team member"}
-      saveLabel={member ? "Save" : "Add person"}
+      title={member ? tr("editMember") : tr("newMember")}
+      saveLabel={member ? tr("save") : tr("addPerson")}
       valid={!!name.trim()}
       onClose={onClose}
       onDelete={onDelete}
@@ -86,14 +90,14 @@ function MemberDialog({
         onSave({ id: member?.id ?? newId(), name: name.trim(), role: role.trim(), callsign: callsign.trim(), contact: contact.trim() })
       }
     >
-      <Field label="Name">
+      <Field label={tr("name")}>
         {(id) => <input id={id} className="input" maxLength={60} autoComplete="off" autoFocus required value={name} onChange={(e) => setName(e.target.value)} />}
       </Field>
-      <Field label="Role">
-        {(id) => <input id={id} className="input" maxLength={60} autoComplete="off" placeholder="Lead, medic, driver" value={role} onChange={(e) => setRole(e.target.value)} />}
+      <Field label={tr("role")}>
+        {(id) => <input id={id} className="input" maxLength={60} autoComplete="off" placeholder={tr("rolePlaceholder")} value={role} onChange={(e) => setRole(e.target.value)} />}
       </Field>
       <div className="mission-pair">
-        <Field label="Callsign">
+        <Field label={tr("callsign")}>
           {(id) => (
             <input
               id={id}
@@ -106,7 +110,7 @@ function MemberDialog({
             />
           )}
         </Field>
-        <Field label="Contact" help="Phone, radio or where to find them.">
+        <Field label={tr("contact")} help={tr("contactHelp")}>
           {(id) => <input id={id} className="input" maxLength={100} autoComplete="off" value={contact} onChange={(e) => setContact(e.target.value)} />}
         </Field>
       </div>
@@ -117,18 +121,19 @@ function MemberDialog({
 /* ----------------------------------------------------------- checklist --- */
 
 export function Checklist({ m }: { m: MissionDraft }) {
-  const ops = listOps(m, "checklist", "Item");
+  const tr = useT(missionsMessages);
+  const ops = listOps(m, "checklist");
   const list = m.draft.checklist;
   const [editing, setEditing] = useState<ChecklistItem | { group: CheckGroup } | null>(null);
   const done = list.filter((c) => c.done).length;
   const full = list.length >= LIMITS.checklist;
   return (
     <div className="mission-section">
-      <ListHead label={`Checklist · ${done}/${list.length} done`} add="Add item" full={full} onAdd={() => setEditing({ group: "gear" })} />
+      <ListHead label={tr("checklistHead", { done, total: list.length })} add={tr("addItem")} full={full} onAdd={() => setEditing({ group: "gear" })} />
       {list.length > 0 && <Progress ratio={done / list.length} />}
       {list.length === 0 ? (
-        <SectionEmpty icon="crate" title="Nothing to check yet">
-          List the gear to pack and the tasks to do before and during the mission.
+        <SectionEmpty icon="crate" title={tr("noItems")}>
+          {tr("noItemsBody")}
         </SectionEmpty>
       ) : (
         GROUPS.map((g) => {
@@ -146,10 +151,10 @@ export function Checklist({ m }: { m: MissionDraft }) {
                   className="btn btn-sm btn-ghost"
                   disabled={full}
                   onClick={() => setEditing({ group: g })}
-                  aria-label={`Add to ${GROUP_LABEL[g]}`}
+                  aria-label={tr("addTo", { group: GROUP_LABEL[g] })}
                 >
                   <Icon name="plus" />
-                  Add
+                  {tr("add")}
                 </button>
               </div>
               <ul className="list">
@@ -159,7 +164,7 @@ export function Checklist({ m }: { m: MissionDraft }) {
                       <input
                         type="checkbox"
                         checked={c.done}
-                        aria-label={`Done: ${c.text}`}
+                        aria-label={tr("doneLabel", { text: c.text })}
                         onChange={(e) => ops.patch(c.id, { done: e.target.checked })}
                       />
                     </label>
@@ -189,7 +194,7 @@ export function Checklist({ m }: { m: MissionDraft }) {
   );
 }
 
-const GROUP_OPTIONS = GROUPS.map((g) => ({ value: g, label: GROUP_LABEL[g] }));
+
 
 function ItemDialog({
   item,
@@ -204,24 +209,26 @@ function ItemDialog({
   onDelete?: () => void;
   onClose: () => void;
 }) {
+  const tr = useT(missionsMessages);
+  const GROUP_OPTIONS = GROUPS.map((g) => ({ value: g, label: GROUP_LABEL[g] }));
   const [text, setText] = useState(item?.text ?? "");
   const [group, setGroup] = useState<CheckGroup>(item?.group ?? startGroup);
   const [quantity, setQuantity] = useState(item?.quantity ?? "");
   const [done, setDone] = useState(item?.done ?? false);
   return (
     <EntryDialog
-      title={item ? "Edit item" : "New item"}
-      saveLabel={item ? "Save item" : "Add item"}
+      title={item ? tr("editItem") : tr("newItem")}
+      saveLabel={item ? tr("saveItem") : tr("addItem")}
       valid={!!text.trim()}
       onClose={onClose}
       onDelete={onDelete}
       onSave={() => onSave({ id: item?.id ?? newId(), text: text.trim(), group, quantity: quantity.trim(), done })}
     >
       <div className="field">
-        <span className="label">Group</span>
-        <Seg<CheckGroup> label="Group" value={group} options={GROUP_OPTIONS} onChange={setGroup} />
+        <span className="label">{tr("group")}</span>
+        <Seg<CheckGroup> label={tr("group")} value={group} options={GROUP_OPTIONS} onChange={setGroup} />
       </div>
-      <Field label="Item">
+      <Field label={tr("item")}>
         {(id) => (
           <input
             id={id}
@@ -230,18 +237,18 @@ function ItemDialog({
             autoComplete="off"
             autoFocus
             required
-            placeholder={group === "gear" ? "Water filter" : group === "task" ? "Tell base the route" : ""}
+            placeholder={group === "gear" ? tr("gearPlaceholder") : group === "task" ? tr("taskPlaceholder") : ""}
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
         )}
       </Field>
-      <Field label="Quantity" help='Free text, e.g. "2" or "10 L".'>
+      <Field label={tr("quantity")} help={tr("quantityHelp")}>
         {(id) => <input id={id} className="input mono" maxLength={20} autoComplete="off" value={quantity} onChange={(e) => setQuantity(e.target.value)} />}
       </Field>
       <label className="check">
         <input type="checkbox" checked={done} onChange={(e) => setDone(e.target.checked)} />
-        Done
+        {tr("done")}
       </label>
     </EntryDialog>
   );
@@ -250,15 +257,16 @@ function ItemDialog({
 /* --------------------------------------------------------------- comms --- */
 
 export function Comms({ m }: { m: MissionDraft }) {
-  const ops = listOps(m, "comms", "Channel");
+  const tr = useT(missionsMessages);
+  const ops = listOps(m, "comms");
   const list = m.draft.comms;
   const [editing, setEditing] = useState<CommsChannel | "new" | null>(null);
   return (
     <div className="mission-section">
-      <ListHead label={`Comms · ${list.length}`} add="Add channel" full={list.length >= LIMITS.comms} onAdd={() => setEditing("new")} />
+      <ListHead label={tr("commsHead", { count: list.length })} add={tr("addChannel")} full={list.length >= LIMITS.comms} onAdd={() => setEditing("new")} />
       {list.length === 0 ? (
-        <SectionEmpty icon="signal" title="No channels yet">
-          Note the radio channels, frequencies and numbers the team uses, and when to check in.
+        <SectionEmpty icon="signal" title={tr("noChannels")}>
+          {tr("noChannelsBody")}
         </SectionEmpty>
       ) : (
         <ul className="list">
@@ -298,27 +306,28 @@ function ChannelDialog({
   onDelete?: () => void;
   onClose: () => void;
 }) {
+  const tr = useT(missionsMessages);
   const [label, setLabel] = useState(channel?.label ?? "");
   const [value, setValue] = useState(channel?.value ?? "");
   const [note, setNote] = useState(channel?.note ?? "");
   return (
     <EntryDialog
-      title={channel ? "Edit channel" : "New channel"}
-      saveLabel={channel ? "Save channel" : "Add channel"}
+      title={channel ? tr("editChannel") : tr("newChannel")}
+      saveLabel={channel ? tr("saveChannel") : tr("addChannel")}
       valid={!!label.trim()}
       onClose={onClose}
       onDelete={onDelete}
       onSave={() => onSave({ id: channel?.id ?? newId(), label: label.trim(), value: value.trim(), note: note.trim() })}
     >
-      <Field label="Channel">
+      <Field label={tr("channel")}>
         {(id) => (
-          <input id={id} className="input" maxLength={60} autoComplete="off" autoFocus required placeholder="Base, PMR 3, satellite phone" value={label} onChange={(e) => setLabel(e.target.value)} />
+          <input id={id} className="input" maxLength={60} autoComplete="off" autoFocus required placeholder={tr("channelPlaceholder")} value={label} onChange={(e) => setLabel(e.target.value)} />
         )}
       </Field>
-      <Field label="Frequency, channel or number">
+      <Field label={tr("frequency")}>
         {(id) => <input id={id} className="input mono" maxLength={60} autoComplete="off" placeholder="446.03125 MHz" value={value} onChange={(e) => setValue(e.target.value)} />}
       </Field>
-      <Field label="Note" help="E.g. check in every full hour.">
+      <Field label={tr("note")} help={tr("channelNoteHelp")}>
         {(id) => <textarea id={id} className="textarea" rows={2} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />}
       </Field>
     </EntryDialog>
@@ -328,15 +337,16 @@ function ChannelDialog({
 /* --------------------------------------------------------------- risks --- */
 
 export function Risks({ m }: { m: MissionDraft }) {
-  const ops = listOps(m, "risks", "Risk");
+  const tr = useT(missionsMessages);
+  const ops = listOps(m, "risks");
   const list = m.draft.risks;
   const [editing, setEditing] = useState<Risk | "new" | null>(null);
   return (
     <div className="mission-section">
-      <ListHead label={`Risks · ${list.length}`} add="Add risk" full={list.length >= LIMITS.risks} onAdd={() => setEditing("new")} />
+      <ListHead label={tr("risksHead", { count: list.length })} add={tr("addRisk")} full={list.length >= LIMITS.risks} onAdd={() => setEditing("new")} />
       {list.length === 0 ? (
-        <SectionEmpty icon="caution" title="No risks noted">
-          Think through what could go wrong (weather, terrain, injuries, lost contact) and what the team does then.
+        <SectionEmpty icon="caution" title={tr("noRisks")}>
+          {tr("noRisksBody")}
         </SectionEmpty>
       ) : (
         <ul className="list">
@@ -367,7 +377,7 @@ export function Risks({ m }: { m: MissionDraft }) {
   );
 }
 
-const LEVEL_OPTIONS = LEVELS.map((l) => ({ value: l, label: LEVEL_INFO[l].label }));
+
 
 function RiskDialog({
   risk,
@@ -380,28 +390,30 @@ function RiskDialog({
   onDelete?: () => void;
   onClose: () => void;
 }) {
+  const tr = useT(missionsMessages);
+  const LEVEL_OPTIONS = LEVELS.map((l) => ({ value: l, label: LEVEL_INFO[l].label }));
   const [title, setTitle] = useState(risk?.title ?? "");
   const [level, setLevel] = useState<RiskLevel>(risk?.level ?? "medium");
   const [mitigation, setMitigation] = useState(risk?.mitigation ?? "");
   return (
     <EntryDialog
-      title={risk ? "Edit risk" : "New risk"}
-      saveLabel={risk ? "Save risk" : "Add risk"}
+      title={risk ? tr("editRisk") : tr("newRisk")}
+      saveLabel={risk ? tr("saveRisk") : tr("addRisk")}
       valid={!!title.trim()}
       onClose={onClose}
       onDelete={onDelete}
       onSave={() => onSave({ id: risk?.id ?? newId(), title: title.trim(), level, mitigation: mitigation.trim() })}
     >
-      <Field label="Risk">
+      <Field label={tr("risk")}>
         {(id) => (
-          <input id={id} className="input" maxLength={120} autoComplete="off" autoFocus required placeholder="River crossing after rain" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input id={id} className="input" maxLength={120} autoComplete="off" autoFocus required placeholder={tr("riskPlaceholder")} value={title} onChange={(e) => setTitle(e.target.value)} />
         )}
       </Field>
       <div className="field">
-        <span className="label">Level</span>
-        <Seg<RiskLevel> label="Level" value={level} options={LEVEL_OPTIONS} onChange={setLevel} />
+        <span className="label">{tr("level")}</span>
+        <Seg<RiskLevel> label={tr("level")} value={level} options={LEVEL_OPTIONS} onChange={setLevel} />
       </div>
-      <Field label="Mitigation" help="What lowers the risk, and what to do if it happens.">
+      <Field label={tr("mitigation")} help={tr("mitigationHelp")}>
         {(id) => <textarea id={id} className="textarea" rows={4} maxLength={1000} value={mitigation} onChange={(e) => setMitigation(e.target.value)} />}
       </Field>
     </EntryDialog>

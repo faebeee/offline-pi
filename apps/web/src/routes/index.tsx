@@ -6,11 +6,14 @@ import { ModuleSwitches } from "../features/modules/ModuleSwitches";
 import { useModules } from "../features/modules/useModules";
 import { UpdateBanner } from "../features/system/update";
 import { Badge, Icon, Illustration } from "../ui/outpost";
+import { useT } from "../app/i18n";
+import { moduleMessages } from "../features/modules/messages";
 
 export const Route = createFileRoute("/")({ component: Home });
 
 /** Home (hub): every installed module as a tile, and the on/off switches. */
 function Home() {
+  const t = useT(moduleMessages);
   const { data, isError } = useModules();
 
   const { isAdmin } = useMe();
@@ -24,20 +27,20 @@ function Home() {
         <Illustration name="hero" />
         <div className="hero-text">
           <h2 className="hero-title" id="hero-title">
-            {isError ? "Signal lost" : data ? "Outpost online" : "Connecting"}
+            {isError ? t("signalLost") : data ? t("online") : t("connecting")}
           </h2>
           <span className="label">
             {isError
-              ? "Core does not answer"
+              ? t("coreNoAnswer")
               : data
-                ? `${running} of ${optional.length} modules running · no internet needed`
-                : "Reaching core"}
+                ? t("runningCount", { running, total: optional.length })
+                : t("reachingCore")}
           </span>
         </div>
       </section>
       <section aria-labelledby="hub-title">
         <h2 className="sr-only" id="hub-title">
-          Modules
+          {t("onThisPi")}
         </h2>
         <div className="hub">
           {installed.map((m) => {
@@ -48,7 +51,7 @@ function Home() {
                 <Illustration name={m.id} className="tile-art" off={off} />
                 <div className="tile-head">
                   <Icon name={m.icon} />
-                  <Badge key={d.badge} state={d.tone} className={`badge-sm${d.tone === "cau" && /ing$/.test(d.badge) ? " is-busy" : ""}`}>
+                  <Badge key={d.badge} state={d.tone} className={`badge-sm${d.busy ? " is-busy" : ""}`}>
                     {d.badge}
                   </Badge>
                 </div>

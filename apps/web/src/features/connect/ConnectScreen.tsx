@@ -18,6 +18,12 @@ import { Screen } from "../../app/Screen";
 import { Banner, Icon } from "../../ui/outpost";
 import { QrCode, wifiQrText } from "./qr";
 import "./connect.css";
+import { useT, type T } from "../../app/i18n";
+import { Rich } from "../../app/Rich";
+import { moduleMessages } from "../modules/messages";
+import { connectMessages } from "./messages";
+
+type CT = T<(typeof connectMessages)["en"]>;
 
 const PRINTING = "connect-printing";
 
@@ -27,30 +33,29 @@ const PRINTING = "connect-printing";
  * trust it, and a poster to print and pin up.
  */
 export function ConnectScreen() {
+  const t = useT(connectMessages);
+  const title = useT(moduleMessages)("label.connect");
   const info = useConnectInfo({ query: { refetchInterval: 60_000 } });
   const [printing, setPrinting] = useState(false);
   usePrinting(setPrinting);
   const data = info.data;
-  const addresses = useAddresses(data);
+  const addresses = useAddresses(data, t("thisAddress"));
   const [chosen, setChosen] = useState<string | null>(null);
   const address = addresses.find((a) => a.url === chosen) ?? addresses[0] ?? null;
 
   return (
-    <Screen module="connect" title="Connect">
+    <Screen module="connect" title={title}>
       <div className="connect vstack">
         <div className="connect-bar">
-          <p className="body-sm fg2">
-            Show this screen to someone who wants to use outpost: they point the phone's camera at code 1, then at
-            code 2. Or print it and pin it up.
-          </p>
+          <p className="body-sm fg2">{t("intro")}</p>
           <button type="button" className="btn" onClick={() => window.print()} disabled={!data}>
             <Icon name="download" />
-            Print poster
+            {t("print")}
           </button>
         </div>
 
         {info.error && (
-          <Banner tone="crit" title="Could not load the connection details">
+          <Banner tone="crit" title={t("loadFailed")}>
             {info.error.message}
           </Banner>
         )}
@@ -61,14 +66,14 @@ export function ConnectScreen() {
               <WifiStep info={data} />
               <section className="card connect-step" aria-labelledby="connect-open">
                 <h2 id="connect-open" className="connect-step-title">
-                  <span className="connect-num">2</span> Open Outpost
+                  <span className="connect-num">2</span> {t("open")}
                 </h2>
                 {address ? (
                   <>
-                    <QrCode text={address.url} label={`QR code: open ${address.url}`} className="connect-qr" />
+                    <QrCode text={address.url} label={t("qrOpen", { url: address.url })} className="connect-qr" />
                     <p className="connect-value mono">{address.url}</p>
                     {addresses.length > 1 && (
-                      <div className="connect-addrs" role="group" aria-label="Address in the code">
+                      <div className="connect-addrs" role="group" aria-label={t("addressInCode")}>
                         {addresses.map((a) => (
                           <button
                             key={a.url}
@@ -84,25 +89,22 @@ export function ConnectScreen() {
                       </div>
                     )}
                     <p className="help">
-                      {address.hotspot
-                        ? "For phones on the hotspot."
-                        : "For phones on the same network as this device."}{" "}
-                      Then log in with an account (an admin creates them under Users).
+                      {address.hotspot ? t("forHotspot") : t("forNetwork")} {t("thenLogin")}
                     </p>
                   </>
                 ) : (
-                  <Banner tone="info" title="No network address">
-                    This device has no local network address right now. Is the Wi-Fi or the cable connected?
+                  <Banner tone="info" title={t("noAddress")}>
+                    {t("noAddressBody")}
                   </Banner>
                 )}
               </section>
             </div>
-            <SecureSection info={data} />
-            <InstallSection info={data} />
+            <SecureSection info={data} t={t} />
+            <InstallSection info={data} t={t} />
           </>
         )}
       </div>
-      {printing && data && createPortal(<Poster info={data} address={address} />, document.body)}
+      {printing && data && createPortal(<Poster info={data} address={address} t={t} />, document.body)}
     </Screen>
   );
 }
@@ -112,7 +114,7 @@ export function ConnectScreen() {
  * uses (a name like outpost.lan works for whoever is here too). It goes
  * first when it is in the list, else the hotspot's.
  */
-function useAddresses(data: ConnectInfo | undefined): ConnectAddress[] {
+function useAddresses(data: ConnectInfo | undefined, thisAddress: string): ConnectAddress[] {
   return useMemo(() => {
     if (!data) return [];
     const scheme = data.secure.enabled ? "https:" : "http:";
@@ -121,47 +123,47 @@ function useAddresses(data: ConnectInfo | undefined): ConnectAddress[] {
     const local = /^(localhost|127\.|\[::1\])/.test(window.location.hostname);
     const i = list.findIndex((a) => a.url === here);
     if (i > 0) list.unshift(...list.splice(i, 1));
-    else if (i < 0 && !local) list.unshift({ url: here, label: "This address", hotspot: false });
+    else if (i < 0 && !local) list.unshift({ url: here, label: thisAddress, hotspot: false });
     return list;
-  }, [data]);
+  }, [data, thisAddress]);
 }
 
 function WifiStep({ info }: { info: ConnectInfo }) {
+  const t = useT(connectMessages);
   const [show, setShow] = useState(false);
   const [editing, setEditing] = useState(false);
   const w = info.wifi;
   return (
     <section className="card connect-step" aria-labelledby="connect-wifi">
       <h2 id="connect-wifi" className="connect-step-title">
-        <span className="connect-num">1</span> Join the Wi-Fi
+        <span className="connect-num">1</span> {t("joinWifi")}
       </h2>
       {w ? (
         <>
-          <QrCode text={wifiQrText(w)} label={`QR code: join the Wi-Fi ${w.ssid}`} className="connect-qr" />
+          <QrCode text={wifiQrText(w)} label={t("qrWifi", { ssid: w.ssid })} className="connect-qr" />
           <dl className="kv connect-kv">
-            <dt>Network</dt>
+            <dt>{t("network")}</dt>
             <dd className="mono">{w.ssid}</dd>
-            <dt>Password</dt>
+            <dt>{t("password")}</dt>
             <dd className="mono connect-secret">
               {w.password ? (
                 <>
                   <span>{show ? w.password : "•".repeat(Math.min(w.password.length, 12))}</span>
                   <button type="button" className="btn btn-sm" onClick={() => setShow(!show)} aria-pressed={show}>
-                    {show ? "Hide" : "Show"}
+                    {show ? t("hide") : t("show")}
                   </button>
                 </>
               ) : (
-                "none (open network)"
+                t("openNetwork")
               )}
             </dd>
           </dl>
           <p className="help">
-            {w.source === "hotspot" ? "The Pi's own hotspot." : "Set by an admin."} A phone that can't scan: choose the
-            network by hand and type the password.
+            {w.source === "hotspot" ? t("piHotspot") : t("setByAdmin")} {t("cantScan")}
           </p>
         </>
       ) : (
-        <Banner tone="info" title="Wi-Fi not known">
+        <Banner tone="info" title={t("wifiUnknown")}>
           {info.wifiNote}
         </Banner>
       )}
@@ -169,7 +171,7 @@ function WifiStep({ info }: { info: ConnectInfo }) {
         <div className="connect-actions">
           <button type="button" className="btn btn-sm" onClick={() => setEditing(true)}>
             <Icon name="edit" />
-            {w?.source === "custom" ? "Change the Wi-Fi" : "Set the Wi-Fi"}
+            {w?.source === "custom" ? t("changeWifi") : t("setWifi")}
           </button>
         </div>
       )}
@@ -179,6 +181,7 @@ function WifiStep({ info }: { info: ConnectInfo }) {
 }
 
 function WifiDialog({ wifi, onClose }: { wifi: ConnectWifi | null; onClose: () => void }) {
+  const t = useT(connectMessages);
   const qc = useQueryClient();
   const custom = wifi?.source === "custom";
   const [ssid, setSsid] = useState(wifi?.ssid ?? "");
@@ -192,53 +195,50 @@ function WifiDialog({ wifi, onClose }: { wifi: ConnectWifi | null; onClose: () =
   };
   const save = useMutation({
     mutationFn: () => connectSetWifi({ ssid: ssid.trim(), password: password || null, hidden }),
-    onSuccess: () => done("Wi-Fi saved."),
+    onSuccess: () => done(t("wifiSaved")),
   });
-  const reset = useMutation({ mutationFn: () => connectClearWifi(), onSuccess: () => done("Back to the hotspot's Wi-Fi.") });
+  const reset = useMutation({ mutationFn: () => connectClearWifi(), onSuccess: () => done(t("backToHotspot")) });
   const badPassword = password.length > 0 && (password.length < 8 || password.length > 63);
   return (
     <Dialog
-      title="Wi-Fi to join"
+      title={t("wifiToJoin")}
       onClose={onClose}
       onSubmit={() => save.mutate()}
       actions={
         <>
           {custom && (
             <button type="button" className="btn" onClick={() => reset.mutate()} disabled={reset.isPending}>
-              Use the hotspot's
+              {t("useHotspot")}
             </button>
           )}
           <button type="button" className="btn" onClick={onClose}>
-            Cancel
+            {t("cancel")}
           </button>
           <button type="submit" className="btn btn-primary" disabled={save.isPending || !ssid.trim() || badPassword}>
-            Save
+            {t("save")}
           </button>
         </>
       }
     >
-      <p className="body-sm fg2">
-        The network people should join to reach Outpost, for code 1. Leave it to the hotspot's when the Pi runs one and
-        its host helper is installed: then it is filled in by itself.
-      </p>
+      <p className="body-sm fg2">{t("wifiHelp")}</p>
       <div className="field">
         <label className="label" htmlFor={`${id}-s`}>
-          Network name
+          {t("networkName")}
         </label>
         <input id={`${id}-s`} className="input" autoFocus required maxLength={32} value={ssid} onChange={(e) => setSsid(e.target.value)} />
       </div>
       <div className="field">
         <label className="label" htmlFor={`${id}-p`}>
-          Password (8 to 63 characters; empty for an open network)
+          {t("passwordHelp")}
         </label>
         <input id={`${id}-p`} className="input" autoComplete="off" maxLength={63} value={password} onChange={(e) => setPassword(e.target.value)} />
       </div>
       <label className="check">
         <input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />
-        <span>Hidden network (doesn't announce its name)</span>
+        <span>{t("hidden")}</span>
       </label>
       {(save.error ?? reset.error) && (
-        <Banner tone="crit" title="Not saved">
+        <Banner tone="crit" title={t("notSaved")}>
           {(save.error ?? reset.error)!.message}
         </Banner>
       )}
@@ -246,100 +246,48 @@ function WifiDialog({ wifi, onClose }: { wifi: ConnectWifi | null; onClose: () =
   );
 }
 
-function SecureSection({ info }: { info: ConnectInfo }) {
+function SecureSection({ info, t }: { info: ConnectInfo; t: CT }) {
   const s = info.secure;
   const secure = window.location.protocol === "https:";
   return (
     <section className="card connect-secure" aria-labelledby="connect-secure">
       <h2 id="connect-secure" className="connect-step-title">
-        <Icon name={s.enabled && secure ? "ok" : "caution"} /> Secure connection
+        <Icon name={s.enabled && secure ? "ok" : "caution"} /> {t("secure")}
       </h2>
       {!s.enabled ? (
-        <Banner tone="info" title="HTTPS is off">
-          This outpost runs without HTTPS (TLS=false in .env). Passwords travel unencrypted, and phones can't show their
-          location on the map.
+        <Banner tone="info" title={t("httpsOff")}>
+          {t("httpsOffBody")}
         </Banner>
       ) : secure ? (
-        <Banner tone="ok" title="This browser uses the secure connection">
-          Logins and data are encrypted between this device and the Pi.
+        <Banner tone="ok" title={t("usesSecure")}>
+          {t("usesSecureBody")}
         </Banner>
       ) : (
-        <Banner tone="cau" title="This browser uses plain HTTP">
-          Passwords travel unencrypted, and the map can't show your location.{" "}
-          <a href={`https://${window.location.host}${window.location.pathname}`}>Switch to https://{window.location.host}</a>
+        <Banner tone="cau" title={t("usesPlain")}>
+          {t("usesPlainBody")}{" "}
+          <a href={`https://${window.location.host}${window.location.pathname}`}>{t("switchTo", { host: window.location.host })}</a>
         </Banner>
       )}
       {s.enabled && (
         <>
           <p className="body-sm fg2">
-            The secure address works on every phone at once, but the browser warns the first time: Outpost makes its own
-            certificate, which no phone knows yet. Either continue past the warning (on Android: <b>Advanced</b>, then{" "}
-            <b>Proceed</b>; on an iPhone: <b>Show details</b>, then <b>visit this website</b>), or install this outpost's
-            certificate once and the warning is gone for good.
+            <Rich text={t("certIntro")} />
           </p>
           <div className="connect-actions">
             <a className="btn btn-primary" href={s.caUrl ?? undefined} download="outpost-ca.crt">
               <Icon name="download" />
-              Download the certificate
+              {t("downloadCert")}
             </a>
             <Link to="/info/$" params={{ _splat: "modules/connect" }} className="btn">
               <Icon name="manual" />
-              How to install it
+              {t("howInstall")}
             </Link>
           </div>
-          <details className="connect-how">
-            <summary className="label">
-              <Icon name="chevron" className="connect-how-icon" />
-              Android
-            </summary>
-            <ol className="body-sm">
-              <li>Download the certificate on the phone (the button above).</li>
-              <li>
-                Open Settings and search for <b>CA certificate</b> (often under Security, More security settings,
-                Encryption and credentials, Install a certificate).
-              </li>
-              <li>
-                Choose <b>CA certificate</b>, confirm with <b>Install anyway</b> and pick <span className="mono">outpost-ca.crt</span>.
-              </li>
-            </ol>
-          </details>
-          <details className="connect-how">
-            <summary className="label">
-              <Icon name="chevron" className="connect-how-icon" />
-              iPhone and iPad
-            </summary>
-            <ol className="body-sm">
-              <li>Open this page in Safari and download the certificate; allow the profile download.</li>
-              <li>
-                Settings, General, <b>VPN and Device Management</b>: open the outpost profile and install it.
-              </li>
-              <li>
-                Settings, General, About, <b>Certificate Trust Settings</b>: switch on full trust for Outpost.
-              </li>
-            </ol>
-          </details>
-          <details className="connect-how">
-            <summary className="label">
-              <Icon name="chevron" className="connect-how-icon" />
-              Computer
-            </summary>
-            <ol className="body-sm">
-              <li>
-                Windows: open the file, <b>Install Certificate</b>, place it in <b>Trusted Root Certification Authorities</b>.
-              </li>
-              <li>
-                Mac: open the file in Keychain Access, double-click the outpost certificate, set <b>Trust</b> to{" "}
-                <b>Always Trust</b>.
-              </li>
-              <li>
-                Firefox has its own list: Settings, Privacy and Security, <b>View Certificates</b>, Authorities, Import.
-              </li>
-            </ol>
-          </details>
+          <How title={t("android")} steps={[t("certAndroid1"), t("certAndroid2"), t("certAndroid3")]} />
+          <How title={t("iphone")} steps={[t("certIos1"), t("certIos2"), t("certIos3")]} />
+          <How title={t("computer")} steps={[t("certWin"), t("certMac"), t("certFirefox")]} />
           <p className="help">
-            The certificate only works for local addresses (the hotspot, your network, names ending in .local): installing it
-            can't affect any website. Check on the phone that its SHA-256 fingerprint is{" "}
-            <span className="mono connect-fp">{s.fingerprint}</span>.
+            {t("certScope")} <span className="mono connect-fp">{s.fingerprint}</span>.
           </p>
         </>
       )}
@@ -348,31 +296,44 @@ function SecureSection({ info }: { info: ConnectInfo }) {
 }
 
 /** Install as an app: the browser's dialog where there is one, the steps otherwise (src/app/pwa.ts). */
-function InstallSection({ info }: { info: ConnectInfo }) {
+/** One platform's steps, folded. */
+function How({ title, steps }: { title: string; steps: string[] }) {
+  return (
+    <details className="connect-how">
+      <summary className="label">
+        <Icon name="chevron" className="connect-how-icon" />
+        {title}
+      </summary>
+      <ol className="body-sm">
+        {steps.map((s) => (
+          <li key={s}>
+            <Rich text={s} />
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
+function InstallSection({ info, t }: { info: ConnectInfo; t: CT }) {
   const pwa = usePwa();
   const secure = window.location.protocol === "https:" || /^(localhost|127\.|\[::1\])/.test(window.location.hostname);
   const ready = secure && (pwa.worker || pwa.installed);
   return (
     <section className="card connect-secure" aria-labelledby="connect-app">
       <h2 id="connect-app" className="connect-step-title">
-        <Icon name={ready ? "ok" : "caution"} /> Install as an app
+        <Icon name={ready ? "ok" : "caution"} /> {t("installApp")}
       </h2>
-      <p className="body-sm fg2">
-        On the home screen, Outpost opens full screen and at once, even before the phone is back on the Wi-Fi, and the
-        board and the notes this device saw last stay readable without the Pi.
-      </p>
+      <p className="body-sm fg2">{t("installIntro")}</p>
       {pwa.installed ? (
-        <Banner tone="ok" title="Outpost runs as an app on this device" />
+        <Banner tone="ok" title={t("runsAsApp")} />
       ) : !secure ? (
-        <Banner tone="info" title="Needs the secure connection">
-          {info.secure.enabled
-            ? "Open Outpost on its https:// address (see Secure connection) and install it from there."
-            : "This outpost runs without HTTPS (TLS=false), so it can't be installed as an app."}
+        <Banner tone="info" title={t("needsSecure")}>
+          {info.secure.enabled ? t("needsSecureHttps") : t("needsSecureOff")}
         </Banner>
       ) : pwa.workerFailed ? (
-        <Banner tone="cau" title="This device doesn't trust the certificate yet">
-          Browsers only keep the app for offline use when the certificate is installed (see Secure connection). Without it,
-          an icon on the home screen is just a link.
+        <Banner tone="cau" title={t("notTrusted")}>
+          {t("notTrustedBody")}
         </Banner>
       ) : null}
       {secure && !pwa.installed && (
@@ -381,45 +342,13 @@ function InstallSection({ info }: { info: ConnectInfo }) {
             <div className="connect-actions">
               <button type="button" className="btn btn-primary" onClick={() => void promptInstall()}>
                 <Icon name="download" />
-                Install Outpost
+                {t("install")}
               </button>
             </div>
           )}
-          <details className="connect-how">
-            <summary className="label">
-              <Icon name="chevron" className="connect-how-icon" />
-              Android
-            </summary>
-            <ol className="body-sm">
-              <li>In Chrome, open the menu (<b>⋮</b>).</li>
-              <li>
-                Choose <b>Add to Home screen</b> (or <b>Install app</b>), then <b>Install</b>.
-              </li>
-            </ol>
-          </details>
-          <details className="connect-how">
-            <summary className="label">
-              <Icon name="chevron" className="connect-how-icon" />
-              iPhone and iPad
-            </summary>
-            <ol className="body-sm">
-              <li>In Safari, tap the share button.</li>
-              <li>
-                Choose <b>Add to Home Screen</b>, then <b>Add</b>.
-              </li>
-            </ol>
-          </details>
-          <details className="connect-how">
-            <summary className="label">
-              <Icon name="chevron" className="connect-how-icon" />
-              Computer
-            </summary>
-            <ol className="body-sm">
-              <li>
-                Chrome or Edge: the install icon at the right end of the address bar, or the menu, <b>Install Outpost</b>.
-              </li>
-            </ol>
-          </details>
+          <How title={t("android")} steps={[t("appAndroid1"), t("appAndroid2")]} />
+          <How title={t("iphone")} steps={[t("appIos1"), t("appIos2")]} />
+          <How title={t("computer")} steps={[t("appComputer")]} />
         </>
       )}
     </section>
@@ -447,38 +376,36 @@ function usePrinting(set: (on: boolean) => void) {
   }, [set]);
 }
 
-function Poster({ info, address }: { info: ConnectInfo; address: ConnectAddress | null }) {
+function Poster({ info, address, t }: { info: ConnectInfo; address: ConnectAddress | null; t: CT }) {
   const w = info.wifi;
   return (
     <div className="connect-print t-light">
-      <h1>Use Outpost</h1>
+      <h1>{t("posterTitle")}</h1>
       <div className="connect-print-steps">
         {w && (
           <div>
-            <h2>1 · Join the Wi-Fi</h2>
-            <QrCode text={wifiQrText(w)} label={`Join the Wi-Fi ${w.ssid}`} />
+            <h2>1 · {t("joinWifi")}</h2>
+            <QrCode text={wifiQrText(w)} label={t("posterWifi", { ssid: w.ssid })} />
             <p>
-              Network <b>{w.ssid}</b>
+              {t("network")} <b>{w.ssid}</b>
               <br />
-              Password <b>{w.password ?? "none"}</b>
+              {t("password")} <b>{w.password ?? t("none")}</b>
             </p>
           </div>
         )}
         {address && (
           <div>
-            <h2>{w ? "2" : "1"} · Open Outpost</h2>
-            <QrCode text={address.url} label={`Open ${address.url}`} />
+            <h2>
+              {w ? "2" : "1"} · {t("open")}
+            </h2>
+            <QrCode text={address.url} label={t("posterOpen", { url: address.url })} />
             <p>
               <b>{address.url}</b>
             </p>
           </div>
         )}
       </div>
-      <p className="connect-print-foot">
-        Point the phone's camera at each code. A warning about the connection on the first visit: continue anyway
-        (Advanced, then Proceed), or install the certificate as shown on the Connect screen. An admin creates your
-        account.
-      </p>
+      <p className="connect-print-foot">{t("posterFoot")}</p>
     </div>
   );
 }

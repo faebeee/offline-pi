@@ -1,7 +1,7 @@
 import { STATUS, type StatusState } from "@outpost/ui/outpost.js";
 import { Fragment, type ReactNode } from "react";
 import { Badge, Icon } from "../../ui/outpost";
-import { SEV_LABEL, TONE, type Level } from "./format";
+import { sevLabel, TONE, type Level } from "./format";
 
 const clamp01 = (r: number) => Math.max(0, Math.min(1, r || 0));
 
@@ -116,7 +116,7 @@ export function Readout({
     <div className={`readout${focus ? " brackets" : ""}`}>
       <div className="readout-head">
         <span className="label">{label}</span>
-        <span className="ro-badge">{level && <SmBadge tone={TONE[level]}>{badgeLabel ?? SEV_LABEL[level]}</SmBadge>}</span>
+        <span className="ro-badge">{level && <SmBadge tone={TONE[level]}>{badgeLabel ?? sevLabel(level)}</SmBadge>}</span>
       </div>
       <div>
         <span className="readout-value">{value}</span>

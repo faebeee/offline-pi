@@ -7,6 +7,8 @@ import { EntryDialog, Field, listOps, SectionEmpty } from "./form";
 import { KIND_INFO, KINDS, LIMITS, move, newId, type WaypointKind } from "./lib";
 import { MissionMap, type Focus } from "./MissionMap";
 import type { MissionDraft } from "./useMissionDraft";
+import { useT } from "../../app/i18n";
+import { missionsMessages } from "./messages";
 
 type Editing = { kind: "new"; lat: number | null; lon: number | null } | { kind: "edit"; waypoint: Waypoint };
 
@@ -16,7 +18,8 @@ type Editing = { kind: "new"; lat: number | null; lon: number | null } | { kind:
  * the list still works, with coordinates typed in.
  */
 export function Waypoints({ m }: { m: MissionDraft }) {
-  const ops = listOps(m, "waypointList", "Waypoint");
+  const tr = useT(missionsMessages);
+  const ops = listOps(m, "waypointList");
   const list = m.draft.waypointList;
   const full = list.length >= LIMITS.waypoints;
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -51,24 +54,22 @@ export function Waypoints({ m }: { m: MissionDraft }) {
             onMove={(id, lat, lon) => ops.patch(id, { lat, lon })}
           />
           <p className="help">
-            {full
-              ? `A mission holds at most ${LIMITS.waypoints} waypoints.`
-              : "Tap the map to add a waypoint there. Drag a marker to move it."}
-            {map.regions.length === 0 && " No map region is downloaded yet: add one on the Maps screen to see the land."}
+            {full ? tr("atMostWaypoints", { count: LIMITS.waypoints }) : tr("tapToAdd")}
+            {map.regions.length === 0 && ` ${tr("noRegion")}`}
           </p>
         </>
       ) : (
         <Banner tone="info" title={map.title}>
-          {map.body} Waypoints can still be added with their coordinates.
+          {map.body} {tr("stillCoords")}
         </Banner>
       )}
 
       <div className="switch-row mission-route">
         <div className="row-main">
           <span className="row-title" id="mission-route-label">
-            Route
+            {tr("route")}
           </span>
-          <span className="row-meta body-sm fg2 mission-wrap">Draw a line through the waypoints in list order.</span>
+          <span className="row-meta body-sm fg2 mission-wrap">{tr("routeHelp")}</span>
         </div>
         <button
           type="button"
@@ -81,18 +82,16 @@ export function Waypoints({ m }: { m: MissionDraft }) {
       </div>
 
       <div className="mission-list-head">
-        <h3 className="label">Waypoints · {list.length}</h3>
+        <h3 className="label">{tr("waypointsHead", { count: list.length })}</h3>
         <button type="button" className="btn btn-sm" disabled={full} onClick={() => addAt(null, null)}>
           <Icon name="plus" />
-          Add waypoint
+          {tr("addWaypoint")}
         </button>
       </div>
 
       {list.length === 0 ? (
-        <SectionEmpty icon="waypoint" title="No waypoints yet">
-          {map.state === "ready"
-            ? "Tap the map where the team meets, camps, finds water or must take care."
-            : "Add the places of the mission with their coordinates."}
+        <SectionEmpty icon="waypoint" title={tr("noWaypoints")}>
+          {map.state === "ready" ? tr("noWaypointsMap") : tr("noWaypointsList")}
         </SectionEmpty>
       ) : (
         <ol className="list mission-wps">
@@ -117,7 +116,7 @@ export function Waypoints({ m }: { m: MissionDraft }) {
                 <button
                   type="button"
                   className="btn btn-icon mission-up"
-                  aria-label={`Move ${w.name} up`}
+                  aria-label={tr("moveUp", { name: w.name })}
                   disabled={i === 0}
                   onClick={() => ops.replace(move(list, i, -1))}
                 >
@@ -126,7 +125,7 @@ export function Waypoints({ m }: { m: MissionDraft }) {
                 <button
                   type="button"
                   className="btn btn-icon mission-down"
-                  aria-label={`Move ${w.name} down`}
+                  aria-label={tr("moveDown", { name: w.name })}
                   disabled={i === list.length - 1}
                   onClick={() => ops.replace(move(list, i, 1))}
                 >
@@ -136,7 +135,7 @@ export function Waypoints({ m }: { m: MissionDraft }) {
                   <button
                     type="button"
                     className="btn btn-icon"
-                    aria-label={`Show ${w.name} on the map`}
+                    aria-label={tr("showOnMap", { name: w.name })}
                     onClick={() => {
                       setSelected(w.id);
                       setFocus({ lat: w.lat, lon: w.lon, at: Date.now() });
@@ -176,15 +175,16 @@ export function useMapState(): MapState {
   const mod = useModule("maps");
   const running = isRunning(mod);
   const theme = useThemeMode();
+  const t = useT(missionsMessages);
   const regions = useMapsRegions({ query: { enabled: running } });
   const status = useMapsStatus({ query: { enabled: running } });
-  if (!mod || !mod.installed) return { state: "none", title: "No map here", body: "The Maps module is not installed." };
-  if (!running) return { state: "none", title: "Map not available", body: "Maps is not running; an admin can start it on the Maps screen." };
+  if (!mod || !mod.installed) return { state: "none", title: t("noMap"), body: t("notInstalled") };
+  if (!running) return { state: "none", title: t("mapUnavailable"), body: t("notRunning") };
   if (regions.error || status.error) {
-    return { state: "none", title: "Map not available", body: `The map server did not answer (${(regions.error ?? status.error)?.message}).` };
+    return { state: "none", title: t("mapUnavailable"), body: t("noAnswer", { error: (regions.error ?? status.error)?.message ?? "" }) };
   }
-  if (!regions.data || !status.data) return { state: "none", title: "Loading the map", body: "Reading the map regions." };
-  if (!status.data.ready) return { state: "none", title: "Map not set up", body: "Maps is not set up yet; finish it on the Maps screen." };
+  if (!regions.data || !status.data) return { state: "none", title: t("loadingMap"), body: t("readingRegions") };
+  if (!status.data.ready) return { state: "none", title: t("notSetUp"), body: t("notSetUpBody") };
   return { state: "ready", regions: regions.data.regions, theme };
 }
 
@@ -204,6 +204,7 @@ function WaypointDialog({
   onDelete?: () => void;
   onClose: () => void;
 }) {
+  const tr = useT(missionsMessages);
   const w = editing.kind === "edit" ? editing.waypoint : null;
   const startLat = w ? w.lat : editing.kind === "new" ? editing.lat : null;
   const startLon = w ? w.lon : editing.kind === "new" ? editing.lon : null;
@@ -218,8 +219,8 @@ function WaypointDialog({
 
   return (
     <EntryDialog
-      title={w ? "Edit waypoint" : "New waypoint"}
-      saveLabel={w ? "Save waypoint" : "Add waypoint"}
+      title={w ? tr("editWaypoint") : tr("newWaypoint")}
+      saveLabel={w ? tr("saveWaypoint") : tr("addWaypoint")}
       valid={valid}
       onClose={onClose}
       onDelete={onDelete}
@@ -230,7 +231,7 @@ function WaypointDialog({
       }
     >
       {latN !== null && lonN !== null && <p className="label">{coords(latN, lonN)}</p>}
-      <Field label="Name">
+      <Field label={tr("name")}>
         {(id) => (
           <input
             id={id}
@@ -239,13 +240,13 @@ function WaypointDialog({
             autoComplete="off"
             autoFocus
             required
-            placeholder="Bridge at the river"
+            placeholder={tr("wpPlaceholder")}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
         )}
       </Field>
-      <Field label="Kind">
+      <Field label={tr("kind")}>
         {(id) => (
           <select id={id} className="select" value={kind} onChange={(e) => setKind(e.target.value as WaypointKind)}>
             {KINDS.map((k) => (
@@ -257,7 +258,7 @@ function WaypointDialog({
         )}
       </Field>
       <div className="mission-pair">
-        <Field label="Latitude" error={lat.trim() && latN === null ? "Between -90 and 90." : null}>
+        <Field label={tr("latitude")} error={lat.trim() && latN === null ? tr("latRange") : null}>
           {(id) => (
             <input
               id={id}
@@ -271,7 +272,7 @@ function WaypointDialog({
             />
           )}
         </Field>
-        <Field label="Longitude" error={lon.trim() && lonN === null ? "Between -180 and 180." : null}>
+        <Field label={tr("longitude")} error={lon.trim() && lonN === null ? tr("lonRange") : null}>
           {(id) => (
             <input
               id={id}
@@ -286,8 +287,8 @@ function WaypointDialog({
           )}
         </Field>
       </div>
-      <p className="help">Decimal degrees; south and west are negative.</p>
-      <Field label="Note">
+      <p className="help">{tr("decimalHelp")}</p>
+      <Field label={tr("note")}>
         {(id) => (
           <textarea id={id} className="textarea" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
         )}

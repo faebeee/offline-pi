@@ -3,9 +3,12 @@ import { useMe } from "../../app/auth";
 import { Badge, Banner } from "../../ui/outpost";
 import { describe } from "./describe";
 import { useControlModule, useModules } from "./useModules";
+import { useT } from "../../app/i18n";
+import { moduleMessages } from "./messages";
 
 /** "Modules on this Pi": one on/off switch per optional module. */
 export function ModuleSwitches() {
+  const t = useT(moduleMessages);
   const { data } = useModules();
   const control = useControlModule();
   const { isAdmin } = useMe();
@@ -20,13 +23,11 @@ export function ModuleSwitches() {
   return (
     <article className="card card-control">
       <div className="card-head">
-        <h2 className="h2">Modules on this Pi</h2>
-        <span className="label">
-          {running} of {installed.length} running
-        </span>
+        <h2 className="h2">{t("onThisPi")}</h2>
+        <span className="label">{t("countRunning", { running, total: installed.length })}</span>
       </div>
       {failed && (
-        <Banner tone="crit" title={`Could not ${failed.action} ${failed.label}`}>
+        <Banner tone="crit" title={t(failed.action === "start" ? "couldNotStartTitle" : "couldNotStopTitle", { label: failed.label })}>
           {failed.message}
         </Banner>
       )}
@@ -38,9 +39,9 @@ export function ModuleSwitches() {
           // a module core serves runs without Podman; one without a process of its own can't be switched off
           const can = isAdmin && (data.control || m.inCore) && m.controllable && m.installed && !m.missing.length && !busy;
           const why = !m.installed
-            ? "Not installed: add it with ./install.sh"
+            ? t("notInstalledHelp")
             : m.missing.length
-              ? `Not configured (${m.missing.join(", ")}): run ./install.sh`
+              ? t("notConfiguredHelp", { missing: m.missing.join(", ") })
               : !data.control && !m.inCore
                 ? data.controlError
                 : d.line;
@@ -50,7 +51,7 @@ export function ModuleSwitches() {
               <div className="row-main">
                 <div className="row-title">
                   {m.label}{" "}
-                  <Badge key={d.badge} state={d.tone} className={`badge-sm${busy || (d.tone === "cau" && /ing$/.test(d.badge)) ? " is-busy" : ""}`}>
+                  <Badge key={d.badge} state={d.tone} className={`badge-sm${busy || d.busy ? " is-busy" : ""}`}>
                     {d.badge}
                   </Badge>
                 </div>
@@ -77,9 +78,8 @@ export function ModuleSwitches() {
         })}
       </div>
       <p className="body-sm fg2 help">
-        {isAdmin ? "" : "Only an admin can switch modules on and off. "}
-        Stopped modules stay stopped after a restart until you switch them on again. Add or remove modules with{" "}
-        <span className="mono">./install.sh</span> on the Pi.
+        {isAdmin ? "" : `${t("onlyAdminSwitch")} `}
+        {t("switchHelp")} <span className="mono">./install.sh</span> {t("switchHelpEnd")}
       </p>
     </article>
   );

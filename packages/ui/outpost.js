@@ -483,9 +483,10 @@ export function toast(message, { action, onAction, timeout = 5000 } = {}) {
 /**
  * Hold-to-confirm on a .btn.hold: pointer or Space/Enter held for
  * `duration` ms calls onConfirm; releasing early cancels. Shows elapsed time.
- * Returns a function that unbinds it.
+ * `ariaLabel` replaces the screen reader's "<label>, hold to confirm"
+ * (translations). Returns a function that unbinds it.
  */
-export function holdToConfirm(button, onConfirm, { duration = 3000, label } = {}) {
+export function holdToConfirm(button, onConfirm, { duration = 3000, label, ariaLabel } = {}) {
   button.classList.add("btn", "hold");
   const text = label ?? button.textContent.trim();
   const fill = document.createElement("span");
@@ -495,7 +496,7 @@ export function holdToConfirm(button, onConfirm, { duration = 3000, label } = {}
   const time = document.createElement("span");
   time.className = "hold-time";
   button.replaceChildren(fill, icon("critical"), name, time);
-  button.setAttribute("aria-label", `${text}, hold to confirm`);
+  button.setAttribute("aria-label", ariaLabel ?? `${text}, hold to confirm`);
 
   let start = 0;
   let raf = 0;

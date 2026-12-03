@@ -1,4 +1,4 @@
-import { bytes } from "@outpost/ui/outpost.js";
+import { bytes } from "../../app/format";
 import type { Job } from "@outpost/api-client";
 import { Progress } from "../../ui/outpost";
 

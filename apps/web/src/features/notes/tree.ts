@@ -1,12 +1,21 @@
 import type { NoteSummary } from "@outpost/api-client";
+import { translate } from "../../app/i18n";
+import { notesMessages } from "./messages";
 
 /** One note in the tree with the notes inside it. */
 export type TreeNode = { note: NoteSummary; children: TreeNode[]; depth: number };
 
+/** What core stores for an empty title. */
 export const UNTITLED = "Untitled";
 
+/** "Untitled" in the UI's language. */
+export const untitled = () => translate(notesMessages)("untitled");
+
 /** The title to show: core stores an empty title as "Untitled". */
-export const titleOf = (n: { title: string }) => n.title.trim() || UNTITLED;
+export const titleOf = (n: { title: string }) => {
+  const t = n.title.trim();
+  return !t || t === UNTITLED ? untitled() : t;
+};
 
 /**
  * The flat list as a tree. A parentId that is not in the list counts as top

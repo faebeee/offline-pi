@@ -5,13 +5,16 @@ import { Screen } from "../../app/Screen";
 import { Banner, Icon } from "../../ui/outpost";
 import { useLogs, type FollowState } from "./useLogs";
 import "./logs.css";
+import { useT } from "../../app/i18n";
+import { localizeModule } from "../modules/useModules";
+import { logsMessages } from "./messages";
 
 /** Least severe level shown: each filter shows its level and everything more severe. */
 const FILTERS = [
-  { id: "all", label: "All", min: 5 },
-  { id: "log", label: "Info+", min: 3 },
-  { id: "warn", label: "Warn+", min: 2 },
-  { id: "error", label: "Errors", min: 1 },
+  { id: "all", label: "all", min: 5 },
+  { id: "log", label: "info", min: 3 },
+  { id: "warn", label: "warn", min: 2 },
+  { id: "error", label: "errors", min: 1 },
 ] as const;
 type Filter = (typeof FILTERS)[number]["id"];
 
@@ -23,7 +26,7 @@ const TAILS = [200, 500, 1000, 2000, 5000];
 /** Lines drawn at once; filters and search still see every loaded line. */
 const MAX_DRAWN = 2000;
 
-const WORD: Record<FollowState, string> = { live: "LIVE", connecting: "CONNECTING", paused: "PAUSED", ended: "ENDED" };
+const WORD = { live: "live", connecting: "connecting", paused: "paused", ended: "ended" } as const satisfies Record<FollowState, string>;
 
 const pad = (n: number, w = 2) => String(n).padStart(w, "0");
 /** HH:MM:SS.mmm in UTC (DESIGN.md: times in UTC). */
@@ -55,9 +58,10 @@ function download(source: string, entries: LogEntry[]) {
 
 /** Logs: the lines of core and every installed module, live, filterable. */
 export function LogsScreen({ source }: { source: string }) {
+  const t = useT(logsMessages);
   const navigate = useNavigate();
   const sources = useLogsSources({ query: { refetchInterval: 10_000 } });
-  const list = sources.data?.sources ?? [];
+  const list = (sources.data?.sources ?? []).map((s) => localizeModule({ ...s, description: "" }));
   const current: LogSource | undefined = list.find((s) => s.id === source);
   const label = current?.label ?? source;
 
@@ -112,23 +116,23 @@ export function LogsScreen({ source }: { source: string }) {
     <Screen
       module="logs"
       title={label}
-      context={failed ? undefined : `${counts.errors} ERR · ${counts.warnings} WARN`}
+      context={failed ? undefined : t("counts", counts)}
       actions={
         <>
           <button
             type="button"
             className="btn btn-sm"
             aria-pressed={paused}
-            aria-label={paused ? "Resume live lines" : "Pause live lines"}
+            aria-label={paused ? t("resumeLive") : t("pauseLive")}
             onClick={() => setPaused((p) => !p)}
           >
-            {paused ? "Resume" : "Pause"}
+            {paused ? t("resume") : t("pause")}
           </button>
           <button
             type="button"
             className="btn btn-icon"
-            aria-label="Download the shown lines"
-            title="Download"
+            aria-label={t("downloadShown")}
+            title={t("download")}
             disabled={!shown.length}
             onClick={() => download(source, shown)}
           >
@@ -138,8 +142,8 @@ export function LogsScreen({ source }: { source: string }) {
       }
     >
       <div className="logs">
-        <section className="card logs-controls" aria-label="Log source and filters">
-          <div className="chips" role="group" aria-label="Source">
+        <section className="card logs-controls" aria-label={t("controls")}>
+          <div className="chips" role="group" aria-label={t("source")}>
             {list.map((s) => (
               <button
                 key={s.id}
@@ -155,10 +159,10 @@ export function LogsScreen({ source }: { source: string }) {
             ))}
           </div>
           <div className="logs-filters">
-            <div className="seg" role="group" aria-label="Level">
+            <div className="seg" role="group" aria-label={t("level")}>
               {FILTERS.map((f) => (
                 <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
-                  {f.label}
+                  {t(f.label)}
                 </button>
               ))}
             </div>
@@ -167,8 +171,8 @@ export function LogsScreen({ source }: { source: string }) {
               <input
                 className="input"
                 type="search"
-                aria-label="Filter lines"
-                placeholder="Filter lines, e.g. timeout"
+                aria-label={t("filter")}
+                placeholder={t("filterPlaceholder")}
                 autoComplete="off"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
@@ -176,13 +180,13 @@ export function LogsScreen({ source }: { source: string }) {
             </div>
             <select
               className="select logs-tail"
-              aria-label="Lines to load"
+              aria-label={t("tail")}
               value={tail}
               onChange={(e) => setTail(Number(e.target.value))}
             >
               {TAILS.map((n) => (
                 <option key={n} value={n}>
-                  Last {n}
+                  {t("last", { count: n })}
                 </option>
               ))}
             </select>
@@ -190,27 +194,27 @@ export function LogsScreen({ source }: { source: string }) {
         </section>
 
         {sources.data?.containerError && source !== "core" && (
-          <Banner tone="cau" title="Container logs unavailable">
+          <Banner tone="cau" title={t("containerUnavailable")}>
             {sources.data.containerError}
           </Banner>
         )}
         {logs.error && (
-          <Banner tone="crit" title="Could not load the logs">
+          <Banner tone="crit" title={t("loadFailed")}>
             {logs.error.message}
           </Banner>
         )}
         {logs.page?.available === false && (
-          <Banner tone="crit" title={`No logs from ${label}`}>
+          <Banner tone="crit" title={t("noLogs", { label })}>
             {logs.page.error}
           </Banner>
         )}
         {logs.state === "ended" && (
           <Banner
             tone="info"
-            title="Live lines stopped"
+            title={t("stopped")}
             action={
               <button type="button" className="btn btn-sm" onClick={logs.resume}>
-                Resume
+                {t("resume")}
               </button>
             }
           >
@@ -218,23 +222,23 @@ export function LogsScreen({ source }: { source: string }) {
           </Banner>
         )}
 
-        <section className="card logs-card" aria-label={`Log lines of ${label}`}>
+        <section className="card logs-card" aria-label={t("linesOf", { label })}>
           <div className="card-head">
-            <h2 className="h2">Lines</h2>
+            <h2 className="h2">{t("lines")}</h2>
             <span className="status label">
               <span className={`led led-${logs.state === "live" ? "ok" : "cau"} is-live`} aria-hidden="true" />
               <span>
-                {WORD[logs.state]} · {shown.length === logs.entries.length ? shown.length : `${shown.length} / ${logs.entries.length}`}
-                {shown.length > MAX_DRAWN && ` · newest ${MAX_DRAWN} shown`}
+                {t(WORD[logs.state])} · {shown.length === logs.entries.length ? shown.length : `${shown.length} / ${logs.entries.length}`}
+                {shown.length > MAX_DRAWN && t("newest", { count: MAX_DRAWN })}
               </span>
             </span>
           </div>
-          <div className="logs-view" ref={viewRef} onScroll={onScroll} tabIndex={0} aria-label="Log lines">
+          <div className="logs-view" ref={viewRef} onScroll={onScroll} tabIndex={0} aria-label={t("logLines")}>
             {logs.isLoading ? (
-              <p className="logs-empty fg3">Loading…</p>
+              <p className="logs-empty fg3">{t("loading")}</p>
             ) : !drawn.length ? (
               <p className="logs-empty fg3">
-                {logs.entries.length ? "No line matches the filter." : "No lines yet. New ones appear here as they are written."}
+                {logs.entries.length ? t("noMatch") : t("noLines")}
               </p>
             ) : (
               <ol className="logs-lines">

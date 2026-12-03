@@ -1,5 +1,7 @@
 import { useLibraryBooks, type Book } from "@outpost/api-client";
 import { isRunning, useModule } from "../modules/useModules";
+import { getLocale, translate } from "../../app/i18n";
+import { libraryMessages } from "./messages";
 
 /** kiwix-serve's root under core's passthrough (its own views: nojs list, OPDS). */
 export const KIWIX_ROOT = "/svc/library";
@@ -12,17 +14,25 @@ export function useBooks() {
   return useLibraryBooks({ query: { enabled: running, staleTime: 5_000 } });
 }
 
-let displayNames: Intl.DisplayNames | null = null;
-try {
-  displayNames = new Intl.DisplayNames(["en"], { type: "language" });
-} catch {
-  // no Intl.DisplayNames: show the code
+const displayNames = new Map<string, Intl.DisplayNames | null>();
+
+/** Language names in the UI's language (null without Intl.DisplayNames: the code is shown). */
+function names(): Intl.DisplayNames | null {
+  const locale = getLocale();
+  if (!displayNames.has(locale)) {
+    try {
+      displayNames.set(locale, new Intl.DisplayNames([locale], { type: "language" }));
+    } catch {
+      displayNames.set(locale, null);
+    }
+  }
+  return displayNames.get(locale)!;
 }
 
 /** "eng" -> "English" (or the code in capitals when unknown). */
 export function langName(code: string): string {
   try {
-    const n = displayNames?.of(code);
+    const n = names()?.of(code);
     return n && n !== code ? n : code.toUpperCase();
   } catch {
     return code.toUpperCase();
@@ -47,12 +57,13 @@ export function searchScopes(books: Book[]): { langs: Scope[]; books: Scope[] } 
   for (const b of searchable) byLang.set(b.language, (byLang.get(b.language) ?? 0) + 1);
   const langs = [...byLang].sort((x, y) => y[1] - x[1]);
   // "en" and "eng" are different languages to kiwix-serve but share a name
-  const names = langs.map(([lang]) => langName(lang));
+  const t = translate(libraryMessages);
+  const labels = langs.map(([lang]) => langName(lang));
   return {
     langs: langs.map(([lang, n], i) => {
-      const dup = names.indexOf(names[i]!) !== names.lastIndexOf(names[i]!);
-      const name = dup ? `${names[i]} (${lang.toUpperCase()})` : names[i];
-      return { value: `lang:${lang}`, label: langs.length === 1 ? `All books (${n})` : `All ${name} books (${n})` };
+      const dup = labels.indexOf(labels[i]!) !== labels.lastIndexOf(labels[i]!);
+      const name = dup ? `${labels[i]} (${lang.toUpperCase()})` : labels[i]!;
+      return { value: `lang:${lang}`, label: langs.length === 1 ? t("allBooks", { count: n }) : t("allLangBooks", { lang: name, count: n }) };
     }),
     books: searchable.length > 1 ? searchable.map((b) => ({ value: `id:${b.id}`, label: b.title })) : [],
   };

@@ -10,7 +10,8 @@ import {
   type BoardPostKind,
   type UpdatePostRequest,
 } from "@outpost/api-client";
-import { ago, toast } from "@outpost/ui/outpost.js";
+import { toast } from "@outpost/ui/outpost.js";
+import { ago } from "../../app/format";
 import type { StatusState } from "@outpost/ui/outpost.js";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
@@ -22,51 +23,28 @@ import { Badge, Banner, Icon, Illustration } from "../../ui/outpost";
 import { ModuleGate } from "../modules/ModuleGate";
 import { isRunning, useModule } from "../modules/useModules";
 import "./board.css";
+import { useT, type T } from "../../app/i18n";
+import { boardMessages } from "./messages";
+
+type BT = T<(typeof boardMessages)["en"]>;
 
 const POLL_MS = 10_000;
 const AUTHOR_KEY = "outpost-board-author";
 
-export const KINDS: Record<
-  BoardPostKind,
-  { label: string; plural: string; tone: StatusState; hint: string; title: string; done: string; undo: string }
-> = {
-  need: {
-    label: "Need",
-    plural: "Needs",
-    tone: "crit",
-    hint: "Something someone needs: medicine, a tool, help with a task.",
-    title: "What is needed?",
-    done: "Mark as met",
-    undo: "Still needed",
-  },
-  offer: {
-    label: "Offer",
-    plural: "Offers",
-    tone: "ok",
-    hint: "Something you can give, lend or help with.",
-    title: "What can you offer?",
-    done: "Mark as taken",
-    undo: "Offer again",
-  },
-  checkin: {
-    label: "Check-in",
-    plural: "Check-ins",
-    tone: "info",
-    hint: "Who is where and how they are: “Anna: safe, at the school”.",
-    title: "Who and how?",
-    done: "Mark as old",
-    undo: "Current again",
-  },
-  notice: {
-    label: "Notice",
-    plural: "Notices",
-    tone: "cau",
-    hint: "News for everyone: water distribution at 18:00, the road is closed.",
-    title: "Headline",
-    done: "Mark as over",
-    undo: "Current again",
-  },
-};
+const TONES: Record<BoardPostKind, StatusState> = { need: "crit", offer: "ok", checkin: "info", notice: "cau" };
+
+/** A kind's words and tone in the language in use. */
+function kindOf(t: BT, k: BoardPostKind) {
+  return {
+    tone: TONES[k],
+    label: t(`${k}.label`),
+    plural: t(`${k}.plural`),
+    hint: t(`${k}.hint`),
+    title: t(`${k}.title`),
+    done: t(`${k}.done`),
+    undo: t(`${k}.undo`),
+  };
+}
 
 const ORDER: BoardPostKind[] = ["need", "offer", "checkin", "notice"];
 
@@ -88,17 +66,18 @@ function rememberAuthor(name: string) {
 
 /** Board: news, needs, offers and check-ins of everyone on the Pi's network. */
 export function BoardScreen({ post }: { post?: number } = {}) {
+  const t = useT(boardMessages);
   const running = isRunning(useModule("board"));
   const status = useBoardStatus({ query: { enabled: running, refetchInterval: POLL_MS } }).data;
   const open = (k: BoardPostKind) => status?.kinds[k].open ?? 0;
   const context = status
-    ? [`${open("need")} open ${open("need") === 1 ? "need" : "needs"}`, `${open("offer")} ${open("offer") === 1 ? "offer" : "offers"}`, status.updatedAt ? `Updated ${ago(status.updatedAt)}` : null]
+    ? [t("openNeeds", { count: open("need") }), t("offers", { count: open("offer") }), status.updatedAt ? t("updated", { age: ago(status.updatedAt) }) : null]
         .filter(Boolean)
         .join(" · ")
     : undefined;
 
   return (
-    <Screen module="board" title="Notice board" context={running ? context : undefined}>
+    <Screen module="board" title={t("title")} context={running ? context : undefined}>
       <ModuleGate id="board">
         <Board target={post} />
       </ModuleGate>
@@ -110,6 +89,7 @@ type Filter = BoardPostKind | "all";
 type Editing = { post: BoardPost | null; kind: BoardPostKind } | null;
 
 function Board({ target }: { target?: number }) {
+  const t = useT(boardMessages);
   const qc = useQueryClient();
   const [filter, setFilter] = useState<Filter>("all");
   const [showDone, setShowDone] = useState(false);
@@ -134,13 +114,13 @@ function Board({ target }: { target?: number }) {
   return (
     <div className="board vstack">
       <div className="board-bar">
-        <div className="chips" role="group" aria-label="Show">
+        <div className="chips" role="group" aria-label={t("show")}>
           <button type="button" className="chip" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>
-            All
+            {t("all")}
           </button>
           {ORDER.map((k) => (
             <button key={k} type="button" className="chip" aria-pressed={filter === k} onClick={() => setFilter(k)}>
-              {KINDS[k].plural}
+              {t(`${k}.plural`)}
             </button>
           ))}
         </div>
@@ -150,12 +130,12 @@ function Board({ target }: { target?: number }) {
           onClick={() => setEditing({ post: null, kind: filter === "all" ? "notice" : filter })}
         >
           <Icon name="plus" />
-          New post
+          {t("newPost")}
         </button>
       </div>
 
       {posts.error && (
-        <Banner tone="crit" title="Could not load the board">
+        <Banner tone="crit" title={t("loadFailed")}>
           {posts.error.message}
         </Banner>
       )}
@@ -163,16 +143,13 @@ function Board({ target }: { target?: number }) {
       {posts.isSuccess && all.length === 0 ? (
         <div className="empty">
           <Illustration name="board" />
-          <p className="empty-title">The board is empty</p>
-          <p>
-            Post what you need, what you can offer, where you are, or news for everyone on the Pi's network. No
-            account needed, and it works without internet.
-          </p>
+          <p className="empty-title">{t("empty")}</p>
+          <p>{t("emptyBody")}</p>
         </div>
       ) : (
         <>
           {posts.isSuccess && shown.length === 0 && (
-            <p className="help">Nothing here{filter === "all" ? "" : ` under ${KINDS[filter].plural}`}.</p>
+            <p className="help">{filter === "all" ? t("nothing") : t("nothingUnder", { kind: t(`${filter}.plural`) })}</p>
           )}
           <ul className="board-list">
             {shown.map((p) => (
@@ -181,7 +158,7 @@ function Board({ target }: { target?: number }) {
           </ul>
           {doneCount > 0 && (
             <button type="button" className="btn btn-ghost board-more" onClick={() => setShowDone((v) => !v)}>
-              {showDone ? "Hide done posts" : `Show ${doneCount} done ${doneCount === 1 ? "post" : "posts"}`}
+              {showDone ? t("hideDone") : t("showDone", { count: doneCount })}
             </button>
           )}
         </>
@@ -193,8 +170,9 @@ function Board({ target }: { target?: number }) {
 }
 
 function PostCard({ post: p, target = false, onEdit, onChanged }: { post: BoardPost; target?: boolean; onEdit: () => void; onChanged: () => void }) {
+  const t = useT(boardMessages);
   const ref = useScrollTarget<HTMLLIElement>(target);
-  const k = KINDS[p.kind];
+  const k = kindOf(t, p.kind);
   const update = useMutation({
     mutationFn: (body: UpdatePostRequest) =>
       boardUpdate(p.id, body),
@@ -202,7 +180,7 @@ function PostCard({ post: p, target = false, onEdit, onChanged }: { post: BoardP
   });
   const remove = useMutation({
     mutationFn: () => boardRemove(p.id),
-    onSuccess: () => toast("Post deleted."),
+    onSuccess: () => toast(t("deleted")),
     onSettled: onChanged,
   });
   const error = update.error ?? remove.error;
@@ -214,21 +192,21 @@ function PostCard({ post: p, target = false, onEdit, onChanged }: { post: BoardP
         <Badge state={p.done ? "off" : k.tone} className="badge-sm">
           {k.label}
         </Badge>
-        {p.pinned && <span className="badge badge-sm badge-acc">Pinned</span>}
-        {p.done && <span className="label">Done</span>}
+        {p.pinned && <span className="badge badge-sm badge-acc">{t("pinned")}</span>}
+        {p.done && <span className="label">{t("done")}</span>}
         {p.origin && (
-          <span className="badge badge-sm" title={`Came by sync from ${p.origin.name}`}>
+          <span className="badge badge-sm" title={t("cameFrom", { name: p.origin.name })}>
             <Icon name="refresh" />
-            From {p.origin.name}
+            {t("from", { name: p.origin.name })}
           </span>
         )}
         <span className="board-post-meta label">
           {[
             p.author,
             // the typed name may be anyone's: show the account when it differs
-            p.createdBy && p.createdBy !== p.author ? `account ${p.createdBy}` : null,
+            p.createdBy && p.createdBy !== p.author ? t("account", { name: p.createdBy }) : null,
             ago(p.createdAt),
-            p.updatedAt - p.createdAt > 60 ? `edited ${ago(p.updatedAt)}` : null,
+            p.updatedAt - p.createdAt > 60 ? t("edited", { age: ago(p.updatedAt) }) : null,
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -245,36 +223,36 @@ function PostCard({ post: p, target = false, onEdit, onChanged }: { post: BoardP
           type="button"
           className="btn btn-sm"
           disabled={!p.canEdit}
-          title={p.canEdit ? undefined : "Only an admin or whoever posted it can change this post"}
+          title={p.canEdit ? undefined : t("onlyOwnerEdit")}
           onClick={onEdit}
         >
           <Icon name="edit" />
-          Edit
+          {t("edit")}
         </button>
         <button
           type="button"
           className="btn btn-sm"
           disabled={update.isPending || !isAdmin}
-          title={isAdmin ? undefined : "Only an admin can pin posts"}
+          title={isAdmin ? undefined : t("onlyAdminPin")}
           aria-pressed={p.pinned}
           onClick={() => update.mutate({ pinned: !p.pinned })}
         >
           <Icon name="waypoint" />
-          {p.pinned ? "Unpin" : "Pin"}
+          {p.pinned ? t("unpin") : t("pin")}
         </button>
         <button
           type="button"
           className="btn btn-sm btn-icon"
-          aria-label="Delete post"
-          title={p.canEdit ? "Delete" : "Only an admin or whoever posted it can delete this post"}
+          aria-label={t("deletePost")}
+          title={p.canEdit ? t("delete") : t("onlyOwnerDelete")}
           disabled={remove.isPending || !p.canEdit}
-          onClick={() => window.confirm(`Delete "${p.title}"? This can't be undone.`) && remove.mutate()}
+          onClick={() => window.confirm(t("confirmDelete", { title: p.title })) && remove.mutate()}
         >
           <Icon name="trash" />
         </button>
       </div>
       {error && (
-        <Banner tone="crit" title="Did not work">
+        <Banner tone="crit" title={t("didNotWork")}>
           {error.message}
         </Banner>
       )}
@@ -283,13 +261,14 @@ function PostCard({ post: p, target = false, onEdit, onChanged }: { post: BoardP
 }
 
 function PostDialog({ editing, onClose, onSaved }: { editing: NonNullable<Editing>; onClose: () => void; onSaved: () => void }) {
+  const t = useT(boardMessages);
   const p = editing.post;
   const [kind, setKind] = useState<BoardPostKind>(editing.kind);
   const [title, setTitle] = useState(p?.title ?? "");
   const [body, setBody] = useState(p?.body ?? "");
   const [author, setAuthor] = useState(p ? (p.author ?? "") : storedAuthor());
   const ids = { title: useId(), body: useId(), author: useId() };
-  const k = KINDS[kind];
+  const k = kindOf(t, kind);
 
   const save = useMutation({
     mutationFn: () => {
@@ -300,7 +279,7 @@ function PostDialog({ editing, onClose, onSaved }: { editing: NonNullable<Editin
       rememberAuthor(author.trim());
       onSaved();
       onClose();
-      toast(p ? "Post saved." : "Posted.");
+      toast(p ? t("saved") : t("posted"));
     },
   });
 
@@ -310,25 +289,25 @@ function PostDialog({ editing, onClose, onSaved }: { editing: NonNullable<Editin
 
   return (
     <Dialog
-      title={p ? "Edit post" : "New post"}
+      title={p ? t("editPost") : t("newPost")}
       onClose={onClose}
       onSubmit={() => title.trim() && save.mutate()}
       actions={
         <>
           <button type="button" className="btn" onClick={onClose}>
-            Cancel
+            {t("cancel")}
           </button>
           <button type="submit" className="btn btn-primary" disabled={save.isPending || !title.trim()}>
             <Icon name="send" />
-            {p ? "Save" : "Post"}
+            {p ? t("save") : t("post")}
           </button>
         </>
       }
     >
-      <div className="seg" role="group" aria-label="Kind of post">
+      <div className="seg" role="group" aria-label={t("kind")}>
         {ORDER.map((o) => (
           <button key={o} type="button" aria-pressed={kind === o} onClick={() => setKind(o)}>
-            {KINDS[o].label}
+            {t(`${o}.label`)}
           </button>
         ))}
       </div>
@@ -341,26 +320,26 @@ function PostDialog({ editing, onClose, onSaved }: { editing: NonNullable<Editin
       </div>
       <div className="field">
         <label className="label" htmlFor={ids.body}>
-          Details (optional)
+          {t("details")}
         </label>
         <textarea
           id={ids.body}
           className="textarea"
           rows={4}
           maxLength={4000}
-          placeholder="Where, when, how to reach you"
+          placeholder={t("detailsPlaceholder")}
           value={body}
           onChange={(e) => setBody(e.target.value)}
         />
       </div>
       <div className="field">
         <label className="label" htmlFor={ids.author}>
-          Your name (optional)
+          {t("yourName")}
         </label>
         <input id={ids.author} className="input" maxLength={60} autoComplete="name" value={author} onChange={(e) => setAuthor(e.target.value)} />
       </div>
       {save.error && (
-        <Banner tone="crit" title="Not saved">
+        <Banner tone="crit" title={t("notSaved")}>
           {save.error.message}
         </Banner>
       )}

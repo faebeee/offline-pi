@@ -1,9 +1,11 @@
 import type { PreviewDataset, SyncPreview } from "@outpost/api-client";
-import { bytes } from "@outpost/ui/outpost.js";
+import { bytes } from "../../app/format";
 import { useId, useMemo, useState } from "react";
 import { Dialog } from "../../app/Dialog";
 import { Badge, Banner, Icon } from "../../ui/outpost";
-import { ACTION, datasetLabel, size } from "./lib";
+import { action, datasetLabel, size } from "./lib";
+import { useT } from "../../app/i18n";
+import { syncMessages } from "./messages";
 
 /**
  * What a sync or an import would bring, before it runs (shared by "Sync
@@ -35,6 +37,7 @@ export function PreviewDialog({
   onStart: (skip: string[]) => void;
   onClose: () => void;
 }) {
+  const t = useT(syncMessages);
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const datasets = preview?.datasets ?? [];
   const active = datasets.filter((d) => d.offered && d.receiving);
@@ -78,7 +81,7 @@ export function PreviewDialog({
       actions={
         <>
           <button type="button" className="btn" onClick={onClose}>
-            Cancel
+            {t("cancel")}
           </button>
           <button
             type="button"
@@ -87,45 +90,41 @@ export function PreviewDialog({
             onClick={() => onStart(skip)}
           >
             <Icon name="refresh" />
-            {blocked ? "Busy · another run" : start}
+            {blocked ? t("busyOther") : start}
           </button>
         </>
       }
     >
       <div className="sync-preview vstack">
-        {loading && <p className="help">Asking what would come over…</p>}
+        {loading && <p className="help">{t("asking")}</p>}
         {error && (
-          <Banner tone="crit" title="No preview">
+          <Banner tone="crit" title={t("noPreview")}>
             {error.message}
           </Banner>
         )}
         {preview && (
           <>
             <div className="sync-preview-source">
-              <span className="label">From</span>
+              <span className="label">{t("from")}</span>
               <span className="row-title">{preview.source.name}</span>
               {preview.verified === true && (
                 <Badge state="ok" className="badge-sm">
-                  Verified
+                  {t("verified")}
                 </Badge>
               )}
               {preview.verified === false && (
                 <Badge state="cau" className="badge-sm">
-                  Not verified
+                  {t("notVerified")}
                 </Badge>
               )}
             </div>
-            {preview.verified === false && (
-              <p className="help">
-                This bundle is not signed by a paired device. Import it only if you know where it comes from.
-              </p>
-            )}
+            {preview.verified === false && <p className="help">{t("notSigned")}</p>}
             {preview.warnings.map((w) => (
-              <Banner key={w} tone="cau" title="Note">
+              <Banner key={w} tone="cau" title={t("note")}>
                 {w}
               </Banner>
             ))}
-            {datasets.length === 0 && <p className="help">Nothing to bring over.</p>}
+            {datasets.length === 0 && <p className="help">{t("nothingOver")}</p>}
             {datasets.map((d) => (
               <DatasetBlock
                 key={d.dataset}
@@ -135,11 +134,11 @@ export function PreviewDialog({
                 onToggleAll={(on) => toggleDataset(d, on)}
               />
             ))}
-            {!anything && active.length > 0 && <p className="help">Everything is unticked: nothing would be brought over.</p>}
+            {!anything && active.length > 0 && <p className="help">{t("allUnticked")}</p>}
           </>
         )}
         {startError && (
-          <Banner tone="crit" title="Did not start">
+          <Banner tone="crit" title={t("didNotStart")}>
             {startError.message}
           </Banner>
         )}
@@ -159,10 +158,11 @@ function DatasetBlock({
   onToggle: (id: string, on: boolean) => void;
   onToggleAll: (on: boolean) => void;
 }) {
+  const t = useT(syncMessages);
   const id = useId();
   const usable = d.offered && d.receiving;
   const allOff = skipped.has(`${d.dataset}:*`);
-  const why = !d.offered ? "Not shared by the other side." : !d.receiving ? "Not received here (Sharing)." : null;
+  const why = !d.offered ? t("notOffered") : !d.receiving ? t("notReceived") : null;
 
   return (
     <section className={`sync-preview-set${usable ? "" : " is-off"}`} aria-labelledby={id}>
@@ -182,20 +182,21 @@ function DatasetBlock({
         <span className="label">{why ?? d.summary}</span>
       </div>
       {usable && !d.enough && (
-        <Banner tone="crit" title="Not enough free space">
-          Needs {bytes(d.bytes)}, {d.freeBytes != null ? `${bytes(d.freeBytes)} free` : "free space unknown"}. Untick some
-          items or make room first.
+        <Banner tone="crit" title={t("noSpace")}>
+          {t("needs", { need: bytes(d.bytes), free: d.freeBytes != null ? t("freeSize", { size: bytes(d.freeBytes) }) : t("freeUnknown") })}
         </Banner>
       )}
       {usable && d.enough && d.bytes > 0 && (
         <p className="help">
-          {bytes(d.bytes)} to transfer{d.freeBytes != null ? `, ${bytes(d.freeBytes)} free` : ""}.
+          {d.freeBytes != null
+            ? t("toTransferFree", { size: bytes(d.bytes), free: bytes(d.freeBytes) })
+            : `${t("toTransfer", { size: bytes(d.bytes) })}.`}
         </p>
       )}
       {usable && !allOff && d.items.length > 0 && (
         <ul className="sync-items">
           {d.items.map((i) => {
-            const a = ACTION[i.action];
+            const a = action(i.action);
             return (
               <li key={i.id}>
                 <label className="check sync-item">

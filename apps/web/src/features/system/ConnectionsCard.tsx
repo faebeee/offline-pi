@@ -1,5 +1,7 @@
 import type { ConnectionsInfo, ListeningSocket } from "@outpost/api-client";
 import { useState } from "react";
+import { useT } from "../../app/i18n";
+import { systemMessages } from "./messages";
 
 const MAX_ROWS = 60;
 const LOOPBACK_KEY = "pi-monitor-loopback";
@@ -14,6 +16,7 @@ function readLoopback(): boolean {
 
 /** Connections: counters, listening ports and active TCP connections. */
 export function ConnectionsCard({ conn }: { conn: ConnectionsInfo | null }) {
+  const t = useT(systemMessages);
   const [showLoopback, setShowLoopback] = useState(readLoopback);
   const toggle = (on: boolean) => {
     setShowLoopback(on);
@@ -41,30 +44,30 @@ export function ConnectionsCard({ conn }: { conn: ConnectionsInfo | null }) {
   return (
     <article className="card wide">
       <div className="card-head">
-        <h2 className="h2">Connections</h2>
+        <h2 className="h2">{t("connections")}</h2>
         <label className="check">
           <input type="checkbox" checked={showLoopback} onChange={(e) => toggle(e.target.checked)} />{" "}
-          <span className="body-sm">Show loopback</span>
+          <span className="body-sm">{t("showLoopback")}</span>
         </label>
       </div>
       {conn && (
         <>
           <div className="cellrow stats">
-            <Stat label="Established" n={conn.totalEstablished} />
-            <Stat label="Remote hosts" n={conn.remoteHosts} />
-            <Stat label="Open to LAN" n={new Set(conn.listening.filter((l) => !l.loopback).map((l) => l.port)).size} />
-            <Stat label="Time-wait" n={conn.counts.TIME_WAIT ?? 0} />
+            <Stat label={t("established")} n={conn.totalEstablished} />
+            <Stat label={t("remoteHosts")} n={conn.remoteHosts} />
+            <Stat label={t("openToLan")} n={new Set(conn.listening.filter((l) => !l.loopback).map((l) => l.port)).size} />
+            <Stat label={t("timeWait")} n={conn.counts.TIME_WAIT ?? 0} />
           </div>
           <div className="conn-cols">
             <section>
-              <h3 className="label">Listening ports</h3>
+              <h3 className="label">{t("listening")}</h3>
               <div className="table-wrap">
                 <table className="table">
                   <thead>
                     <tr>
-                      <th className="num">Port</th>
-                      <th>Address</th>
-                      <th>Service</th>
+                      <th className="num">{t("port")}</th>
+                      <th>{t("address")}</th>
+                      <th>{t("service")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -82,7 +85,7 @@ export function ConnectionsCard({ conn }: { conn: ConnectionsInfo | null }) {
                     ) : (
                       <tr>
                         <td colSpan={3} className="fg3">
-                          None.
+                          {t("none")}
                         </td>
                       </tr>
                     )}
@@ -91,22 +94,22 @@ export function ConnectionsCard({ conn }: { conn: ConnectionsInfo | null }) {
               </div>
             </section>
             <section>
-              <h3 className="label">Active connections</h3>
+              <h3 className="label">{t("activeConns")}</h3>
               <div className="table-wrap">
                 <table className="table">
                   <thead>
                     <tr>
-                      <th>Direction</th>
-                      <th>Remote</th>
-                      <th className="num">Local port</th>
-                      <th>Service</th>
+                      <th>{t("direction")}</th>
+                      <th>{t("remote")}</th>
+                      <th className="num">{t("localPort")}</th>
+                      <th>{t("service")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {shown.length ? (
                       shown.map((e) => (
                         <tr key={`${e.direction}|${e.remoteAddress}|${e.remotePort}|${e.localAddress}|${e.localPort}`}>
-                          <td>{e.direction === "in" ? "↓ IN" : "↑ OUT"}</td>
+                          <td>{e.direction === "in" ? t("in") : t("out")}</td>
                           <td>
                             {e.remoteAddress}:{e.remotePort}
                           </td>
@@ -120,14 +123,14 @@ export function ConnectionsCard({ conn }: { conn: ConnectionsInfo | null }) {
                     ) : (
                       <tr>
                         <td colSpan={4} className="fg3">
-                          No active connections.
+                          {t("noActive")}
                         </td>
                       </tr>
                     )}
                   </tbody>
                 </table>
               </div>
-              {more > 0 && <p className="help">+ {more} more not shown</p>}
+              {more > 0 && <p className="help">{t("moreNotShown", { count: more })}</p>}
             </section>
           </div>
         </>

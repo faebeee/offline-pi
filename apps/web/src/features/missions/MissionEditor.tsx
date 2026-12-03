@@ -4,7 +4,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Banner, Icon } from "../../ui/outpost";
 import { Briefing } from "./Briefing";
 import { Checklist, Comms, Risks, Team } from "./Lists";
-import { loadTab, saveTab, titleOf, UNTITLED } from "./lib";
+import { loadTab, saveTab, titleOf, UNTITLED, untitled } from "./lib";
+import { useT } from "../../app/i18n";
+import { missionsMessages } from "./messages";
 import { Overview } from "./Overview";
 import { PrintBriefing, usePrint } from "./PrintBriefing";
 import { useMapState } from "./Waypoints";
@@ -30,6 +32,7 @@ export function MissionEditor({
   onDuplicated: (copy: Mission) => void;
   onDelete: (mission: Mission) => Promise<void>;
 }) {
+  const t = useT(missionsMessages);
   const q = useMissionsGet(id, { query: { refetchOnWindowFocus: false } });
 
   if (q.error && !q.data) {
@@ -38,16 +41,16 @@ export function MissionEditor({
       <div className="mission vstack">
         <BackButton onBack={onBack} />
         {gone ? (
-          <Banner tone="info" title="This mission is not here any more">
-            It was deleted, or the link is wrong. Pick another mission.
+          <Banner tone="info" title={t("gone")}>
+            {t("goneBody")}
           </Banner>
         ) : (
           <Banner
             tone="crit"
-            title="Could not load the mission"
+            title={t("cantLoadOne")}
             action={
               <button type="button" className="btn btn-sm" onClick={() => void q.refetch()}>
-                Retry
+                {t("retry")}
               </button>
             }
           >
@@ -61,7 +64,7 @@ export function MissionEditor({
     return (
       <div className="mission vstack">
         <BackButton onBack={onBack} />
-        <p className="label">Loading</p>
+        <p className="label">{t("loading")}</p>
       </div>
     );
   }
@@ -69,24 +72,14 @@ export function MissionEditor({
 }
 
 function BackButton({ onBack }: { onBack: () => void }) {
+  const t = useT(missionsMessages);
   return (
     <button type="button" className="btn btn-ghost mission-back" onClick={onBack}>
       <Icon name="back" />
-      All missions
+      {t("allMissions")}
     </button>
   );
 }
-
-const TAB_LABEL: Record<Tab, string> = {
-  overview: "Overview",
-  briefing: "Briefing",
-  map: "Map",
-  timetable: "Timetable",
-  team: "Team",
-  checklist: "Checklist",
-  comms: "Comms",
-  risks: "Risks",
-};
 
 function MissionBody({
   mission,
@@ -102,6 +95,7 @@ function MissionBody({
   onDuplicated: (copy: Mission) => void;
   onDelete: (mission: Mission) => Promise<void>;
 }) {
+  const tr = useT(missionsMessages);
   const m = useMissionDraft(mission);
   const { draft } = m;
   const headId = useId();
@@ -156,20 +150,19 @@ function MissionBody({
       {m.remote && (
         <Banner
           tone="cau"
-          title="Changed elsewhere"
+          title={tr("changedElsewhere")}
           action={
             <span className="mission-banner-actions">
               <button type="button" className="btn btn-sm" onClick={m.reload}>
-                Reload
+                {tr("reload")}
               </button>
               <button type="button" className="btn btn-sm btn-ghost" onClick={m.keepMine}>
-                Keep mine
+                {tr("keepMine")}
               </button>
             </span>
           }
         >
-          Someone changed this mission while you were editing it. Reload shows their version and drops your unsaved edits;
-          Keep mine saves yours over it.
+          {tr("changedBody")}
         </Banner>
       )}
 
@@ -179,15 +172,15 @@ function MissionBody({
       <input
         ref={titleInput}
         className="input mission-title-input"
-        aria-label="Title"
-        placeholder={UNTITLED}
+        aria-label={tr("titleLabel")}
+        placeholder={untitled()}
         maxLength={120}
         autoComplete="off"
         value={draft.title === UNTITLED ? "" : draft.title}
         onChange={(e) => m.change({ title: e.target.value })}
       />
 
-      <div className="tabs mission-tabs" role="tablist" aria-label="Sections">
+      <div className="tabs mission-tabs" role="tablist" aria-label={tr("sections")}>
         {TABS.map((t, i) => (
           <button
             key={t}
@@ -212,7 +205,7 @@ function MissionBody({
               }
             }}
           >
-            {TAB_LABEL[t]}
+            {tr(`tab.${t}`)}
             {counts[t] ? <span className="mission-tab-count"> {counts[t]}</span> : null}
           </button>
         ))}
@@ -238,23 +231,24 @@ function MissionBody({
 
 /** "Saving", "Saved 14:32Z", "Not saved: <error>" with Retry. */
 function SaveStatus({ status, updatedAt, onRetry }: { status: SaveState; updatedAt: number; onRetry: () => void }) {
+  const t = useT(missionsMessages);
   let led = "led-ok";
   let text: string;
   switch (status.kind) {
     case "saving":
       led = "led-cau";
-      text = "Saving";
+      text = t("saving");
       break;
     case "saved":
-      text = `Saved ${utcTime(status.at ?? updatedAt * 1000)}`;
+      text = t("saved", { time: utcTime(status.at ?? updatedAt * 1000) });
       break;
     case "error":
       led = "led-crit";
-      text = `Not saved: ${status.message}`;
+      text = t("notSaved", { error: status.message });
       break;
     case "held":
       led = "led-cau";
-      text = "Not saved: changed elsewhere";
+      text = t("notSavedHeld");
       break;
   }
   return (
@@ -265,7 +259,7 @@ function SaveStatus({ status, updatedAt, onRetry }: { status: SaveState; updated
       </span>
       {status.kind === "error" && (
         <button type="button" className="btn btn-sm" onClick={onRetry}>
-          Retry
+          {t("retry")}
         </button>
       )}
     </div>

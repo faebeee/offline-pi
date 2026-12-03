@@ -5,23 +5,31 @@ import { Screen } from "../../app/Screen";
 import { Banner, Icon } from "../../ui/outpost";
 import { SmBadge } from "../system/parts";
 import "./diagnostics.css";
+import { formatDate, formatNumber, useT, type T } from "../../app/i18n";
+import { moduleMessages } from "../modules/messages";
+import { diagnosticsMessages } from "./messages";
+
+type DT = T<(typeof diagnosticsMessages)["en"]>;
 
 type Show = "all" | "problems";
 type Status = DiagCheck["status"];
 
-const GROUPS: { id: DiagCheck["group"]; title: string; help: string }[] = [
-  { id: "setup", title: "Setup", help: "Configuration, Podman, accounts and clock." },
-  { id: "modules", title: "Modules", help: "Is every installed module running and answering?" },
-  { id: "storage", title: "Storage", help: "Data folders: drive mounted, writable, enough free space." },
-  { id: "host", title: "Host", help: "Temperature, power supply, memory and the system disk." },
+/** The groups; `title` is English for the downloaded report, the screen translates `id`. */
+const GROUPS: { id: DiagCheck["group"]; title: string }[] = [
+  { id: "setup", title: "Setup" },
+  { id: "modules", title: "Modules" },
+  { id: "storage", title: "Storage" },
+  { id: "host", title: "Host" },
 ];
 
 const TONE: Record<Status, StatusState> = { ok: "ok", info: "info", warn: "cau", fail: "crit" };
-const LABEL: Record<Status, string> = { ok: "OK", info: "Info", warn: "Warning", fail: "Problem" };
+const LABEL = { ok: "ok", info: "info", warn: "warning", fail: "problem" } as const satisfies Record<Status, string>;
 const isProblem = (c: DiagCheck) => c.status === "warn" || c.status === "fail";
 
 /** Diagnostics: runs core's checks and shows what is broken, with a fix for each. */
 export function DiagnosticsScreen() {
+  const t = useT(diagnosticsMessages);
+  const title = useT(moduleMessages)("label.diagnostics");
   const run = useDiagnosticsRun({ query: { staleTime: 0, refetchOnWindowFocus: false, retry: false } });
   const [show, setShow] = useState<Show>("all");
   const data = run.data;
@@ -31,15 +39,20 @@ export function DiagnosticsScreen() {
     () =>
       GROUPS.map((g) => ({
         ...g,
+        title: t(g.id),
+        help: t(`${g.id}Help`),
         checks: (data?.checks ?? []).filter((c) => c.group === g.id && (show === "all" || isProblem(c))),
       })).filter((g) => g.checks.length),
-    [data, show],
+    [data, show, t],
   );
 
   const context = data
-    ? `Checked ${new Date(data.checkedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })} · ${(data.durationMs / 1000).toFixed(1)} s`
+    ? t("checked", {
+        time: formatDate(data.checkedAt, { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+        seconds: formatNumber(data.durationMs / 1000, undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+      })
     : run.isFetching
-      ? "Checking…"
+      ? t("checking")
       : undefined;
 
   const actions = (
@@ -51,52 +64,53 @@ export function DiagnosticsScreen() {
         disabled={run.isFetching}
       >
         <Icon name="refresh" />
-        <span className="diag-act-text">{run.isFetching ? "Checking…" : "Run again"}</span>
+        <span className="diag-act-text">{run.isFetching ? t("checking") : t("runAgain")}</span>
       </button>
       {data && (
         <button type="button" className="btn btn-sm btn-ghost" onClick={() => download(data)}>
           <Icon name="download" />
-          <span className="diag-act-text">Report</span>
+          <span className="diag-act-text">{t("report")}</span>
         </button>
       )}
     </>
   );
 
   return (
-    <Screen module="diagnostics" title="Diagnostics" context={context} actions={actions}>
+    <Screen module="diagnostics" title={title} context={context} actions={actions}>
       <div className="diag">
         {run.isError && (
-          <Banner tone="crit" title="The checks could not run">
-            Core did not answer. Check that it is running (<code>./manage.sh status</code> on the Pi) and try again.
+          <Banner tone="crit" title={t("couldNotRun")}>
+            {t("couldNotRunA")}
+            <code>./manage.sh status</code> {t("couldNotRunB")}
           </Banner>
         )}
-        {!data && run.isFetching && <p className="help">Running the checks, this takes a few seconds…</p>}
+        {!data && run.isFetching && <p className="help">{t("running")}</p>}
 
-        {data && <Verdict report={data} />}
+        {data && <Verdict report={data} t={t} />}
 
         {data && (
-          <div className="seg" role="group" aria-label="Which checks">
+          <div className="seg" role="group" aria-label={t("which")}>
             <button type="button" aria-pressed={show === "all"} onClick={() => setShow("all")}>
-              All · {data.checks.length}
+              {t("all", { count: data.checks.length })}
             </button>
             <button type="button" aria-pressed={show === "problems"} onClick={() => setShow("problems")}>
-              Problems · {problems}
+              {t("problems", { count: problems })}
             </button>
           </div>
         )}
 
-        {data && show === "problems" && !problems && <p className="help">No problems found.</p>}
+        {data && show === "problems" && !problems && <p className="help">{t("noProblems")}</p>}
 
         {groups.map((g) => (
           <article className="card" key={g.id}>
             <div className="card-head">
               <h2 className="h2">{g.title}</h2>
-              <GroupBadge checks={g.checks} />
+              <GroupBadge checks={g.checks} t={t} />
             </div>
             <p className="help">{g.help}</p>
             <ul className="list diag-checks">
               {g.checks.map((c) => (
-                <CheckRow key={c.id} check={c} />
+                <CheckRow key={c.id} check={c} t={t} />
               ))}
             </ul>
           </article>
@@ -106,44 +120,44 @@ export function DiagnosticsScreen() {
   );
 }
 
-function Verdict({ report }: { report: DiagnosticsReport }) {
+function Verdict({ report, t }: { report: DiagnosticsReport; t: DT }) {
   const { fail, warn, info, ok } = report.counts;
-  const tally = `${ok} OK · ${info} info · ${warn} warnings · ${fail} problems`;
+  const tally = t("tally", { ok, info, warn, fail });
   if (fail) {
     return (
-      <Banner tone="crit" title={`${fail} ${fail === 1 ? "problem" : "problems"} found`}>
-        Something does not work right now. Each problem below says what to do. {tally}.
+      <Banner tone="crit" title={t("problemsFound", { count: fail })}>
+        {t("problemsBody", { tally })}
       </Banner>
     );
   }
   if (warn) {
     return (
-      <Banner tone="cau" title={`${warn} ${warn === 1 ? "warning" : "warnings"}`}>
-        Everything runs, but this will cause trouble soon. {tally}.
+      <Banner tone="cau" title={t("warnings", { count: warn })}>
+        {t("warningsBody", { tally })}
       </Banner>
     );
   }
   return (
-    <Banner tone="ok" title="Everything works">
+    <Banner tone="ok" title={t("allGood")}>
       {tally}.
     </Banner>
   );
 }
 
-function GroupBadge({ checks }: { checks: DiagCheck[] }) {
+function GroupBadge({ checks, t }: { checks: DiagCheck[]; t: DT }) {
   const fail = checks.filter((c) => c.status === "fail").length;
   const warn = checks.filter((c) => c.status === "warn").length;
-  if (fail) return <SmBadge tone="crit">{fail} failed</SmBadge>;
-  if (warn) return <SmBadge tone="cau">{warn} warn</SmBadge>;
-  return <SmBadge tone="ok">OK</SmBadge>;
+  if (fail) return <SmBadge tone="crit">{t("failed", { count: fail })}</SmBadge>;
+  if (warn) return <SmBadge tone="cau">{t("warn", { count: warn })}</SmBadge>;
+  return <SmBadge tone="ok">{t("ok")}</SmBadge>;
 }
 
-function CheckRow({ check: c }: { check: DiagCheck }) {
+function CheckRow({ check: c, t }: { check: DiagCheck; t: DT }) {
   const problem = isProblem(c);
   return (
     <li className={`diag-check is-${c.status}`}>
       <div className="diag-check-head">
-        <SmBadge tone={TONE[c.status]}>{LABEL[c.status]}</SmBadge>
+        <SmBadge tone={TONE[c.status]}>{t(LABEL[c.status])}</SmBadge>
         <span className="diag-title">{c.title}</span>
       </div>
       <span className={`diag-summary${problem ? " is-problem" : ""}`}>{c.summary}</span>
@@ -158,7 +172,7 @@ function CheckRow({ check: c }: { check: DiagCheck }) {
       )}
       {c.fix && (
         <p className="diag-fix">
-          <span className="label">Fix</span> <Code text={c.fix} />
+          <span className="label">{t("fix")}</span> <Code text={c.fix} />
         </p>
       )}
     </li>

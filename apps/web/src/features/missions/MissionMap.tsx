@@ -12,6 +12,8 @@ import {
 import { Icon } from "../../ui/outpost";
 import { allStyleUrl, unionBbox } from "../maps/lib";
 import { KIND_INFO, KINDS } from "./lib";
+import { useT } from "../../app/i18n";
+import { missionsMessages } from "./messages";
 
 const ROUTE = "mission-route";
 
@@ -49,6 +51,7 @@ export function MissionMap({
   onSelect: (id: string) => void;
   onMove: (id: string, lat: number, lon: number) => void;
 }) {
+  const t = useT(missionsMessages);
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const markers = useRef(new Map<string, Marker>());
@@ -168,7 +171,7 @@ export function MissionMap({
       seen.add(w.id);
       const kind = KIND_INFO[w.kind];
       const text = route ? `${i + 1} · ${w.name}` : w.name;
-      const aria = `${kind.label} ${w.name}${route ? `, stop ${i + 1}` : ""}`;
+      const aria = `${kind.label} ${w.name}${route ? `, ${t("stop", { n: i + 1 })}` : ""}`;
       let marker = markers.current.get(w.id);
       if (!marker) {
         const element = document.createElement("button");
@@ -215,25 +218,25 @@ export function MissionMap({
       marker.remove();
       markers.current.delete(id);
     }
-  }, [waypoints, route, selected, ready]);
+  }, [waypoints, route, selected, ready, t]);
 
   return (
     <div className="map-view mission-map">
       <div ref={container} className="map-canvas" />
       <div className="map-ctrls">
-        <div className="group" role="group" aria-label="Zoom">
-          <button type="button" className="btn btn-icon" aria-label="Zoom in" onClick={() => map.current?.zoomIn()}>
+        <div className="group" role="group" aria-label={t("zoom")}>
+          <button type="button" className="btn btn-icon" aria-label={t("zoomIn")} onClick={() => map.current?.zoomIn()}>
             <Icon name="plus" />
           </button>
-          <button type="button" className="btn btn-icon" aria-label="Zoom out" onClick={() => map.current?.zoomOut()}>
+          <button type="button" className="btn btn-icon" aria-label={t("zoomOut")} onClick={() => map.current?.zoomOut()}>
             <Icon name="minus" />
           </button>
         </div>
         <button
           type="button"
           className="btn btn-icon"
-          aria-label={waypoints.length ? "Show every waypoint" : "Show every region"}
-          title={waypoints.length ? "Show every waypoint" : "Show every region"}
+          aria-label={waypoints.length ? t("showAllWaypoints") : t("showAllRegions")}
+          title={waypoints.length ? t("showAllWaypoints") : t("showAllRegions")}
           onClick={() => map.current && fit(map.current, true)}
         >
           <Icon name="fit" />

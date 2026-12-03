@@ -4,20 +4,23 @@ import { Icon } from "../../ui/outpost";
 import { EntryDialog, Field, listOps, SectionEmpty } from "./form";
 import { fmtTime, LIMITS, localNow, newId } from "./lib";
 import type { MissionDraft } from "./useMissionDraft";
+import { useT } from "../../app/i18n";
+import { missionsMessages } from "./messages";
 
 /** Local now, refreshed every 30 s (for "next" and "overdue"). */
 function useNow(): string {
   const [now, setNow] = useState(localNow);
   useEffect(() => {
-    const t = window.setInterval(() => setNow(localNow()), 30_000);
-    return () => window.clearInterval(t);
+    const timer = window.setInterval(() => setNow(localNow()), 30_000);
+    return () => window.clearInterval(timer);
   }, []);
   return now;
 }
 
 /** Steps in time order; the next open one and overdue ones stand out (in words too). */
 export function Timetable({ m }: { m: MissionDraft }) {
-  const ops = listOps(m, "timetable", "Step");
+  const tr = useT(missionsMessages);
+  const ops = listOps(m, "timetable");
   const { timetable, waypointList, team } = m.draft;
   const full = timetable.length >= LIMITS.timetable;
   const now = useNow();
@@ -28,19 +31,17 @@ export function Timetable({ m }: { m: MissionDraft }) {
   return (
     <div className="mission-section">
       <div className="mission-list-head">
-        <h3 className="label">
-          Timetable · {done}/{timetable.length} done
-        </h3>
+        <h3 className="label">{tr("timetableHead", { done, total: timetable.length })}</h3>
         <button type="button" className="btn btn-sm" disabled={full} onClick={() => setEditing("new")}>
           <Icon name="plus" />
-          Add step
+          {tr("addStep")}
         </button>
       </div>
-      <p className="help">Times are local, as entered. Overdue: open steps whose time has passed.</p>
+      <p className="help">{tr("timesHelp")}</p>
 
       {timetable.length === 0 ? (
-        <SectionEmpty icon="list" title="No steps yet">
-          Plan when the team leaves, meets, arrives and checks in.
+        <SectionEmpty icon="list" title={tr("noSteps")}>
+          {tr("noStepsBody")}
         </SectionEmpty>
       ) : (
         <ol className="list">
@@ -58,7 +59,7 @@ export function Timetable({ m }: { m: MissionDraft }) {
                   <input
                     type="checkbox"
                     checked={e.done}
-                    aria-label={`Done: ${e.title}`}
+                    aria-label={tr("doneLabel", { text: e.title })}
                     onChange={(ev) => ops.patch(e.id, { done: ev.target.checked })}
                   />
                 </label>
@@ -72,13 +73,13 @@ export function Timetable({ m }: { m: MissionDraft }) {
                   {e.id === next && (
                     <span className="badge badge-sm badge-info">
                       <Icon name="info" />
-                      Next
+                      {tr("next")}
                     </span>
                   )}
                   {overdue && (
                     <span className="badge badge-sm badge-cau">
                       <Icon name="caution" />
-                      Overdue
+                      {tr("overdue")}
                     </span>
                   )}
                 </button>
@@ -118,6 +119,7 @@ function StepDialog({
   onDelete?: () => void;
   onClose: () => void;
 }) {
+  const tr = useT(missionsMessages);
   const { waypointList, team } = m.draft;
   const [at, setAt] = useState(entry?.at ?? defaultAt);
   const [title, setTitle] = useState(entry?.title ?? "");
@@ -130,8 +132,8 @@ function StepDialog({
 
   return (
     <EntryDialog
-      title={entry ? "Edit step" : "New step"}
-      saveLabel={entry ? "Save step" : "Add step"}
+      title={entry ? tr("editStep") : tr("newStep")}
+      saveLabel={entry ? tr("saveStep") : tr("addStep")}
       valid={valid}
       onClose={onClose}
       onDelete={onDelete}
@@ -147,7 +149,7 @@ function StepDialog({
         })
       }
     >
-      <Field label="Time" help="Local time." error={at && !validAt ? "Pick a date and a time." : null}>
+      <Field label={tr("time")} help={tr("localTime")} error={at && !validAt ? tr("pickTime") : null}>
         {(id) => (
           <input
             id={id}
@@ -159,7 +161,7 @@ function StepDialog({
           />
         )}
       </Field>
-      <Field label="What">
+      <Field label={tr("what")}>
         {(id) => (
           <input
             id={id}
@@ -168,17 +170,17 @@ function StepDialog({
             autoComplete="off"
             autoFocus
             required
-            placeholder="Leave base"
+            placeholder={tr("whatPlaceholder")}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
         )}
       </Field>
       <div className="mission-pair">
-        <Field label="Where" help={waypointList.length ? undefined : "Add waypoints in Map to pick one."}>
+        <Field label={tr("where")} help={waypointList.length ? undefined : tr("whereHelp")}>
           {(id) => (
             <select id={id} className="select" value={waypointId} onChange={(e) => setWaypointId(e.target.value)}>
-              <option value="">None</option>
+              <option value="">{tr("none")}</option>
               {waypointList.map((w) => (
                 <option key={w.id} value={w.id}>
                   {w.name}
@@ -187,10 +189,10 @@ function StepDialog({
             </select>
           )}
         </Field>
-        <Field label="Who" help={team.length ? undefined : "Add people in Team to pick one."}>
+        <Field label={tr("who")} help={team.length ? undefined : tr("whoHelp")}>
           {(id) => (
             <select id={id} className="select" value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
-              <option value="">None</option>
+              <option value="">{tr("none")}</option>
               {team.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}
@@ -201,12 +203,12 @@ function StepDialog({
           )}
         </Field>
       </div>
-      <Field label="Note">
+      <Field label={tr("note")}>
         {(id) => <textarea id={id} className="textarea" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />}
       </Field>
       <label className="check">
         <input type="checkbox" checked={done} onChange={(e) => setDone(e.target.checked)} />
-        Done
+        {tr("done")}
       </label>
     </EntryDialog>
   );

@@ -1,5 +1,6 @@
 import type { HistoryPoint, PowerEvent, Snapshot } from "@outpost/api-client";
-import { ago, utcClock, utcDate } from "@outpost/ui/outpost.js";
+import { utcClock, utcDate } from "@outpost/ui/outpost.js";
+import { ago } from "../../app/format";
 import { useEffect, useState } from "react";
 import { Screen } from "../../app/Screen";
 import { ConnectionsCard } from "./ConnectionsCard";
@@ -25,6 +26,11 @@ import { UpdateCard } from "./update";
 import { Bar, Kv, Notice, Readout, SignalBars, SmBadge } from "./parts";
 import { useSystemLive, type LinkState } from "./useSystemLive";
 import "./system.css";
+import { fixed } from "../../app/format";
+import { formatList, useT, type T } from "../../app/i18n";
+import { systemMessages } from "./messages";
+
+type ST = T<(typeof systemMessages)["en"]>;
 
 const RANGE_KEY = "pi-monitor-range";
 function readRange(): Range {
@@ -37,17 +43,23 @@ function readRange(): Range {
   return "live";
 }
 
-const S_TEMP: Series[] = [{ key: "temp", label: "CPU temp", tone: "info", fmt: unitFmt("°C", 1) }];
-const S_VOLT: Series[] = [{ key: "volt", label: "Input", tone: "info", fmt: unitFmt("V", 3) }];
-const S_CPU: Series[] = [{ key: "cpu", label: "CPU", tone: "info", fmt: unitFmt("%", 1) }];
-const S_MEM: Series[] = [{ key: "mem", label: "Memory", tone: "info", fmt: unitFmt("%", 1) }];
-const S_NET: Series[] = [
-  { key: "rx", label: "Down", tone: "info", fmt: fmtRate },
-  { key: "tx", label: "Up", tone: "fg2", dashed: true, fmt: fmtRate },
-];
+/** The charts' series, labelled in the language in use. */
+function seriesOf(t: ST) {
+  return {
+    temp: [{ key: "temp", label: t("cpuTemp"), tone: "info", fmt: unitFmt("°C", 1) }] as Series[],
+    volt: [{ key: "volt", label: t("input"), tone: "info", fmt: unitFmt("V", 3) }] as Series[],
+    cpu: [{ key: "cpu", label: "CPU", tone: "info", fmt: unitFmt("%", 1) }] as Series[],
+    mem: [{ key: "mem", label: t("memory"), tone: "info", fmt: unitFmt("%", 1) }] as Series[],
+    net: [
+      { key: "rx", label: t("down"), tone: "info", fmt: fmtRate },
+      { key: "tx", label: t("up"), tone: "fg2", dashed: true, fmt: fmtRate },
+    ] as Series[],
+  };
+}
 
 /** System dashboard: health, power, storage, containers, connections of the Pi. */
 export function SystemScreen() {
+  const t = useT(systemMessages);
   const { snap: s, live, minutes, events, intervalMs, link } = useSystemLive();
   const [range, setRange] = useState<Range>(readRange);
   const chooseRange = (r: Range) => {
@@ -63,18 +75,18 @@ export function SystemScreen() {
   useEffect(() => {
     if (!s) return;
     const prev = document.title;
-    document.title = `${s.system.hostname} · System`;
+    document.title = `${s.system.hostname} · ${t("system")}`;
     return () => {
       document.title = prev;
     };
-  }, [s?.system.hostname]);
+  }, [s?.system.hostname, t]);
 
   const points = range === "live" ? live : minutes;
   const chart = { points, range, intervalMs };
-  const health = s ? healthOf(s) : { crit: [], cau: [], past: "" };
+  const health = s ? healthOf(s, t) : { crit: [], cau: [], past: "" };
 
   const rangeToggle = (
-    <div className="seg range" role="group" aria-label="Chart range">
+    <div className="seg range" role="group" aria-label={t("chartRange")}>
       {(
         [
           ["live", "15 min"],
@@ -88,19 +100,19 @@ export function SystemScreen() {
     </div>
   );
   const context = s
-    ? [s.system.model || "Unknown hardware", s.system.os, `Up ${fmtUptime(s.system.uptimeSec)}`].filter(Boolean).join(" · ")
-    : "Waiting for the first reading";
+    ? [s.system.model || t("unknownHardware"), s.system.os, t("upFor", { time: fmtUptime(s.system.uptimeSec) })].filter(Boolean).join(" · ")
+    : t("waiting");
 
   return (
-    <Screen module="system" title={s?.system.hostname ?? "Connecting"} actions={rangeToggle} context={context}>
+    <Screen module="system" title={s?.system.hostname ?? t("connecting")} actions={rangeToggle} context={context}>
       <div className="sys">
         {health.crit.length > 0 && (
           <div className="sys-pinned" role="alert">
-            <Notice tone="crit" title="Attention needed" body={health.crit.join(" ")} />
+            <Notice tone="crit" title={t("attention")} body={health.crit.join(" ")} />
           </div>
         )}
-        <Notices s={s} link={link} health={health} />
-        {s && <Dashboard s={s} chart={chart} events={events} />}
+        <Notices s={s} link={link} health={health} t={t} />
+        {s && <Dashboard s={s} chart={chart} events={events} tr={t} />}
       </div>
     </Screen>
   );
@@ -109,79 +121,77 @@ export function SystemScreen() {
 // ------------------------------------------------------------- health
 type Health = { crit: string[]; cau: string[]; past: string };
 
-function healthOf(s: Snapshot): Health {
+function healthOf(s: Snapshot, tr: ST): Health {
   const crit: string[] = [];
   const cau: string[] = [];
   const past: string[] = [];
   const t = s.throttle;
   const uv = s.power.underVoltageNow ?? t?.now.underVoltage;
-  if (uv) crit.push("Under-voltage right now: the power supply cannot keep up.");
-  if (t?.now.throttled) crit.push("CPU is throttled.");
-  if (t?.now.freqCapped) cau.push("ARM frequency is capped.");
-  if (t?.now.softTempLimit) cau.push("Soft temperature limit active.");
+  if (uv) crit.push(tr("underVoltageNow"));
+  if (t?.now.throttled) crit.push(tr("throttledNow"));
+  if (t?.now.freqCapped) cau.push(tr("cappedNow"));
+  if (t?.now.softTempLimit) cau.push(tr("softLimitNow"));
   const tl = tempLevel(s.temps.cpu);
-  if (tl && tl !== "good") (tl === "warning" ? cau : crit).push(`CPU temperature is ${fmtNum(s.temps.cpu, 1)} °C.`);
+  if (tl && tl !== "good") (tl === "warning" ? cau : crit).push(tr("cpuTempIs", { temp: fmtNum(s.temps.cpu, 1) }));
   const vl = voltLevel(s.power.inputVolts);
-  if (vl && vl !== "good" && !uv)
-    (vl === "warning" ? cau : crit).push(`Input voltage is low (${fmtNum(s.power.inputVolts, 2)} V).`);
+  if (vl && vl !== "good" && !uv) (vl === "warning" ? cau : crit).push(tr("voltLow", { volts: fmtNum(s.power.inputVolts, 2) }));
   for (const d of s.disks) {
     const pct = (d.used / d.total) * 100;
-    if (pct >= 90) (pct >= 95 ? crit : cau).push(`${d.mount} is ${pct.toFixed(0)}% full.`);
+    if (pct >= 90) (pct >= 95 ? crit : cau).push(tr("diskFull", { mount: d.mount, pct: fixed(pct, 0) }));
   }
-  if (s.power.usbOverCurrent) cau.push("USB over-current was detected.");
+  if (s.power.usbOverCurrent) cau.push(tr("usbOverCurrent"));
   for (const c of s.containers?.list ?? []) {
     const name = c.app || c.name;
-    if (c.state === "running" && c.health === "unhealthy") cau.push(`${name} is unhealthy.`);
-    else if (c.state !== "running" && c.restartPolicy === "always") cau.push(`${name} is not running (${c.state}).`);
+    if (c.state === "running" && c.health === "unhealthy") cau.push(tr("unhealthy", { name }));
+    else if (c.state !== "running" && c.restartPolicy === "always") cau.push(tr("notRunning", { name, state: c.state }));
   }
-  if (t && !t.now.underVoltage && t.sinceBoot.underVoltage) past.push("under-voltage");
-  if (t && !t.now.throttled && t.sinceBoot.throttled) past.push("throttling");
-  if (t && !t.now.freqCapped && t.sinceBoot.freqCapped) past.push("frequency capping");
+  if (t && !t.now.underVoltage && t.sinceBoot.underVoltage) past.push(tr("pastUnderVoltage"));
+  if (t && !t.now.throttled && t.sinceBoot.throttled) past.push(tr("pastThrottling"));
+  if (t && !t.now.freqCapped && t.sinceBoot.freqCapped) past.push(tr("pastCapping"));
   const psu = s.power.psuMaxCurrentMa;
   const pastText = past.length
-    ? `Since boot the firmware recorded ${past.join(" and ")}${psu != null && psu < 5000 ? `; the PSU only negotiated ${(psu / 1000).toFixed(1)} A` : ""}.`
+    ? tr("sinceBoot", { what: formatList(past), psu: psu != null && psu < 5000 ? tr("psuOnly", { amps: fixed(psu / 1000, 1) }) : "" })
     : "";
   return { crit, cau, past: pastText };
 }
 
 /** Caution/ok banners and the link-lost notice (the critical one is pinned above). */
-function Notices({ s, link, health }: { s: Snapshot | null; link: LinkState; health: Health }) {
+function Notices({ s, link, health, t }: { s: Snapshot | null; link: LinkState; health: Health; t: ST }) {
   const { crit, cau, past } = health;
-  const age = s ? `Showing data from ${ago(s.ts / 1000).toLowerCase()}.` : "No data received yet.";
+  const age = s ? t("showingFrom", { age: ago(s.ts / 1000).toLowerCase() }) : t("noData");
   return (
     <div className="notices" aria-live="polite">
-      {link === "error" && <Notice tone="crit" title="No link to the monitor service" body={`${age} Retrying automatically.`} />}
+      {link === "error" && <Notice tone="crit" title={t("noLink")} body={t("retrying", { age })} />}
       {(link === "connecting" || link === "reconnecting") && (
-        <Notice
-          tone="cau"
-          title={link === "connecting" ? "Connecting to the monitor service" : "Link lost, reconnecting"}
-          body={age}
-        />
+        <Notice tone="cau" title={link === "connecting" ? t("connectingMonitor") : t("reconnecting")} body={age} />
       )}
-      {s && cau.length > 0 && <Notice tone="cau" title="Check your Pi" body={cau.join(" ")} />}
-      {s && past && <Notice tone="cau" title="Power problems since boot" body={past} />}
-      {s && !crit.length && !cau.length && !past && <Notice tone="ok" title="All systems normal" />}
+      {s && cau.length > 0 && <Notice tone="cau" title={t("checkPi")} body={cau.join(" ")} />}
+      {s && past && <Notice tone="cau" title={t("powerSinceBoot")} body={past} />}
+      {s && !crit.length && !cau.length && !past && <Notice tone="ok" title={t("allNormal")} />}
     </div>
   );
 }
 
 // ------------------------------------------------------------- dashboard
 const FLAGS = [
-  ["underVoltage", "Under-voltage", "crit"],
-  ["throttled", "CPU throttled", "crit"],
-  ["freqCapped", "Frequency capped", "cau"],
-  ["softTempLimit", "Soft temp limit", "cau"],
+  ["underVoltage", "flagUnderVoltage", "crit"],
+  ["throttled", "flagThrottled", "crit"],
+  ["freqCapped", "flagCapped", "cau"],
+  ["softTempLimit", "flagSoftLimit", "cau"],
 ] as const;
 
 function Dashboard({
   s,
   chart,
   events,
+  tr,
 }: {
   s: Snapshot;
   chart: { points: HistoryPoint[]; range: Range; intervalMs: number };
   events: PowerEvent[];
+  tr: ST;
 }) {
+  const S = seriesOf(tr);
   const sys = s.system;
   const p = s.power;
   const t = s.throttle;
@@ -192,7 +202,7 @@ function Dashboard({
   const tempLvl = tempLevel(tc);
   const fan = s.fan;
   const voltExtras = [
-    p.inputVolts != null && p.coreVolts != null ? `Core ${fmtNum(p.coreVolts, 3)} V` : null,
+    p.inputVolts != null && p.coreVolts != null ? tr("coreVolts", { volts: fmtNum(p.coreVolts, 3) }) : null,
     p.socWatts != null ? `${fmtNum(p.socWatts, 2)} W` : null,
   ]
     .filter(Boolean)
@@ -217,47 +227,47 @@ function Dashboard({
   const volt =
     p.inputVolts != null
       ? {
-          label: "Input 5 V",
+          label: tr("input5v"),
           value: fmtNum(p.inputVolts, 2),
-          badgeLabel: voltLvl === "good" ? "Normal" : "Low",
+          badgeLabel: voltLvl === "good" ? tr("sev.good") : tr("low"),
           ratio: (p.inputVolts - 4.6) / 0.6,
           meta: voltExtras,
         }
       : p.coreVolts != null
-        ? { label: "Core voltage", value: fmtNum(p.coreVolts, 3), ratio: null, meta: voltExtras }
-        : { label: "Voltage", value: "--", ratio: null, meta: s.vcgencmd ? "No reading" : "vcgencmd unavailable" };
+        ? { label: tr("coreVoltage"), value: fmtNum(p.coreVolts, 3), ratio: null, meta: voltExtras }
+        : { label: tr("voltage"), value: "--", ratio: null, meta: s.vcgencmd ? tr("noReading") : tr("vcgencmdMissing") };
 
   return (
     <>
-      <section className="readouts" aria-label="Key readings">
+      <section className="readouts" aria-label={tr("keyReadings")}>
         <Readout
-          label="CPU temp"
+          label={tr("cpuTemp")}
           unit="°C"
           value={fmtNum(tc, 1)}
           level={tempLvl}
           ratio={tc == null ? null : tc / 90}
-          meta={fan ? `Fan ${fan.rpm ?? "--"} rpm` : "No fan detected"}
+          meta={fan ? tr("fanRpm", { rpm: fan.rpm ?? "--" }) : tr("noFan")}
           focus={focus === 0}
         />
         <Readout unit="V" level={voltLvl} focus={focus === 1} {...volt} />
         <Readout
-          label="CPU usage"
+          label={tr("cpuUsage")}
           unit="%"
           value={fmtNum(s.cpu.usage, 0)}
           level={null}
           ratio={s.cpu.usage == null ? null : s.cpu.usage / 100}
           cellTone={cpuLvl ? TONE[cpuLvl] : "ok"}
-          meta={`Load ${(s.cpu.load[0] ?? 0).toFixed(2)} · ${s.cpu.cores.length} cores`}
+          meta={tr("loadCores", { load: fixed(s.cpu.load[0] ?? 0, 2), cores: s.cpu.cores.length })}
           focus={focus === 2}
         />
         <Readout
-          label="Memory"
+          label={tr("memory")}
           unit="%"
           value={fmtNum(memPct, 0)}
           level={memLvl === "good" ? null : memLvl}
           ratio={memPct == null ? null : memPct / 100}
           cellTone={memLvl ? TONE[memLvl] : "ok"}
-          meta={m ? `${fmtBytes(m.used)} of ${fmtBytes(m.total)}` : "No reading"}
+          meta={m ? tr("usedOf", { used: fmtBytes(m.used), total: fmtBytes(m.total) }) : tr("noReading")}
           focus={focus === 3}
         />
       </section>
@@ -265,7 +275,7 @@ function Dashboard({
       <div className="cards">
         <article className="card">
           <div className="card-head">
-            <h2 className="h2">Temperature</h2>
+            <h2 className="h2">{tr("temperature")}</h2>
           </div>
           <Kv
             rows={[
@@ -273,51 +283,51 @@ function Dashboard({
                 .filter((x) => x.name !== "CPU")
                 .map((x): [string, string] => [x.name, `${fmtNum(x.celsius, 1)} °C`]),
               fan
-                ? ["Fan", `${fan.rpm ?? "--"} rpm${fan.pwmPercent != null ? ` (${fan.pwmPercent}%)` : ""}`]
-                : ["Fan", "not detected"],
-              ["Soft temp limit", t ? (t.now.softTempLimit ? "active" : "inactive") : null],
+                ? [tr("fan"), `${fan.rpm ?? "--"} rpm${fan.pwmPercent != null ? ` (${fan.pwmPercent}%)` : ""}`]
+                : [tr("fan"), tr("notDetected")],
+              [tr("softTempLimit"), t ? (t.now.softTempLimit ? tr("active") : tr("inactive")) : null],
             ]}
           />
-          <LineChart {...chart} series={S_TEMP} opts={{ label: "CPU temperature over time", minSpan: 10 }} />
+          <LineChart {...chart} series={S.temp} opts={{ label: tr("tempOverTime"), minSpan: 10 }} />
         </article>
 
         <article className="card">
           <div className="card-head">
-            <h2 className="h2">Power</h2>
+            <h2 className="h2">{tr("power")}</h2>
           </div>
           <Kv
             rows={[
-              ["Input voltage", p.inputVolts != null ? `${fmtNum(p.inputVolts, 3)} V` : null],
-              ["Core voltage", p.coreVolts != null ? `${fmtNum(p.coreVolts, 3)} V` : null],
-              ["Board power (PMIC)", p.socWatts != null ? `${fmtNum(p.socWatts, 2)} W` : null],
+              [tr("inputVoltage"), p.inputVolts != null ? `${fmtNum(p.inputVolts, 3)} V` : null],
+              [tr("coreVoltage"), p.coreVolts != null ? `${fmtNum(p.coreVolts, 3)} V` : null],
+              [tr("boardPower"), p.socWatts != null ? `${fmtNum(p.socWatts, 2)} W` : null],
               [
-                "PSU max current",
+                tr("psuMax"),
                 p.psuMaxCurrentMa != null
-                  ? `${(p.psuMaxCurrentMa / 1000).toFixed(1)} A${p.psuMaxCurrentMa < 5000 ? " (not 5 A)" : ""}`
+                  ? `${fixed(p.psuMaxCurrentMa / 1000, 1)} A${p.psuMaxCurrentMa < 5000 ? tr("not5a") : ""}`
                   : null,
               ],
-              ["USB current limit", p.usbHighCurrent == null ? null : p.usbHighCurrent ? "1.6 A" : "600 mA"],
-              ["USB over-current", p.usbOverCurrent == null ? null : p.usbOverCurrent ? "DETECTED" : "no"],
-              !s.vcgencmd && ["vcgencmd", "unavailable"],
+              [tr("usbLimit"), p.usbHighCurrent == null ? null : p.usbHighCurrent ? `${fixed(1.6, 1)} A` : "600 mA"],
+              [tr("usbOver"), p.usbOverCurrent == null ? null : p.usbOverCurrent ? tr("detected") : tr("no")],
+              !s.vcgencmd && ["vcgencmd", tr("unavailable")],
             ]}
           />
           <LineChart
             {...chart}
             hidden={p.inputVolts == null}
-            series={S_VOLT}
-            opts={{ label: "Input voltage over time", minSpan: 0.2, axisFmt: (v) => v.toFixed(2) }}
+            series={S.volt}
+            opts={{ label: tr("voltOverTime"), minSpan: 0.2, axisFmt: (v) => fixed(v, 2) }}
           />
           {p.rails.length > 0 && (
             <details className="details">
-              <summary className="label">PMIC rails</summary>
+              <summary className="label">{tr("pmicRails")}</summary>
               <div className="table-wrap">
                 <table className="table">
                   <thead>
                     <tr>
-                      <th>Rail</th>
-                      <th className="num">Volts</th>
-                      <th className="num">Amps</th>
-                      <th className="num">Watts</th>
+                      <th>{tr("rail")}</th>
+                      <th className="num">{tr("volts")}</th>
+                      <th className="num">{tr("amps")}</th>
+                      <th className="num">{tr("watts")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -338,24 +348,24 @@ function Dashboard({
 
         <article className="card">
           <div className="card-head">
-            <h2 className="h2">Throttle flags</h2>
+            <h2 className="h2">{tr("throttleFlags")}</h2>
             <span className="label">{t?.raw ?? ""}</span>
           </div>
-          <p className="help">Firmware power and thermal flags, now and since boot.</p>
+          <p className="help">{tr("flagsHelp")}</p>
           <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
-                  <th>Flag</th>
-                  <th>Now</th>
-                  <th>Since boot</th>
+                  <th>{tr("flag")}</th>
+                  <th>{tr("now")}</th>
+                  <th>{tr("sinceBootCol")}</th>
                 </tr>
               </thead>
               <tbody>
                 {!t && p.underVoltageNow == null ? (
                   <tr>
                     <td colSpan={3} className="fg3">
-                      {s.vcgencmd ? "No flags reported." : "vcgencmd unavailable: no throttle flags."}
+                      {s.vcgencmd ? tr("noFlags") : tr("noFlagsVcgencmd")}
                     </td>
                   </tr>
                 ) : (
@@ -364,23 +374,23 @@ function Dashboard({
                     const boot = t?.sinceBoot[k];
                     return (
                       <tr key={k}>
-                        <td>{label}</td>
+                        <td>{tr(label)}</td>
                         <td>
                           {now == null ? (
-                            <SmBadge tone="off">n/a</SmBadge>
+                            <SmBadge tone="off">{tr("na")}</SmBadge>
                           ) : now ? (
-                            <SmBadge tone={tone}>Active</SmBadge>
+                            <SmBadge tone={tone}>{tr("activeBadge")}</SmBadge>
                           ) : (
-                            <SmBadge tone="ok">No</SmBadge>
+                            <SmBadge tone="ok">{tr("noBadge")}</SmBadge>
                           )}
                         </td>
                         <td>
                           {boot == null ? (
-                            <SmBadge tone="off">n/a</SmBadge>
+                            <SmBadge tone="off">{tr("na")}</SmBadge>
                           ) : boot ? (
-                            <SmBadge tone="cau">Seen</SmBadge>
+                            <SmBadge tone="cau">{tr("seen")}</SmBadge>
                           ) : (
-                            <SmBadge tone="ok">No</SmBadge>
+                            <SmBadge tone="ok">{tr("noBadge")}</SmBadge>
                           )}
                         </td>
                       </tr>
@@ -402,50 +412,50 @@ function Dashboard({
               return (
                 <div className="core" key={i}>
                   <div className="progress-head">
-                    <span className="label">Core {i}</span>
+                    <span className="label">{tr("core", { n: i })}</span>
                     <span className="data">
                       {fmtNum(c, 0)}%{mhz ? ` · ${mhz} MHz` : ""}
                     </span>
                   </div>
-                  <Bar ratio={c / 100} cells={20} tone={pctTone(pctLevel(c))} label={`Core ${i} usage`} />
+                  <Bar ratio={c / 100} cells={20} tone={pctTone(pctLevel(c))} label={tr("coreUsage", { n: i })} />
                 </div>
               );
             })}
           </div>
           <Kv
             rows={[
-              ["Load 1/5/15 min", s.cpu.load.map((l) => l.toFixed(2)).join(" / ")],
-              ["Max frequency", s.cpu.maxFreqMhz ? `${s.cpu.maxFreqMhz} MHz` : null],
-              ["Frequency capped", t ? (t.now.freqCapped ? "YES" : "no") : null],
-              ["Throttled", t ? (t.now.throttled ? "YES" : "no") : null],
+              [tr("loadMin"), s.cpu.load.map((l) => fixed(l, 2)).join(" / ")],
+              [tr("maxFreq"), s.cpu.maxFreqMhz ? `${s.cpu.maxFreqMhz} MHz` : null],
+              [tr("freqCapped"), t ? (t.now.freqCapped ? tr("yes") : tr("no")) : null],
+              [tr("throttled"), t ? (t.now.throttled ? tr("yes") : tr("no")) : null],
             ]}
           />
-          <LineChart {...chart} series={S_CPU} opts={{ label: "CPU usage over time", min: 0, ceil: 100 }} />
+          <LineChart {...chart} series={S.cpu} opts={{ label: tr("cpuOverTime"), min: 0, ceil: 100 }} />
         </article>
 
         <article className="card">
           <div className="card-head">
-            <h2 className="h2">Memory</h2>
+            <h2 className="h2">{tr("memory")}</h2>
           </div>
           {m && (
             <Kv
               rows={[
-                ["Used", fmtBytes(m.used)],
-                ["Available", fmtBytes(m.available)],
-                ["Total", fmtBytes(m.total)],
-                ["Swap", m.swapTotal ? `${fmtBytes(m.swapUsed)} of ${fmtBytes(m.swapTotal)}` : "off"],
+                [tr("used"), fmtBytes(m.used)],
+                [tr("available"), fmtBytes(m.available)],
+                [tr("total"), fmtBytes(m.total)],
+                [tr("swap"), m.swapTotal ? tr("usedOf", { used: fmtBytes(m.swapUsed), total: fmtBytes(m.swapTotal) }) : tr("off")],
               ]}
             />
           )}
-          <LineChart {...chart} series={S_MEM} opts={{ label: "Memory usage over time", min: 0, ceil: 100 }} />
+          <LineChart {...chart} series={S.mem} opts={{ label: tr("memOverTime"), min: 0, ceil: 100 }} />
         </article>
 
         <article className="card">
           <div className="card-head">
-            <h2 className="h2">Storage</h2>
+            <h2 className="h2">{tr("storage")}</h2>
           </div>
           <div className="disks">
-            {!s.disks.length && <p className="help">No block devices visible.</p>}
+            {!s.disks.length && <p className="help">{tr("noDevices")}</p>}
             {s.disks.map((d) => {
               const pct = (d.used / d.total) * 100;
               return (
@@ -454,21 +464,21 @@ function Dashboard({
                     <span className="data disk-mount">
                       {d.mount}{" "}
                       {pct >= 90 && (
-                        <SmBadge tone={pct >= 95 ? "crit" : "cau"}>{pct >= 95 ? "Full" : "Nearly full"}</SmBadge>
+                        <SmBadge tone={pct >= 95 ? "crit" : "cau"}>{pct >= 95 ? tr("full") : tr("nearlyFull")}</SmBadge>
                       )}
                     </span>
                     <span className="data fg2">
-                      {pct.toFixed(0)}% · {fmtBytes(d.used)} / {fmtBytes(d.total)}
+                      {fixed(pct, 0)}% · {fmtBytes(d.used)} / {fmtBytes(d.total)}
                     </span>
                   </div>
                   <Bar
                     ratio={pct / 100}
                     cells={32}
                     tone={pct >= 95 ? "crit" : pct >= 90 ? "cau" : undefined}
-                    label={`${d.mount} used`}
+                    label={tr("mountUsed", { mount: d.mount })}
                   />
                   <span className="label">
-                    {fmtBytes(d.free)} free · {d.device} · {d.fstype}
+                    {tr("free", { free: fmtBytes(d.free) })} · {d.device} · {d.fstype}
                   </span>
                 </div>
               );
@@ -478,8 +488,8 @@ function Dashboard({
             rows={
               s.diskIo
                 ? [
-                    ["Disk read", fmtRate(s.diskIo.readBps)],
-                    ["Disk write", fmtRate(s.diskIo.writeBps)],
+                    [tr("diskRead"), fmtRate(s.diskIo.readBps)],
+                    [tr("diskWrite"), fmtRate(s.diskIo.writeBps)],
                   ]
                 : []
             }
@@ -488,9 +498,9 @@ function Dashboard({
 
         <article className="card">
           <div className="card-head">
-            <h2 className="h2">Network</h2>
+            <h2 className="h2">{tr("network")}</h2>
             {s.wifi && (
-              <span className="wifi" aria-label={`Wi-Fi signal ${s.wifi.signalDbm} dBm, ${s.wifi.quality}%`}>
+              <span className="wifi" aria-label={tr("wifiSignal", { dbm: s.wifi.signalDbm, quality: s.wifi.quality })}>
                 <SignalBars level={s.wifi.quality / 20} />
                 <span className="data">{s.wifi.signalDbm} dBm</span>
               </span>
@@ -500,9 +510,9 @@ function Dashboard({
             <table className="table">
               <thead>
                 <tr>
-                  <th>Interface</th>
-                  <th className="num">Down</th>
-                  <th className="num">Up</th>
+                  <th>{tr("iface")}</th>
+                  <th className="num">{tr("down")}</th>
+                  <th className="num">{tr("up")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -517,7 +527,7 @@ function Dashboard({
                 ) : (
                   <tr>
                     <td colSpan={3} className="fg3">
-                      No interfaces.
+                      {tr("noIfaces")}
                     </td>
                   </tr>
                 )}
@@ -531,13 +541,13 @@ function Dashboard({
             ]}
           />
           <div className="legend">
-            <span className="sw-rx">Download</span>
-            <span className="sw-tx">Upload (dashed)</span>
+            <span className="sw-rx">{tr("download")}</span>
+            <span className="sw-tx">{tr("uploadDashed")}</span>
           </div>
           <LineChart
             {...chart}
-            series={S_NET}
-            opts={{ label: "Network throughput over time", min: 0, minSpan: 1024, axisFmt: (v) => fmtBytes(v, 0) }}
+            series={S.net}
+            opts={{ label: tr("netOverTime"), min: 0, minSpan: 1024, axisFmt: (v) => fmtBytes(v, 0) }}
           />
         </article>
 
@@ -546,18 +556,18 @@ function Dashboard({
 
         <article className="card">
           <div className="card-head">
-            <h2 className="h2">System</h2>
+            <h2 className="h2">{tr("system")}</h2>
           </div>
           <Kv
             rows={[
-              ["Hostname", sys.hostname],
-              ["Model", sys.model],
-              ["OS", sys.os],
-              ["Kernel", sys.kernel],
-              ["Architecture", sys.arch],
-              ["Uptime", fmtUptime(sys.uptimeSec)],
-              ["Processes", sys.processes],
-              ["Last update", `${utcDate(s.ts)} ${utcClock(s.ts)}`],
+              [tr("hostname"), sys.hostname],
+              [tr("model"), sys.model],
+              [tr("os"), sys.os],
+              [tr("kernel"), sys.kernel],
+              [tr("arch"), sys.arch],
+              [tr("uptime"), fmtUptime(sys.uptimeSec)],
+              [tr("processes"), sys.processes],
+              [tr("lastUpdate"), `${utcDate(s.ts)} ${utcClock(s.ts)}`],
             ]}
           />
         </article>

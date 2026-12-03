@@ -1,5 +1,5 @@
 import type { Book } from "@outpost/api-client";
-import { bytes } from "@outpost/ui/outpost.js";
+import { bytes } from "../../app/format";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { Badge, Banner, Icon } from "../../ui/outpost";
@@ -8,15 +8,18 @@ import { EmergencySection } from "./Emergency";
 import { SearchResults } from "./SearchResults";
 import { SyncStatus, syncBadge, useSync } from "./SyncStatus";
 import "./library.css";
+import { formatNumber, useT } from "../../app/i18n";
+import { libraryMessages } from "./messages";
 
 export type LibrarySearch = { q?: string; scope?: string; start?: number };
 
 /** Context line: "3 BOOKS · 92.4 GB · NEWEST 2025-11". */
 export function LibraryContext() {
+  const t = useT(libraryMessages);
   const { data, error } = useBooks();
   const books = data?.books;
-  let line = "Loading catalog";
-  if (error && !books) line = "Catalog unavailable";
+  let line = t("loadingCatalog");
+  if (error && !books) line = t("catalogUnavailable");
   else if (books) {
     const total = books.reduce((s, b) => s + (b.size ?? 0), 0);
     const newest = books
@@ -24,13 +27,13 @@ export function LibraryContext() {
       .filter(Boolean)
       .sort()
       .pop();
-    line = [`${books.length} ${books.length === 1 ? "book" : "books"}`, total ? bytes(total) : "", newest ? `Newest ${newest}` : ""]
+    line = [t("books", { count: books.length }), total ? bytes(total) : "", newest ? t("newest", { date: newest }) : ""]
       .filter(Boolean)
       .join(" · ");
   }
   return (
     <>
-      <span>Kiwix · served from this box</span>
+      <span>{t("servedHere")}</span>
       <span>{line}</span>
     </>
   );
@@ -38,6 +41,7 @@ export function LibraryContext() {
 
 /** Library home: search form, then either the book list or the results. */
 export function Library({ search }: { search: LibrarySearch }) {
+  const t = useT(libraryMessages);
   const { data, error, refetch, isFetching } = useBooks();
   const books = data?.books;
   const sync = useSync();
@@ -45,22 +49,22 @@ export function Library({ search }: { search: LibrarySearch }) {
 
   return (
     <>
-      <Banner tone="info" title="Works offline">
-        Every book here is stored on this box. Reading and searching need no internet connection.
+      <Banner tone="info" title={t("worksOffline")}>
+        {t("worksOfflineBody")}
       </Banner>
 
       {error && (
         <Banner
           tone="crit"
-          title="Can't read the library catalog"
+          title={t("cantRead")}
           action={
             <button type="button" className="btn btn-crit" disabled={isFetching} onClick={() => void refetch()}>
               <Icon name="refresh" />
-              Retry
+              {t("retry")}
             </button>
           }
         >
-          {error.message}. If it keeps failing, check the container with <code>./manage.sh logs</code>.
+          {error.message}. {t("checkLogs")} <code>./manage.sh logs</code>.
         </Banner>
       )}
 
@@ -80,15 +84,16 @@ export function Library({ search }: { search: LibrarySearch }) {
       )}
 
       <div className="lib-foot body-sm fg3">
-        <span>Kiwix's own views:</span>
-        <a href={`${KIWIX_ROOT}/nojs`}>Simple library list</a>
-        <a href={`${KIWIX_ROOT}/catalog/v2/entries?count=-1`}>OPDS catalog</a>
+        <span>{t("kiwixViews")}</span>
+        <a href={`${KIWIX_ROOT}/nojs`}>{t("simpleList")}</a>
+        <a href={`${KIWIX_ROOT}/catalog/v2/entries?count=-1`}>{t("opds")}</a>
       </div>
     </>
   );
 }
 
 function SearchForm({ books, search }: { books: Book[] | undefined; search: LibrarySearch }) {
+  const t = useT(libraryMessages);
   const navigate = useNavigate();
   const scopes = searchScopes(books ?? []);
   const all = [...scopes.langs, ...scopes.books];
@@ -114,7 +119,7 @@ function SearchForm({ books, search }: { books: Book[] | undefined; search: Libr
       <div className="lib-search-row">
         <div className="field">
           <label className="label" htmlFor="lib-q">
-            Full-text search
+            {t("fullText")}
           </label>
           <div className="search">
             <Icon name="search" />
@@ -124,16 +129,16 @@ function SearchForm({ books, search }: { books: Book[] | undefined; search: Libr
               type="search"
               autoComplete="off"
               required
-              placeholder="e.g. tourniquet, water purification"
+              placeholder={t("searchPlaceholder")}
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
-            <span className="badge badge-sm">LOCAL</span>
+            <span className="badge badge-sm">{t("local")}</span>
           </div>
         </div>
         <div className="field">
           <label className="label" htmlFor="lib-scope">
-            Search in
+            {t("searchIn")}
           </label>
           <select
             className="select"
@@ -142,15 +147,15 @@ function SearchForm({ books, search }: { books: Book[] | undefined; search: Libr
             value={current}
             onChange={(e) => setScope(e.target.value)}
           >
-            {!books && <option value="">Loading books</option>}
-            {books && !ok && <option value="">{books.length ? "No book has a search index" : "No books installed"}</option>}
+            {!books && <option value="">{t("loadingBooks")}</option>}
+            {books && !ok && <option value="">{books.length ? t("noIndex") : t("noBooks")}</option>}
             {scopes.langs.map((s) => (
               <option key={s.value} value={s.value}>
                 {s.label}
               </option>
             ))}
             {scopes.books.length > 0 && (
-              <optgroup label="One book">
+              <optgroup label={t("oneBook")}>
                 {scopes.books.map((s) => (
                   <option key={s.value} value={s.value}>
                     {s.label}
@@ -162,10 +167,10 @@ function SearchForm({ books, search }: { books: Book[] | undefined; search: Libr
         </div>
         <button className="btn btn-primary" type="submit" disabled={!ok}>
           <Icon name="search" />
-          Search
+          {t("search")}
         </button>
       </div>
-      <p className="help">Books in different languages are searched one language at a time.</p>
+      <p className="help">{t("langHelp")}</p>
     </form>
   );
 }
@@ -179,11 +184,12 @@ function BookList({
   syncing: boolean;
   badge: ReturnType<typeof syncBadge>;
 }) {
+  const t = useT(libraryMessages);
   return (
     <section className="lib-section" aria-labelledby="lib-books-title">
       <div className="lib-section-head">
         <h2 className="h2" id="lib-books-title">
-          Books
+          {t("booksTitle")}
         </h2>
         <span className="lib-section-meta">
           {badge && (
@@ -191,10 +197,10 @@ function BookList({
               {badge.label}
             </Badge>
           )}
-          <span className="label">{books.length} installed</span>
+          <span className="label">{t("installedCount", { count: books.length })}</span>
           <Link to="/library/catalog" className="btn btn-sm">
             <Icon name="download" />
-            Choose books
+            {t("chooseBooks")}
           </Link>
         </span>
       </div>
@@ -211,9 +217,9 @@ function BookList({
                   <span className="row-meta">
                     {[
                       b.language ? b.language.toUpperCase() : "",
-                      b.articleCount ? `${b.articleCount.toLocaleString("en-US")} articles` : "",
+                      b.articleCount ? t("articles", { n: formatNumber(b.articleCount) }) : "",
                       b.date,
-                      b.fulltext ? "" : "Titles only",
+                      b.fulltext ? "" : t("titlesOnly"),
                     ]
                       .filter(Boolean)
                       .join(" · ")}
@@ -228,16 +234,12 @@ function BookList({
       ) : (
         <div className="empty">
           <Icon name="library" />
-          <h3 className="empty-title">{syncing ? "Downloading the first books" : "No books yet"}</h3>
-          <p>
-            {syncing
-              ? "Each book appears here as soon as its download is complete."
-              : "Choose which books to download: medical guides, repair manuals, Wikipedia and more. Nothing is downloaded until you do."}
-          </p>
+          <h3 className="empty-title">{syncing ? t("downloadingFirst") : t("noBooksYet")}</h3>
+          <p>{syncing ? t("appearsSoon") : t("chooseHelp")}</p>
           {!syncing && (
             <Link to="/library/catalog" className="btn btn-primary">
               <Icon name="download" />
-              Choose books
+              {t("chooseBooks")}
             </Link>
           )}
         </div>

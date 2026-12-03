@@ -9,7 +9,8 @@ import {
   type NoteSummary,
   type UpdateNoteRequest,
 } from "@outpost/api-client";
-import { ago, toast, utcDateTime, utcTime } from "@outpost/ui/outpost.js";
+import { toast, utcDateTime, utcTime } from "@outpost/ui/outpost.js";
+import { ago } from "../../app/format";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { EditorContent, useEditor, type JSONContent } from "@tiptap/react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -18,7 +19,9 @@ import { useSocketEvent } from "../../app/realtime";
 import { Badge, Banner, Icon } from "../../ui/outpost";
 import { MoveDialog } from "./MoveDialog";
 import { EXTENSIONS, Toolbar } from "./Toolbar";
-import { descendants, titleOf, UNTITLED } from "./tree";
+import { descendants, titleOf, UNTITLED, untitled } from "./tree";
+import { useT } from "../../app/i18n";
+import { notesMessages } from "./messages";
 
 const SAVE_DELAY_MS = 800;
 /** fetch keepalive bodies are limited to 64 KB */
@@ -48,6 +51,7 @@ export function NoteEditor({
   onBack: () => void;
   onDelete: (id: string) => Promise<void>;
 }) {
+  const t = useT(notesMessages);
   const q = useNotesGet(id, { query: { refetchOnWindowFocus: false } });
 
   if (q.error && !q.data) {
@@ -56,16 +60,16 @@ export function NoteEditor({
       <div className="notes-editor vstack">
         <BackButton onBack={onBack} />
         {gone ? (
-          <Banner tone="info" title="This note is not here any more">
-            It was deleted, or the link is wrong. Pick another note.
+          <Banner tone="info" title={t("gone")}>
+            {t("goneBody")}
           </Banner>
         ) : (
           <Banner
             tone="crit"
-            title="Could not load the note"
+            title={t("noteFailed")}
             action={
               <button type="button" className="btn btn-sm" onClick={() => void q.refetch()}>
-                Retry
+                {t("retry")}
               </button>
             }
           >
@@ -79,7 +83,7 @@ export function NoteEditor({
     return (
       <div className="notes-editor vstack">
         <BackButton onBack={onBack} />
-        <p className="label">Loading</p>
+        <p className="label">{t("loading")}</p>
       </div>
     );
   }
@@ -87,10 +91,11 @@ export function NoteEditor({
 }
 
 function BackButton({ onBack }: { onBack: () => void }) {
+  const t = useT(notesMessages);
   return (
     <button type="button" className="btn btn-ghost notes-back" onClick={onBack}>
       <Icon name="back" />
-      All notes
+      {t("allNotes")}
     </button>
   );
 }
@@ -114,6 +119,7 @@ function NoteBody({
   onBack: () => void;
   onDelete: (id: string) => Promise<void>;
 }) {
+  const t = useT(notesMessages);
   const qc = useQueryClient();
   const id = note.id;
   const key = getNotesGetQueryKey(id);
@@ -275,7 +281,7 @@ function NoteBody({
     extensions: EXTENSIONS,
     content: initial.content as JSONContent,
     editorProps: {
-      attributes: { class: "doc notes-doc", "aria-label": "Note text", "aria-multiline": "true", role: "textbox" },
+      attributes: { class: "doc notes-doc", "aria-label": t("noteText"), "aria-multiline": "true", role: "textbox" },
     },
     onCreate: ({ editor: e }) => {
       content.current = e.getJSON();
@@ -344,20 +350,19 @@ function NoteBody({
       {remote && (
         <Banner
           tone="cau"
-          title="Changed elsewhere"
+          title={t("changedElsewhere")}
           action={
             <span className="notes-banner-actions">
               <button type="button" className="btn btn-sm" onClick={() => apply(remote)}>
-                Reload
+                {t("reload")}
               </button>
               <button type="button" className="btn btn-sm btn-ghost" onClick={keepMine}>
-                Keep mine
+                {t("keepMine")}
               </button>
             </span>
           }
         >
-          Someone changed this note while you were editing it. Reload shows their version and drops your unsaved edits; Keep
-          mine saves yours over it.
+          {t("changedBody")}
         </Banner>
       )}
 
@@ -367,8 +372,8 @@ function NoteBody({
       <input
         ref={titleInput}
         className="input notes-title-input"
-        aria-label="Title"
-        placeholder={UNTITLED}
+        aria-label={t("title")}
+        placeholder={untitled()}
         maxLength={200}
         autoComplete="off"
         value={title}
@@ -387,7 +392,7 @@ function NoteBody({
 
       {parent && (
         <p className="label notes-path">
-          Inside{" "}
+          {t("insideOf")}{" "}
           <span className="notes-path-name">{titleOf(parent)}</span>
         </p>
       )}
@@ -397,16 +402,13 @@ function NoteBody({
         <EditorContent editor={editor} className="notes-content" />
       </div>
 
-      <section className="card notes-meta" aria-label="About this note">
+      <section className="card notes-meta" aria-label={t("about")}>
         <div className="switch-row">
           <div className="row-main">
             <span className="row-title" id={`${titleId}-sync`}>
-              Share with paired outposts
+              {t("share")}
             </span>
-            <span className="row-meta body-sm fg2">
-              Only notes with this on are sent and received when this outpost syncs with another one, and only if Notes is
-              shared in Sync.
-            </span>
+            <span className="row-meta body-sm fg2">{t("shareHelp")}</span>
           </div>
           <button
             type="button"
@@ -414,7 +416,7 @@ function NoteBody({
             role="switch"
             aria-checked={note.sync}
             aria-labelledby={`${titleId}-sync`}
-            title={note.canShare ? undefined : "Only an admin or whoever wrote it can change this"}
+            title={note.canShare ? undefined : t("onlyOwner")}
             disabled={update.isPending || !note.canShare}
             onClick={() => update.mutate({ sync: !note.sync })}
           />
@@ -423,7 +425,7 @@ function NoteBody({
         <dl className="kv notes-kv">
           {note.origin && (
             <>
-              <dt>From</dt>
+              <dt>{t("fromLabel")}</dt>
               <dd>
                 <Badge state="info" className="badge-sm">
                   {note.origin.name}
@@ -431,30 +433,30 @@ function NoteBody({
               </dd>
             </>
           )}
-          <dt>Created by</dt>
-          <dd>{note.createdBy ?? (note.origin ? `Someone on ${note.origin.name}` : "Unknown")}</dd>
-          <dt>Created</dt>
+          <dt>{t("createdBy")}</dt>
+          <dd>{note.createdBy ?? (note.origin ? t("someoneOn", { name: note.origin.name }) : t("unknown"))}</dd>
+          <dt>{t("created")}</dt>
           <dd className="data">{utcDateTime(note.createdAt * 1000)}</dd>
-          <dt>Updated</dt>
+          <dt>{t("updated")}</dt>
           <dd className="data">
             {utcDateTime(note.updatedAt * 1000)} · {ago(note.updatedAt)}
           </dd>
         </dl>
 
         {update.error && (
-          <Banner tone="crit" title="Not changed">
+          <Banner tone="crit" title={t("notChanged")}>
             {update.error.message}
           </Banner>
         )}
 
         <div className="notes-meta-actions">
           <button type="button" className="btn" onClick={() => setMoving(true)}>
-            Move
+            {t("moveButton")}
           </button>
           {note.canDelete && (
             <button type="button" className="btn btn-ghost" onClick={() => setDeleting(true)}>
               <Icon name="trash" />
-              Delete
+              {t("delete")}
             </button>
           )}
         </div>
@@ -476,7 +478,7 @@ function NoteBody({
               {
                 onSuccess: () => {
                   setMoving(false);
-                  toast("Note moved.");
+                  toast(t("moved"));
                 },
               },
             )
@@ -490,23 +492,24 @@ function NoteBody({
 
 /** "Saving", "Saved 14:32Z", "Not saved: <error>" with Retry. */
 function SaveStatus({ status, updatedAt, onRetry }: { status: Status; updatedAt: number; onRetry: () => void }) {
+  const t = useT(notesMessages);
   let led = "led-ok";
   let text: string;
   switch (status.kind) {
     case "saving":
       led = "led-cau";
-      text = "Saving";
+      text = t("saving");
       break;
     case "saved":
-      text = `Saved ${utcTime(status.at ?? updatedAt * 1000)}`;
+      text = t("saved", { time: utcTime(status.at ?? updatedAt * 1000) });
       break;
     case "error":
       led = "led-crit";
-      text = `Not saved: ${status.message}`;
+      text = t("notSaved", { error: status.message });
       break;
     case "held":
       led = "led-cau";
-      text = "Not saved: changed elsewhere";
+      text = t("held");
       break;
   }
   return (
@@ -517,7 +520,7 @@ function SaveStatus({ status, updatedAt, onRetry }: { status: Status; updatedAt:
       </span>
       {status.kind === "error" && (
         <button type="button" className="btn btn-sm" onClick={onRetry}>
-          Retry
+          {t("retry")}
         </button>
       )}
     </div>
@@ -535,30 +538,28 @@ function DeleteDialog({
   onClose: () => void;
   onDelete: () => Promise<void>;
 }) {
+  const t = useT(notesMessages);
   const del = useMutation({ mutationFn: onDelete });
   const name = titleOf(note);
   return (
     <Dialog
-      title="Delete note"
+      title={t("deleteNote")}
       onClose={onClose}
       actions={
         <>
           <button type="button" className="btn" onClick={onClose}>
-            Cancel
+            {t("cancel")}
           </button>
           <button type="button" className="btn btn-crit" disabled={del.isPending} onClick={() => del.mutate()}>
             <Icon name="trash" />
-            {inside ? `Delete ${inside + 1} notes` : "Delete"}
+            {inside ? t("deleteN", { count: inside + 1 }) : t("delete")}
           </button>
         </>
       }
     >
-      <p>
-        Delete “{name}”
-        {inside ? ` and the ${inside === 1 ? "note" : `${inside} notes`} inside it` : ""}? This can't be undone.
-      </p>
+      <p>{inside ? t("confirmMany", { name, count: inside }) : t("confirmOne", { name })}</p>
       {del.error && (
-        <Banner tone="crit" title="Not deleted">
+        <Banner tone="crit" title={t("notDeleted")}>
           {del.error.message}
         </Banner>
       )}

@@ -1,5 +1,6 @@
 import { missionsDuplicate, type Mission } from "@outpost/api-client";
-import { ago, toast, utcDateTime } from "@outpost/ui/outpost.js";
+import { toast, utcDateTime } from "@outpost/ui/outpost.js";
+import { ago } from "../../app/format";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
@@ -8,8 +9,8 @@ import { Badge, Banner, Icon } from "../../ui/outpost";
 import { Field, Seg } from "./form";
 import { STATUS_FLOW, STATUS_INFO, titleOf, type MissionStatus } from "./lib";
 import type { MissionDraft } from "./useMissionDraft";
-
-const STATUS_OPTIONS = STATUS_FLOW.map((s) => ({ value: s, label: STATUS_INFO[s].label }));
+import { useT } from "../../app/i18n";
+import { missionsMessages } from "./messages";
 
 /** Title is above the tabs; here the rest of the frame of the mission and its actions. */
 export function Overview({
@@ -31,13 +32,15 @@ export function Overview({
   /** writes the briefing into Files and returns its path */
   onSaveToFiles: () => Promise<string>;
 }) {
+  const t = useT(missionsMessages);
+  const STATUS_OPTIONS = STATUS_FLOW.map((s) => ({ value: s, label: STATUS_INFO[s].label }));
   const { draft } = m;
   const syncId = useId();
   const [deleting, setDeleting] = useState(false);
 
   const save = useMutation({
     mutationFn: onSaveToFiles,
-    onSuccess: () => toast("Briefing saved to Files."),
+    onSuccess: () => toast(t("briefingSaved")),
   });
   const duplicate = useMutation({
     mutationFn: async () => {
@@ -45,7 +48,7 @@ export function Overview({
       return missionsDuplicate(mission.id);
     },
     onSuccess: (copy) => {
-      toast(`Copy “${titleOf(copy)}” created.`);
+      toast(t("copyCreated", { title: titleOf(copy) }));
       onDuplicated(copy);
     },
   });
@@ -55,11 +58,11 @@ export function Overview({
   return (
     <div className="mission-section">
       <div className="field">
-        <span className="label">Status</span>
-        <Seg<MissionStatus> label="Status" value={draft.status} options={STATUS_OPTIONS} onChange={(status) => m.change({ status })} />
+        <span className="label">{t("status")}</span>
+        <Seg<MissionStatus> label={t("status")} value={draft.status} options={STATUS_OPTIONS} onChange={(status) => m.change({ status })} />
       </div>
 
-      <Field label="Objective" help="What the mission is for and when it is done.">
+      <Field label={t("objective")} help={t("objectiveHelp")}>
         {(id) => (
           <textarea
             id={id}
@@ -73,7 +76,7 @@ export function Overview({
       </Field>
 
       <div className="mission-pair">
-        <Field label="Start" help="Local time.">
+        <Field label={t("start")} help={t("localTime")}>
           {(id) => (
             <input
               id={id}
@@ -85,7 +88,7 @@ export function Overview({
             />
           )}
         </Field>
-        <Field label="End" error={endBeforeStart ? "Ends before it starts. Check the dates." : null} help="Local time.">
+        <Field label={t("end")} error={endBeforeStart ? t("endBeforeStart") : null} help={t("localTime")}>
           {(id) => (
             <input
               id={id}
@@ -100,7 +103,7 @@ export function Overview({
         </Field>
       </div>
 
-      <Field label="Area" help="Where, in words, or the name of a map region.">
+      <Field label={t("area")} help={t("areaHelp")}>
         {(id) => (
           <input
             id={id}
@@ -113,16 +116,13 @@ export function Overview({
         )}
       </Field>
 
-      <section className="card mission-meta" aria-label="About this mission">
+      <section className="card mission-meta" aria-label={t("about")}>
         <div className="switch-row">
           <div className="row-main">
             <span className="row-title" id={syncId}>
-              Share with paired outposts
+              {t("share")}
             </span>
-            <span className="row-meta body-sm fg2 mission-wrap">
-              Only missions with this on are sent and received when this outpost syncs with another one, and only if
-              Missions is shared in Sync.
-            </span>
+            <span className="row-meta body-sm fg2 mission-wrap">{t("shareHelp")}</span>
           </div>
           <button
             type="button"
@@ -130,7 +130,7 @@ export function Overview({
             role="switch"
             aria-checked={draft.sync}
             aria-labelledby={syncId}
-            title={mission.canShare ? undefined : "Only an admin or whoever created it can change this"}
+            title={mission.canShare ? undefined : t("shareOwner")}
             disabled={!mission.canShare}
             onClick={() => m.change({ sync: !draft.sync })}
           />
@@ -139,7 +139,7 @@ export function Overview({
         <dl className="kv">
           {mission.origin && (
             <>
-              <dt>From</dt>
+              <dt>{t("fromLabel")}</dt>
               <dd>
                 <Badge state="info" className="badge-sm">
                   {mission.origin.name}
@@ -147,54 +147,58 @@ export function Overview({
               </dd>
             </>
           )}
-          <dt>Created by</dt>
-          <dd>{mission.createdBy ?? (mission.origin ? `Someone on ${mission.origin.name}` : "Unknown")}</dd>
-          <dt>Created</dt>
+          <dt>{t("createdBy")}</dt>
+          <dd>{mission.createdBy ?? (mission.origin ? t("someoneOn", { name: mission.origin.name }) : t("unknown"))}</dd>
+          <dt>{t("created")}</dt>
           <dd className="data">{utcDateTime(mission.createdAt * 1000)}</dd>
-          <dt>Updated</dt>
+          <dt>{t("updated")}</dt>
           <dd className="data">
             {utcDateTime(mission.updatedAt * 1000)} · {ago(mission.updatedAt)}
           </dd>
         </dl>
 
         {save.isSuccess && (
-          <Banner tone="ok" title="Saved to Files">
+          <Banner tone="ok" title={t("savedToFiles")}>
             <Link to="/files" search={{ path: save.data.slice(0, save.data.lastIndexOf("/")) }}>
               {save.data}
             </Link>
-            : one page with the map images, to download, share and open or print in any browser.
+            {t("savedToFilesBody")}
           </Banner>
         )}
         {save.error && (
-          <Banner tone="crit" title="Not saved to Files">
+          <Banner tone="crit" title={t("notSavedToFiles")}>
             {save.error.message}
           </Banner>
         )}
         {duplicate.error && (
-          <Banner tone="crit" title="Not duplicated">
+          <Banner tone="crit" title={t("notDuplicated")}>
             {duplicate.error.message}
           </Banner>
         )}
 
         <div className="mission-actions">
           <button type="button" className="btn" disabled={duplicate.isPending} onClick={() => duplicate.mutate()}>
-            {duplicate.isPending ? "Duplicating" : "Duplicate"}
+            {duplicate.isPending ? t("duplicating") : t("duplicate")}
           </button>
           <button type="button" className="btn" onClick={onPrint} disabled={!!preparing} aria-live="polite">
-            {preparing && !save.isPending ? `Preparing map images ${preparing.done}/${preparing.total}` : "Print briefing"}
+            {preparing && !save.isPending ? t("preparing", { done: preparing.done, total: preparing.total }) : t("print")}
           </button>
           <button type="button" className="btn" onClick={() => save.mutate()} disabled={!!preparing || save.isPending} aria-live="polite">
             <Icon name="folder" />
-            {save.isPending ? (preparing ? `Preparing map images ${preparing.done}/${preparing.total}` : "Saving") : "Save to Files"}
+            {save.isPending
+              ? preparing
+                ? t("preparing", { done: preparing.done, total: preparing.total })
+                : t("saving")
+              : t("saveToFiles")}
           </button>
           {mission.canDelete && (
             <button type="button" className="btn btn-ghost" onClick={() => setDeleting(true)}>
               <Icon name="trash" />
-              Delete
+              {t("delete")}
             </button>
           )}
         </div>
-        <p className="help">Duplicate starts a similar mission: times, status and done marks are reset.</p>
+        <p className="help">{t("duplicateHelp")}</p>
       </section>
 
       {deleting && <DeleteDialog mission={mission} onClose={() => setDeleting(false)} onDelete={() => onDelete(mission)} />}
@@ -203,29 +207,27 @@ export function Overview({
 }
 
 function DeleteDialog({ mission, onClose, onDelete }: { mission: Mission; onClose: () => void; onDelete: () => Promise<void> }) {
+  const t = useT(missionsMessages);
   const del = useMutation({ mutationFn: onDelete });
   return (
     <Dialog
-      title="Delete mission"
+      title={t("deleteMission")}
       onClose={onClose}
       actions={
         <>
           <button type="button" className="btn" onClick={onClose}>
-            Cancel
+            {t("cancel")}
           </button>
           <button type="button" className="btn btn-crit" disabled={del.isPending} onClick={() => del.mutate()}>
             <Icon name="trash" />
-            Delete
+            {t("delete")}
           </button>
         </>
       }
     >
-      <p>
-        Delete “{titleOf(mission)}” with its briefing, waypoints, timetable, team, checklist, comms and risks? This can't be
-        undone. Linked notes are kept.
-      </p>
+      <p>{t("deleteBody", { title: titleOf(mission) })}</p>
       {del.error && (
-        <Banner tone="crit" title="Not deleted">
+        <Banner tone="crit" title={t("notDeleted")}>
           {del.error.message}
         </Banner>
       )}

@@ -1,24 +1,26 @@
 import { syncExportBundle, syncImportBundle, useFilesList, useSyncImportPreview, type ExportRequestDatasetsItem } from "@outpost/api-client";
-import { ago, toast } from "@outpost/ui/outpost.js";
+import { toast } from "@outpost/ui/outpost.js";
+import { ago } from "../../app/format";
 import { useMutation } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Banner, Icon } from "../../ui/outpost";
-import { DATASET_INFO, DATASETS, type Dataset } from "./lib";
+import { datasetInfo, DATASETS, type Dataset } from "./lib";
 import { PreviewDialog } from "./PreviewDialog";
 import { useApplyRun } from "./useSyncLive";
+import { useT } from "../../app/i18n";
+import { Rich } from "../../app/Rich";
+import { syncMessages } from "./messages";
 
 /** Bundles: export to a folder in Files, import from Files or a USB drive. */
 export function Bundles({ busy }: { busy: boolean }) {
+  const t = useT(syncMessages);
   return (
     <article className="card">
       <div className="card-head">
-        <h2 className="h2">Bundles</h2>
-        <span className="label">USB drive or download</span>
+        <h2 className="h2">{t("bundles")}</h2>
+        <span className="label">{t("usbOrDownload")}</span>
       </div>
-      <p className="help">
-        For devices that never meet on a network: export a bundle here, carry it over on a USB drive (or download it from
-        Files) and import it there.
-      </p>
+      <p className="help">{t("bundlesHelp")}</p>
       <div className="sync-bundles">
         <ExportForm busy={busy} />
         <ImportForm busy={busy} />
@@ -28,13 +30,14 @@ export function Bundles({ busy }: { busy: boolean }) {
 }
 
 function ExportForm({ busy }: { busy: boolean }) {
+  const t = useT(syncMessages);
   const applyRun = useApplyRun();
   const [chosen, setChosen] = useState<Set<Dataset>>(new Set(DATASETS));
   const exp = useMutation({
     mutationFn: () => syncExportBundle({ datasets: DATASETS.filter((d) => chosen.has(d)) as ExportRequestDatasetsItem[] }),
     onSuccess: (run) => {
       applyRun(run);
-      toast("Writing the bundle into Files.");
+      toast(t("writingBundle"));
     },
   });
   const toggle = (d: Dataset, on: boolean) =>
@@ -48,26 +51,25 @@ function ExportForm({ busy }: { busy: boolean }) {
   return (
     <section className="sync-bundle" aria-labelledby="sync-export">
       <h3 className="label" id="sync-export">
-        Export
+        {t("export")}
       </h3>
       <p className="body-sm fg2">
-        All of each chosen dataset, into <code>Sync/</code> in Files. For a paired device, use Export on its card: that
-        bundle holds what you send it and is signed.
+        <Rich text={t("exportHelp")} code="code" />
       </p>
       <div className="sync-export-sets">
         {DATASETS.map((d) => (
           <label key={d} className="check">
             <input type="checkbox" checked={chosen.has(d)} onChange={(e) => toggle(d, e.target.checked)} />
-            {DATASET_INFO[d].label}
+            {datasetInfo(d).label}
           </label>
         ))}
       </div>
       <button type="button" className="btn" disabled={busy || exp.isPending || chosen.size === 0} onClick={() => exp.mutate()}>
         <Icon name="download" />
-        {busy ? "Busy · a run is going" : "Export bundle"}
+        {busy ? t("busy") : t("exportBundle")}
       </button>
       {exp.error && (
-        <Banner tone="crit" title="Export did not start">
+        <Banner tone="crit" title={t("exportFailed")}>
           {exp.error.message}
         </Banner>
       )}
@@ -76,6 +78,7 @@ function ExportForm({ busy }: { busy: boolean }) {
 }
 
 function ImportForm({ busy }: { busy: boolean }) {
+  const t = useT(syncMessages);
   const [path, setPath] = useState("");
   const [previewing, setPreviewing] = useState<string | null>(null);
   const id = useId();
@@ -89,7 +92,7 @@ function ImportForm({ busy }: { busy: boolean }) {
   return (
     <section className="sync-bundle" aria-labelledby="sync-import">
       <h3 className="label" id="sync-import">
-        Import
+        {t("import")}
       </h3>
       <form
         className="vstack"
@@ -100,7 +103,7 @@ function ImportForm({ busy }: { busy: boolean }) {
       >
         <div className="field">
           <label className="label" htmlFor={id}>
-            Bundle folder
+            {t("bundleFolder")}
           </label>
           <input
             id={id}
@@ -114,13 +117,12 @@ function ImportForm({ busy }: { busy: boolean }) {
             onChange={(e) => setPath(e.target.value)}
           />
           <span className="help">
-            A folder in Files (<code>Sync/outpost-sync-…</code>) or a full path on the Pi, e.g. a USB drive:{" "}
-            <code>/media/usb/outpost-sync-…</code>
+            <Rich text={t("bundleFolderHelp")} code="code" />
           </span>
         </div>
         {bundles.length > 0 && (
           <div className="vstack sync-found">
-            <span className="label">In Files</span>
+            <span className="label">{t("inFiles")}</span>
             <ul className="list">
               {bundles.map((b) => (
                 <li key={b.path}>
@@ -138,7 +140,7 @@ function ImportForm({ busy }: { busy: boolean }) {
         )}
         <button type="submit" className="btn" disabled={busy || !path.trim()}>
           <Icon name="search" />
-          {busy ? "Busy · a run is going" : "Preview"}
+          {busy ? t("busy") : t("preview")}
         </button>
       </form>
       {previewing && <ImportPreview path={previewing} busy={busy} onClose={() => setPreviewing(null)} />}
@@ -147,6 +149,7 @@ function ImportForm({ busy }: { busy: boolean }) {
 }
 
 function ImportPreview({ path, busy, onClose }: { path: string; busy: boolean; onClose: () => void }) {
+  const t = useT(syncMessages);
   const applyRun = useApplyRun();
   const preview = useSyncImportPreview({ path }, { query: { staleTime: 0, gcTime: 0, retry: false, refetchOnWindowFocus: false } });
   const run = useMutation({
@@ -154,16 +157,16 @@ function ImportPreview({ path, busy, onClose }: { path: string; busy: boolean; o
     onSuccess: (state) => {
       applyRun(state);
       onClose();
-      toast("Importing the bundle.");
+      toast(t("importing"));
     },
   });
   return (
     <PreviewDialog
-      title="Import a bundle"
+      title={t("importBundle")}
       preview={preview.data}
       loading={preview.isLoading}
       error={preview.error}
-      start="Import"
+      start={t("import")}
       starting={run.isPending}
       startError={run.error}
       blocked={busy}

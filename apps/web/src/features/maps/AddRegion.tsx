@@ -10,22 +10,15 @@ import {
   type PlaceCandidate,
 } from "@outpost/api-client";
 import { DEFAULT_MAXZOOM } from "@outpost/maps-shared";
-import { bytes } from "@outpost/ui/outpost.js";
+import { bytes } from "../../app/format";
 import { useEffect, useRef, useState } from "react";
 import { Badge, Banner, HoldButton, Icon } from "../../ui/outpost";
 import { JobView } from "./JobView";
 import { formatBuild } from "./lib";
+import { useT } from "../../app/i18n";
+import { mapsMessages } from "./messages";
 
-const ZOOMS = [10, 11, 12, 13, 14, 15];
-
-const ZOOM_HINT: Record<number, string> = {
-  10: "towns and main roads",
-  11: "street network",
-  12: "minor streets",
-  13: "street detail",
-  14: "buildings",
-  15: "buildings, house numbers",
-};
+const ZOOMS = [10, 11, 12, 13, 14, 15] as const;
 
 type Props = {
   job: Job | null;
@@ -41,6 +34,7 @@ type Props = {
  * the size you get.
  */
 export function AddRegion({ job, onJobStarted, onJobDismissed, onPreview, onClose }: Props) {
+  const t = useT(mapsMessages);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PlaceCandidate[] | null>(null);
   const [searching, setSearching] = useState(false);
@@ -131,7 +125,7 @@ export function AddRegion({ job, onJobStarted, onJobDismissed, onPreview, onClos
   const active =
     job && job.type === "download" && job.state !== "done" && job.state !== "cancelled";
 
-  const heading = active ? "Download" : selected ? "Detail level" : "Add region";
+  const heading = active ? t("download") : selected ? t("detailLevel") : t("addRegion");
   const onBack = active ? onClose : selected ? back : onClose;
 
   return (
@@ -141,7 +135,7 @@ export function AddRegion({ job, onJobStarted, onJobDismissed, onPreview, onClos
           type="button"
           className="btn btn-icon"
           onClick={onBack}
-          aria-label={selected && !active ? "Back to search results" : "Back to regions"}
+          aria-label={selected && !active ? t("backToResults") : t("backToRegions")}
         >
           <Icon name="back" />
         </button>
@@ -166,7 +160,7 @@ export function AddRegion({ job, onJobStarted, onJobDismissed, onPreview, onClos
         ) : selected ? (
           <>
             <div className="card brackets">
-              <span className="label">Selected · outlined on map</span>
+              <span className="label">{t("selected")}</span>
               <span className="row-title">{selected.label}</span>
               <span className="row-meta">
                 {selected.detail} · {selected.span} · {selected.source}
@@ -175,7 +169,7 @@ export function AddRegion({ job, onJobStarted, onJobDismissed, onPreview, onClos
 
             <div className="field">
               <label className="label" htmlFor="region-id">
-                Region id
+                {t("regionId")}
               </label>
               <input
                 id="region-id"
@@ -186,13 +180,13 @@ export function AddRegion({ job, onJobStarted, onJobDismissed, onPreview, onClos
                 aria-describedby="region-id-help"
               />
               <span id="region-id-help" className="help">
-                Used in file names and URLs.
+                {t("regionIdHelp")}
               </span>
             </div>
 
             <div className="field">
               <label className="label" htmlFor="region-zoom">
-                Detail level
+                {t("detailLevel")}
               </label>
               <select
                 id="region-zoom"
@@ -203,17 +197,17 @@ export function AddRegion({ job, onJobStarted, onJobDismissed, onPreview, onClos
               >
                 {ZOOMS.map((z) => (
                   <option key={z} value={z}>
-                    Z{z} · {ZOOM_HINT[z]}
+                    Z{z} · {t(`zoom.${z}`)}
                   </option>
                 ))}
               </select>
               <span id="region-zoom-help" className="help">
-                Each level down roughly halves the download.
+                {t("halves")}
               </span>
             </div>
 
             {error && (
-              <Banner tone="crit" title="Could not measure the region">
+              <Banner tone="crit" title={t("cantMeasure")}>
                 {error}
               </Banner>
             )}
@@ -224,14 +218,14 @@ export function AddRegion({ job, onJobStarted, onJobDismissed, onPreview, onClos
               onClick={estimate}
               disabled={busy}
             >
-              {busy ? "Measuring" : "Check size"}
+              {busy ? t("measuring") : t("checkSize")}
             </button>
           </>
         ) : (
           <>
             <div className="field">
               <label className="label" htmlFor="place-search">
-                City, state or country
+                {t("placeSearch")}
               </label>
               <div className="search">
                 <Icon name="search" />
@@ -243,31 +237,27 @@ export function AddRegion({ job, onJobStarted, onJobDismissed, onPreview, onClos
                   value={query}
                   autoFocus
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="e.g. Berlin"
+                  placeholder={t("placeholder")}
                   spellCheck={false}
                 />
               </div>
-              <span className="help">Searching needs an internet connection.</span>
+              <span className="help">{t("needsInternet")}</span>
             </div>
 
             {error && (
-              <Banner tone="crit" title="Search failed">
-                {error} Check the internet connection and try again.
+              <Banner tone="crit" title={t("searchFailed")}>
+                {error} {t("checkInternet")}
               </Banner>
             )}
             <div aria-live="polite" className="label">
-              {searching
-                ? "Searching"
-                : results
-                  ? `${results.length} result${results.length === 1 ? "" : "s"}`
-                  : ""}
+              {searching ? t("searching") : results ? t("results", { count: results.length }) : ""}
             </div>
 
             {results?.length === 0 && !searching && (
               <div className="empty">
                 <Icon name="search" />
-                <p className="empty-title">No match</p>
-                <p>Nothing found for “{query.trim()}”. Try a larger area or another spelling.</p>
+                <p className="empty-title">{t("noMatch")}</p>
+                <p>{t("nothingFound", { q: query.trim() })}</p>
               </div>
             )}
 
@@ -316,6 +306,7 @@ function ActiveJob({
   onDiscard: () => void;
   onDismiss: () => void;
 }) {
+  const t = useT(mapsMessages);
   const { estimate } = job;
   const awaiting = job.state === "awaiting-confirmation";
   // accepted and fetching (a job also "runs" while it resolves the build)
@@ -327,7 +318,7 @@ function ActiveJob({
     <>
       <div className="card brackets">
         <div className="card-head">
-          <span className="label">Region</span>
+          <span className="label">{t("region")}</span>
           <JobBadge job={job} />
         </div>
         <span className="row-title">{job.region?.label}</span>
@@ -339,24 +330,24 @@ function ActiveJob({
       {awaiting && estimate ? (
         <>
           <div className="card">
-            <span className="label">Estimate</span>
+            <span className="label">{t("estimate")}</span>
             <dl className="kv">
-              <dt>Archive</dt>
+              <dt>{t("archive")}</dt>
               <dd>{bytes(estimate.archiveBytes)}</dd>
-              <dt>To download</dt>
+              <dt>{t("toDownload")}</dt>
               <dd>{bytes(estimate.transferBytes)}</dd>
-              <dt>Planet build</dt>
+              <dt>{t("planetBuild")}</dt>
               <dd>{formatBuild(estimate.build)}</dd>
             </dl>
           </div>
           {estimate.diskWarning && (
-            <Banner tone="cau" title="Low disk space">
+            <Banner tone="cau" title={t("lowDisk")}>
               {estimate.diskWarning}
             </Banner>
           )}
           {estimate.archiveBytes > 2e9 && (
-            <Banner tone="info" title="Large download">
-              A lower detail level shrinks it fast.
+            <Banner tone="info" title={t("large")}>
+              {t("largeBody")}
             </Banner>
           )}
         </>
@@ -365,22 +356,22 @@ function ActiveJob({
       )}
 
       {job.state === "failed" && !stopped && (
-        <Banner tone="crit" title="Download failed">
-          {job.error} Start over to try again.
+        <Banner tone="crit" title={t("downloadFailed")}>
+          {job.error} {t("startOverBody")}
         </Banner>
       )}
       {job.state === "failed" && stopped && (
-        <Banner tone="crit" title="Download stopped">
-          {job.error} What was downloaded is kept: resume to go on from there.
+        <Banner tone="crit" title={t("downloadStopped")}>
+          {job.error} {t("keptResume")}
         </Banner>
       )}
       {job.state === "paused" && (
-        <Banner tone="info" title="Paused">
-          What was downloaded is kept on this device, also across a restart. Resume to go on from there.
+        <Banner tone="info" title={t("paused")}>
+          {t("pausedBody")}
         </Banner>
       )}
       {error && (
-        <Banner tone="crit" title="Request failed">
+        <Banner tone="crit" title={t("requestFailed")}>
           {error}
         </Banner>
       )}
@@ -394,58 +385,50 @@ function ActiveJob({
             disabled={busy}
           >
             <Icon name="download" />
-            Download {estimate ? bytes(estimate.transferBytes) : ""}
+            {estimate ? t("downloadSize", { size: bytes(estimate.transferBytes) }) : t("download")}
           </button>
         )}
         {stopped ? (
           <>
             <button type="button" className="btn btn-primary btn-block" onClick={onResume} disabled={busy}>
               <Icon name="download" />
-              Resume download
+              {t("resumeDownload")}
             </button>
-            <HoldButton label="Cancel and delete" onConfirm={onDiscard} disabled={busy} className="btn-block" />
+            <HoldButton label={t("cancelDelete")} onConfirm={onDiscard} disabled={busy} className="btn-block" />
           </>
         ) : job.state === "failed" ? (
           <button type="button" className="btn btn-block" onClick={onDismiss}>
-            Start over
+            {t("startOver")}
           </button>
         ) : downloading ? (
           <>
             <button type="button" className="btn btn-block" onClick={onPause} disabled={busy}>
-              Pause
+              {t("pause")}
             </button>
-            <HoldButton label="Cancel and delete" onConfirm={onCancel} disabled={busy} className="btn-block" />
+            <HoldButton label={t("cancelDelete")} onConfirm={onCancel} disabled={busy} className="btn-block" />
           </>
         ) : (
           <button type="button" className="btn btn-block" onClick={onCancel} disabled={busy}>
-            {awaiting ? "Decline" : "Cancel"}
+            {awaiting ? t("decline") : t("cancel")}
           </button>
         )}
       </div>
-      {(downloading || stopped) && (
-        <p className="help">
-          Pause keeps what was downloaded, so you can resume later. Cancel deletes it.
-        </p>
-      )}
+      {(downloading || stopped) && <p className="help">{t("pauseHelp")}</p>}
     </>
   );
 }
 
+const JOB_STATE = {
+  estimating: "info",
+  "awaiting-confirmation": "cau",
+  running: "info",
+  done: "ok",
+  failed: "crit",
+  cancelled: "off",
+  paused: "cau",
+} as const;
+
 export function JobBadge({ job }: { job: Job }) {
-  switch (job.state) {
-    case "estimating":
-      return <Badge state="info">Measuring</Badge>;
-    case "awaiting-confirmation":
-      return <Badge state="cau">Confirm</Badge>;
-    case "running":
-      return <Badge state="info">Downloading</Badge>;
-    case "done":
-      return <Badge state="ok">Cached</Badge>;
-    case "failed":
-      return <Badge state="crit">Failed</Badge>;
-    case "cancelled":
-      return <Badge state="off">Cancelled</Badge>;
-    case "paused":
-      return <Badge state="cau">Paused</Badge>;
-  }
+  const t = useT(mapsMessages);
+  return <Badge state={JOB_STATE[job.state]}>{t(`job.${job.state}`)}</Badge>;
 }

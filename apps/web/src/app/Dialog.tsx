@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../ui/outpost";
+import { useT } from "./i18n";
+import { frameMessages } from "./messages";
 
 /**
  * Modal sheet on <dialog> (.dialog, DESIGN.md 0.2): head with title and
@@ -23,6 +25,7 @@ export function Dialog({
   onSubmit?: () => void;
   scroll?: boolean;
 }) {
+  const t = useT(frameMessages);
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -38,7 +41,7 @@ export function Dialog({
         <h2 className="h2" id={titleId}>
           {title}
         </h2>
-        <button type="button" className="btn btn-icon" aria-label="Close" onClick={onClose}>
+        <button type="button" className="btn btn-icon" aria-label={t("close")} onClick={onClose}>
           <Icon name="close" />
         </button>
       </div>
@@ -94,6 +97,7 @@ export function PromptDialog({
   busy?: boolean;
   onDone: (value: string | null) => void;
 }) {
+  const t = useT(frameMessages);
   const [value, setValue] = useState(initial);
   const inputId = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -114,7 +118,7 @@ export function PromptDialog({
       actions={
         <>
           <button type="button" className="btn" onClick={() => onDone(null)}>
-            Cancel
+            {t("cancel")}
           </button>
           <button type="submit" className="btn btn-primary" disabled={busy || !value.trim()}>
             {confirm}

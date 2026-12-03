@@ -4,6 +4,9 @@ import { createContext, useCallback, useContext, useEffect, useId, useMemo, useR
 import { Icon } from "../ui/outpost";
 import { useModules } from "../features/modules/useModules";
 import { useMe } from "./auth";
+import { commandMessages } from "./commandMessages";
+import { formatList, useT } from "./i18n";
+import { frameMessages } from "./messages";
 
 /** One place to go: a screen, a part of one, or a documentation page. */
 type Target = {
@@ -11,6 +14,8 @@ type Target = {
   label: string;
   /** what kind of place, shown as the meta line ("Module", "Info", ...) */
   group: string;
+  /** documentation pages are only listed once something is typed */
+  doc?: boolean;
   icon: string;
   /** more words to match (a module's description) */
   words: string;
@@ -64,50 +69,54 @@ export function CommandMenuProvider({ children }: { children: ReactNode }) {
 
 /** The header button: opens the menu, for touch screens and the mouse. */
 export function CommandMenuButton() {
+  const t = useT(commandMessages);
   const open = useOpenCommandMenu();
+  const label = t("goTo", { shortcut: SHORTCUT });
   return (
-    <button type="button" className="btn btn-icon" aria-label={`Go to (${SHORTCUT})`} title={`Go to (${SHORTCUT})`} onClick={open}>
+    <button type="button" className="btn btn-icon" aria-label={label} title={label} onClick={open}>
       <Icon name="search" />
     </button>
   );
 }
 
 function useTargets(): Target[] {
+  const t = useT(commandMessages);
+  const home = useT(frameMessages)("home");
   const { data } = useModules();
   const { isAdmin } = useMe();
   const docs = useInfoIndex({ query: { staleTime: 5 * 60_000 } });
   return useMemo(() => {
     const out: Target[] = [
-      { key: "home", label: "Home", group: "Screen", icon: "hub", words: "hub start modules", go: { to: "/" } },
+      { key: "home", label: home, group: t("screen"), icon: "hub", words: `${t("homeWords")} hub start modules`, go: { to: "/" } },
     ];
     const installed = (data?.modules ?? []).filter((m) => m.installed && (isAdmin || !m.adminOnly));
     for (const m of installed) {
-      out.push({ key: m.id, label: m.label, group: m.nav === "system" ? "System" : "Module", icon: m.icon, words: m.description, go: { to: m.path } });
+      out.push({ key: m.id, label: m.label, group: m.nav === "system" ? t("system") : t("module"), icon: m.icon, words: m.description, go: { to: m.path } });
     }
     if (installed.some((m) => m.id === "library")) {
-      out.push({ key: "library-catalog", label: "Library catalog", group: "Library", icon: "download", words: "books download add zim", go: { to: "/library/catalog" } });
+      out.push({ key: "library-catalog", label: t("libraryCatalog"), group: t("library"), icon: "download", words: `${t("catalogWords")} books download add zim`, go: { to: "/library/catalog" } });
     }
     if (installed.some((m) => m.id === "info")) {
       for (const e of docs.data?.entries ?? []) {
         if (!e.slug) continue; // the start page is the Info module itself
-        out.push({ key: `info:${e.slug}`, label: e.title, group: "Info", icon: "manual", words: e.slug.replace(/[/-]/g, " "), go: { to: "/info/$", params: { _splat: e.slug } } });
+        out.push({ key: `info:${e.slug}`, label: e.title, group: t("info"), doc: true, icon: "manual", words: e.slug.replace(/[/-]/g, " "), go: { to: "/info/$", params: { _splat: e.slug } } });
       }
     }
     return out;
-  }, [data, isAdmin, docs.data]);
+  }, [data, isAdmin, docs.data, t, home]);
 }
 
 /** Every word of the query must appear; a title that starts with it ranks first. */
 function search(targets: Target[], query: string): Target[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const first = words[0];
-  if (first === undefined) return targets.filter((t) => t.group !== "Info");
+  if (first === undefined) return targets.filter((t) => !t.doc);
   const scored: { t: Target; score: number }[] = [];
   targets.forEach((t, i) => {
     const label = t.label.toLowerCase();
     const hay = `${label} ${t.group.toLowerCase()} ${t.words.toLowerCase()}`;
     if (!words.every((w) => hay.includes(w))) return;
-    const score = (label.startsWith(first) ? 0 : label.includes(first) ? 1 : 2) * 10_000 + (t.group === "Info" ? 1000 : 0) + i;
+    const score = (label.startsWith(first) ? 0 : label.includes(first) ? 1 : 2) * 10_000 + (t.doc ? 1000 : 0) + i;
     scored.push({ t, score });
   });
   return scored.sort((a, b) => a.score - b.score).map((s) => s.t);
@@ -124,33 +133,35 @@ function useDebounced<T>(value: T, ms: number): T {
 }
 
 /** Records of the overall search (domain search): kind -> label, icon, where it opens. */
-const KINDS: Record<GlobalSearchHitKind, { label: string; icon: string; go: (id: string) => Target["go"] }> = {
-  place: { label: "Place", icon: "map", go: (id) => ({ to: "/maps", search: { place: id } }) },
-  book: { label: "Book", icon: "library", go: (id) => ({ to: "/library/read", search: { url: id } }) },
+type KindKey = "place" | "book" | "file" | "folder" | "post" | "supply" | "mission" | "note";
+const KINDS: Record<GlobalSearchHitKind, { label: KindKey; icon: string; go: (id: string) => Target["go"] }> = {
+  place: { label: "place", icon: "map", go: (id) => ({ to: "/maps", search: { place: id } }) },
+  book: { label: "book", icon: "library", go: (id) => ({ to: "/library/read", search: { url: id } }) },
   file: {
-    label: "File",
+    label: "file",
     icon: "folder",
     go: (id) => {
       const cut = id.lastIndexOf("/");
       return { to: "/files", search: { ...(cut > 0 ? { path: id.slice(0, cut) } : {}), file: id.slice(cut + 1) } };
     },
   },
-  folder: { label: "Folder", icon: "folder", go: (id) => ({ to: "/files", search: { path: id } }) },
-  post: { label: "Board", icon: "board", go: (id) => ({ to: "/board", search: { post: Number(id) } }) },
-  supply: { label: "Supplies", icon: "crate", go: (id) => ({ to: "/supplies", search: { item: Number(id) } }) },
-  mission: { label: "Mission", icon: "waypoint", go: (id) => ({ to: "/missions", search: { id } }) },
-  note: { label: "Note", icon: "edit", go: (id) => ({ to: "/notes", search: { id } }) },
+  folder: { label: "folder", icon: "folder", go: (id) => ({ to: "/files", search: { path: id } }) },
+  post: { label: "post", icon: "board", go: (id) => ({ to: "/board", search: { post: Number(id) } }) },
+  supply: { label: "supply", icon: "crate", go: (id) => ({ to: "/supplies", search: { item: Number(id) } }) },
+  mission: { label: "mission", icon: "waypoint", go: (id) => ({ to: "/missions", search: { id } }) },
+  note: { label: "note", icon: "edit", go: (id) => ({ to: "/notes", search: { id } }) },
 };
 
-function hitTarget(h: GlobalSearchHit): Target {
+function hitTarget(h: GlobalSearchHit, t: (k: KindKey) => string): Target {
   const k = KINDS[h.kind];
-  return { key: `${h.kind}:${h.id}`, label: h.title, group: k.label, icon: k.icon, words: "", detail: h.detail, go: k.go(h.id) };
+  return { key: `${h.kind}:${h.id}`, label: h.title, group: t(k.label), icon: k.icon, words: "", detail: h.detail, go: k.go(h.id) };
 }
 
 /** Screens shown above the records once something is typed. */
 const MAX_SCREENS = 8;
 
 function CommandMenu({ onClose }: { onClose: () => void }) {
+  const t = useT(commandMessages);
   const ref = useRef<HTMLDialogElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
@@ -171,8 +182,8 @@ function CommandMenu({ onClose }: { onClose: () => void }) {
     return query.trim() ? all.slice(0, MAX_SCREENS) : all.slice(0, MAX_ROWS);
   }, [targets, query]);
   const records = useMemo(
-    () => (searching && query.trim().length >= 2 ? (found.data?.hits ?? []).map(hitTarget) : []),
-    [searching, query, found.data],
+    () => (searching && query.trim().length >= 2 ? (found.data?.hits ?? []).map((h) => hitTarget(h, t)) : []),
+    [searching, query, found.data, t],
   );
   const shown = useMemo(() => [...screens, ...records], [screens, records]);
   const current = Math.min(active, Math.max(shown.length - 1, 0));
@@ -188,10 +199,10 @@ function CommandMenu({ onClose }: { onClose: () => void }) {
     list.current?.querySelector<HTMLElement>(`[data-index="${current}"]`)?.scrollIntoView({ block: "nearest" });
   }, [current]);
 
-  const go = (t: Target | undefined) => {
-    if (!t) return;
+  const go = (target: Target | undefined) => {
+    if (!target) return;
     onClose();
-    void navigate(t.go as never);
+    void navigate(target.go as never);
   };
 
   const onKeyDown = (e: ReactKeyboardEvent) => {
@@ -204,22 +215,22 @@ function CommandMenu({ onClose }: { onClose: () => void }) {
   };
 
   const optionId = (i: number) => `${id}-opt-${i}`;
-  const row = (t: Target, i: number) => (
+  const row = (r: Target, i: number) => (
     <li
-      key={t.key}
+      key={r.key}
       id={optionId(i)}
       data-index={i}
       role="option"
       aria-selected={i === current}
       className="row"
       onMouseMove={() => i !== current && setActive(i)}
-      onClick={() => go(t)}
+      onClick={() => go(r)}
     >
-      <Icon name={t.icon} />
+      <Icon name={r.icon} />
       <span className="row-main">
-        <span className="row-title">{t.label}</span>
-        <span className="row-meta">{t.group}</span>
-        {t.detail && <span className="cmdk-detail">{t.detail}</span>}
+        <span className="row-title">{r.label}</span>
+        <span className="row-meta">{r.group}</span>
+        {r.detail && <span className="cmdk-detail">{r.detail}</span>}
       </span>
       <Icon name="chevron" />
     </li>
@@ -231,7 +242,7 @@ function CommandMenu({ onClose }: { onClose: () => void }) {
     <dialog
       ref={ref}
       className="dialog dialog-scroll cmdk"
-      aria-label="Go to"
+      aria-label={t("goToTitle")}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -247,7 +258,7 @@ function CommandMenu({ onClose }: { onClose: () => void }) {
             autoFocus
             autoComplete="off"
             spellCheck={false}
-            placeholder="Search screens, places, notes, files…"
+            placeholder={t("placeholder")}
             role="combobox"
             aria-expanded="true"
             aria-controls={`${id}-list`}
@@ -259,54 +270,54 @@ function CommandMenu({ onClose }: { onClose: () => void }) {
             onKeyDown={onKeyDown}
           />
         </div>
-        <button type="button" className="btn btn-icon" aria-label="Close" onClick={onClose}>
+        <button type="button" className="btn btn-icon" aria-label={t("close")} onClick={onClose}>
           <Icon name="close" />
         </button>
       </div>
       <div className="dialog-body cmdk-body">
-        <div className="cmdk-list" id={`${id}-list`} role="listbox" aria-label="Results" ref={list}>
+        <div className="cmdk-list" id={`${id}-list`} role="listbox" aria-label={t("results")} ref={list}>
           {screens.length > 0 && (
             <ul role="group" aria-labelledby={`${id}-screens`}>
               <li role="presentation" className="cmdk-group" id={`${id}-screens`}>
-                Screens
+                {t("screens")}
               </li>
-              {screens.map((t, i) => row(t, i))}
+              {screens.map((r, i) => row(r, i))}
             </ul>
           )}
           {records.length > 0 && (
             <ul role="group" aria-labelledby={`${id}-found`}>
               <li role="presentation" className="cmdk-group" id={`${id}-found`}>
-                Found
+                {t("found")}
               </li>
-              {records.map((t, i) => row(t, screens.length + i))}
+              {records.map((r, i) => row(r, screens.length + i))}
             </ul>
           )}
         </div>
         <div className="cmdk-status" role="status">
           {typed.length === 1
-            ? "Type one more letter to search places, books, files, posts, supplies, missions and notes."
+            ? t("oneMore")
             : pending && !records.length
-              ? "Searching…"
+              ? t("searching")
               : found.isError && searching
-                ? `Search failed: ${found.error.message}`
+                ? t("failed", { error: found.error.message })
                 : typed && !shown.length && !pending
-                  ? `Nothing matches “${typed}”.`
+                  ? t("nothing", { query: typed })
                   : null}
-          {skipped.length > 0 && !pending && <span>{skipped.join(" and ")} not searched: switched off or not answering.</span>}
+          {skipped.length > 0 && !pending && <span>{t("skipped", { what: formatList(skipped) })}</span>}
         </div>
       </div>
       <div className="cmdk-foot" aria-hidden="true">
         <span>
-          <kbd>↑</kbd> <kbd>↓</kbd> pick
+          <kbd>↑</kbd> <kbd>↓</kbd> {t("pick")}
         </span>
         <span>
-          <kbd>Enter</kbd> go
+          <kbd>Enter</kbd> {t("go")}
         </span>
         <span>
-          <kbd>Esc</kbd> close
+          <kbd>Esc</kbd> {t("close")}
         </span>
         <span>
-          <kbd>{SHORTCUT}</kbd> anywhere
+          <kbd>{SHORTCUT}</kbd> {t("anywhere")}
         </span>
       </div>
     </dialog>

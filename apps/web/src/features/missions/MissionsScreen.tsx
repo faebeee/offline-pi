@@ -21,16 +21,21 @@ import { MissionEditor } from "./MissionEditor";
 import { MissionList } from "./MissionList";
 import "./markers.css";
 import "./missions.css";
+import { getLocale, translate, useT } from "../../app/i18n";
+import { moduleMessages } from "../modules/messages";
+import { missionsMessages } from "./messages";
 
 /** Missions: plans for a trip, supply run, search or evacuation. */
 export function MissionsScreen({ id }: { id: string | null }) {
   const running = isRunning(useModule("missions"));
   const list = useMissionsList({ query: { enabled: running } });
   const missions = list.data;
+  const tm = useT(moduleMessages);
+  useT(missionsMessages); // re-render on a language change (contextLine)
   const context = missions ? contextLine(missions) : undefined;
 
   return (
-    <Screen module="missions" title="Missions" context={running ? context : undefined}>
+    <Screen module="missions" title={tm("label.missions")} context={running ? context : undefined}>
       <ModuleGate id="missions">
         <Missions id={id} missions={missions} loaded={list.isSuccess} error={list.error?.message ?? null} />
       </ModuleGate>
@@ -40,10 +45,13 @@ export function MissionsScreen({ id }: { id: string | null }) {
 
 /** "2 active · 1 ready · 3 planning · 4 done" (only statuses that have missions). */
 function contextLine(missions: MissionSummary[]): string {
-  if (!missions.length) return "No missions";
+  const t = translate(missionsMessages);
+  if (!missions.length) return t("noMissions");
+  // German keeps the capital (nouns, "In Planung"); the others read as lower case
+  const word = (label: string) => (getLocale() === "de" ? label : label.toLowerCase());
   return STATUSES.map((s) => [s, missions.filter((m) => m.status === s).length] as const)
     .filter(([, n]) => n > 0)
-    .map(([s, n]) => `${n} ${STATUS_INFO[s].label.toLowerCase()}`)
+    .map(([s, n]) => t("countStatus", { count: n, status: word(STATUS_INFO[s].label) }))
     .join(" · ");
 }
 
@@ -58,6 +66,7 @@ function Missions({
   loaded: boolean;
   error: string | null;
 }) {
+  const t = useT(missionsMessages);
   const qc = useQueryClient();
   const navigate = useNavigate();
   const missions = useMemo(() => maybeMissions ?? [], [maybeMissions]);
@@ -78,7 +87,7 @@ function Missions({
       if (gone !== id) qc.removeQueries({ queryKey: getMissionsGetQueryKey(gone) });
     }
     if (id && d.deleted.includes(id) && !ownDeletes.current.has(id)) {
-      setNotice("The mission you had open was deleted on another device or by someone else.");
+      setNotice(t("deletedElsewhere"));
       open(null);
     }
   });
@@ -104,7 +113,7 @@ function Missions({
   const remove = async (m: Mission) => {
     ownDeletes.current.add(m.id);
     await missionsRemove(m.id);
-    toast(`“${titleOf(m)}” deleted.`);
+    toast(t("deletedToast", { title: titleOf(m) }));
     void qc.invalidateQueries({ queryKey: getMissionsListQueryKey() });
     if (id === m.id) open(null);
     setTimeout(() => qc.removeQueries({ queryKey: getMissionsGetQueryKey(m.id) }), 0);
@@ -121,9 +130,9 @@ function Missions({
       {notice && (
         <Banner
           tone="info"
-          title="Mission deleted elsewhere"
+          title={t("deletedElsewhereTitle")}
           action={
-            <button type="button" className="btn btn-icon btn-ghost" aria-label="Dismiss" onClick={() => setNotice(null)}>
+            <button type="button" className="btn btn-icon btn-ghost" aria-label={t("dismiss")} onClick={() => setNotice(null)}>
               <Icon name="close" />
             </button>
           }
@@ -132,12 +141,12 @@ function Missions({
         </Banner>
       )}
       {error && (
-        <Banner tone="crit" title="Could not load the missions">
+        <Banner tone="crit" title={t("cantLoad")}>
           {error}
         </Banner>
       )}
       {create.error && (
-        <Banner tone="crit" title="Mission not created">
+        <Banner tone="crit" title={t("notCreated")}>
           {create.error.message}
         </Banner>
       )}
@@ -150,14 +159,11 @@ function Missions({
         {banners}
         <div className="empty">
           <Icon name="waypoint" />
-          <p className="empty-title">No missions yet</p>
-          <p>
-            Plan a trip, a supply run, a search or an evacuation: objective, briefing, waypoints on the map, timetable, team,
-            checklist, comms and risks, in one place. Print the briefing for the team.
-          </p>
+          <p className="empty-title">{t("noMissionsYet")}</p>
+          <p>{t("intro")}</p>
           <button type="button" className="btn btn-primary" disabled={create.isPending} onClick={() => create.mutate()}>
             <Icon name="plus" />
-            New mission
+            {t("newMission")}
           </button>
         </div>
       </div>
@@ -168,29 +174,29 @@ function Missions({
     <div className="missions-wrap vstack">
       {banners}
       <div className={`missions${id ? " has-open" : ""}`}>
-        <section className="missions-side" aria-label="All missions">
+        <section className="missions-side" aria-label={t("allMissions")}>
           <button type="button" className="btn btn-primary btn-block" disabled={create.isPending} onClick={() => create.mutate()}>
             <Icon name="plus" />
-            New mission
+            {t("newMission")}
           </button>
           <label className="search">
             <Icon name="search" />
-            <span className="sr-only">Filter missions</span>
+            <span className="sr-only">{t("filter")}</span>
             <input
               className="input"
               type="search"
-              placeholder="Filter by title or objective"
+              placeholder={t("filterPlaceholder")}
               autoComplete="off"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
-          {q && visible.length === 0 && <p className="help">No mission matches “{query.trim()}”.</p>}
-          {!loaded && !error && <p className="label">Loading</p>}
+          {q && visible.length === 0 && <p className="help">{t("noMatch", { q: query.trim() })}</p>}
+          {!loaded && !error && <p className="label">{t("loading")}</p>}
           <MissionList missions={visible} selected={id} filtering={!!q} onOpen={open} />
         </section>
 
-        <section className="missions-main" aria-label="Open mission">
+        <section className="missions-main" aria-label={t("openMission")}>
           {id ? (
             <MissionEditor
               key={id}
@@ -203,8 +209,8 @@ function Missions({
           ) : (
             <div className="empty">
               <Icon name="waypoint" />
-              <p className="empty-title">No mission open</p>
-              <p>Pick a mission on the left, or start a new one.</p>
+              <p className="empty-title">{t("noneOpen")}</p>
+              <p>{t("pick")}</p>
             </div>
           )}
         </section>

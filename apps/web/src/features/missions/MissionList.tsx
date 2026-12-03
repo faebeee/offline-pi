@@ -2,6 +2,8 @@ import type { MissionSummary } from "@outpost/api-client";
 import { useState } from "react";
 import { Icon } from "../../ui/outpost";
 import { countsLine, fmtRange, groupByStatus, STATUS_INFO, titleOf, type MissionStatus } from "./lib";
+import { useT } from "../../app/i18n";
+import { missionsMessages } from "./messages";
 
 /** done and cancelled start folded */
 const FOLDED: MissionStatus[] = ["done", "cancelled"];
@@ -19,6 +21,7 @@ export function MissionList({
   filtering: boolean;
   onOpen: (id: string) => void;
 }) {
+  useT(missionsMessages); // labels from lib follow the language
   const [open, setOpen] = useState<Set<MissionStatus>>(new Set());
   const groups = groupByStatus(missions).filter((g) => g.items.length);
 
@@ -72,6 +75,7 @@ export function MissionList({
 }
 
 function MissionRow({ mission: m, selected, onOpen }: { mission: MissionSummary; selected: boolean; onOpen: () => void }) {
+  const t = useT(missionsMessages);
   const when = fmtRange(m.start, m.end);
   const counts = countsLine(m);
   return (
@@ -89,13 +93,13 @@ function MissionRow({ mission: m, selected, onOpen }: { mission: MissionSummary;
             {m.sync && (
               <span className="badge badge-sm">
                 <Icon name="send" />
-                Shared
+                {t("shared")}
               </span>
             )}
             {m.origin && (
               <span className="badge badge-sm badge-info">
                 <Icon name="info" />
-                From {m.origin.name}
+                {t("fromOutpost", { name: m.origin.name })}
               </span>
             )}
           </span>

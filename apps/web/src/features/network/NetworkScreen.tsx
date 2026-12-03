@@ -10,7 +10,8 @@ import {
   type HotspotClient,
   type NetworkStatus,
 } from "@outpost/api-client";
-import { ago, bytes, toast } from "@outpost/ui/outpost.js";
+import { toast } from "@outpost/ui/outpost.js";
+import { ago, bytes } from "../../app/format";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useState, type ReactNode } from "react";
 import { useMe } from "../../app/auth";
@@ -20,11 +21,14 @@ import { ModuleGate } from "../modules/ModuleGate";
 import { isRunning, useModule } from "../modules/useModules";
 import { duration, monogram, signalText, title } from "./format";
 import "./network.css";
+import { formatDate, useT } from "../../app/i18n";
+import { networkMessages } from "./messages";
 
 const POLL_MS = 5000;
 
 /** Network: the devices on the Pi's Wi-Fi hotspot, inspect and block them. */
 export function NetworkScreen() {
+  const t = useT(networkMessages);
   const running = isRunning(useModule("network"));
   const status = useNetworkStatus({
     query: {
@@ -36,16 +40,16 @@ export function NetworkScreen() {
   const context = status?.interfaceFound
     ? [
         status.ssid,
-        status.channel ? `CH ${status.channel}` : null,
-        `${status.connected} CONNECTED`,
-        status.blocked ? `${status.blocked} BLOCKED` : null,
+        status.channel ? t("channel", { n: status.channel }) : null,
+        t("connectedN", { count: status.connected }),
+        status.blocked ? t("blockedN", { count: status.blocked }) : null,
       ]
         .filter(Boolean)
         .join(" · ")
     : undefined;
 
   return (
-    <Screen module="network" title="Hotspot" context={running ? context : undefined}>
+    <Screen module="network" title={t("title")} context={running ? context : undefined}>
       <ModuleGate id="network">
         <Devices status={status} />
       </ModuleGate>
@@ -55,35 +59,32 @@ export function NetworkScreen() {
 
 /** What is wrong with the hotspot or with blocking, as banners. */
 function StatusBanners({ status }: { status: NetworkStatus }) {
+  const t = useT(networkMessages);
   const e = status.enforcer;
   return (
     <>
       {!status.iwAvailable || !status.interfaceFound ? (
-        <Banner tone="info" title="No hotspot found">
-          {status.iwAvailable
-            ? `No Wi-Fi interface ${status.interface ?? "in access-point mode"} on this host. Devices appear here once the hotspot runs (host/hotspot-pi) or NETWORK_IFACE names it.`
-            : "This host has no Wi-Fi tools (on macOS there is no hotspot to watch)."}
+        <Banner tone="info" title={t("noHotspot")}>
+          {status.iwAvailable ? t("noIface", { iface: status.interface ?? t("apMode") }) : t("noTools")}
         </Banner>
       ) : status.mode !== "ap" ? (
-        <Banner tone="info" title="Hotspot is off">
-          {status.interface} is connected to {status.ssid ? `"${status.ssid}"` : "a Wi-Fi network"} as a client, so no
-          devices can join the Pi. Devices seen before are still listed. The hotspot is switched on the Pi:{" "}
-          <code>./install.sh</code> or <code>./manage.sh network hotspot on</code>.
+        <Banner tone="info" title={t("hotspotOff")}>
+          {t("clientMode", { iface: status.interface ?? "", ssid: status.ssid ? `“${status.ssid}”` : t("aWifi") })}{" "}
+          <code>./install.sh</code> {t("or")} <code>./manage.sh network hotspot on</code>.
         </Banner>
       ) : null}
       {!e.installed ? (
-        <Banner tone="cau" title="Blocking is not enforced">
-          Blocked devices are listed, but nothing stops them until the blocking helper is installed on the Pi:{" "}
-          <code>./manage.sh network install-guard</code>
+        <Banner tone="cau" title={t("notEnforced")}>
+          {t("notEnforcedBody")} <code>./manage.sh network install-guard</code>
         </Banner>
       ) : e.error ? (
-        <Banner tone="crit" title="Blocking helper failed">
-          {e.error}. See <code>journalctl -u outpost-network-guard.service</code> on the Pi.
+        <Banner tone="crit" title={t("helperFailed")}>
+          {e.error}. {t("see")} <code>journalctl -u outpost-network-guard.service</code> {t("onPi")}
         </Banner>
       ) : null}
       {!status.leasesReadable && (
-        <Banner tone="info" title="No DHCP leases">
-          IP addresses come from the ARP table only and hostnames are missing (NETWORK_LEASES_PATH).
+        <Banner tone="info" title={t("noLeases")}>
+          {t("noLeasesBody")}
         </Banner>
       )}
     </>
@@ -91,6 +92,7 @@ function StatusBanners({ status }: { status: NetworkStatus }) {
 }
 
 function Devices({ status }: { status: NetworkStatus | undefined }) {
+  const t = useT(networkMessages);
   const clients = useNetworkClients({ query: { refetchInterval: POLL_MS } });
   const list = clients.data ?? [];
   const connected = list.filter((c) => c.connected);
@@ -101,21 +103,21 @@ function Devices({ status }: { status: NetworkStatus | undefined }) {
     <div className="net vstack">
       {status && <StatusBanners status={status} />}
       {clients.error && (
-        <Banner tone="crit" title="Could not load the devices">
+        <Banner tone="crit" title={t("loadFailed")}>
           {clients.error.message}
         </Banner>
       )}
       {clients.isSuccess && list.length === 0 ? (
         <div className="empty">
           <Illustration name="network" />
-          <p className="empty-title">No devices yet</p>
-          <p>Phones and laptops appear here as soon as they join the hotspot.</p>
+          <p className="empty-title">{t("noDevices")}</p>
+          <p>{t("noDevicesBody")}</p>
         </div>
       ) : (
         <>
-          <Section title="Connected" items={connected} empty="Nobody is on the hotspot right now." />
-          {blocked.length > 0 && <Section title="Blocked" items={blocked} />}
-          {seen.length > 0 && <Section title="Seen before" items={seen} hint="Last 30 days" />}
+          <Section title={t("connected")} items={connected} empty={t("nobody")} />
+          {blocked.length > 0 && <Section title={t("blocked")} items={blocked} />}
+          {seen.length > 0 && <Section title={t("seenBefore")} items={seen} hint={t("last30")} />}
         </>
       )}
     </div>
@@ -154,45 +156,56 @@ function Section({ title: heading, items, empty, hint }: { title: string; items:
 }
 
 function DeviceRow({ c, open, onToggle }: { c: HotspotClient; open: boolean; onToggle: () => void }) {
+  const t = useT(networkMessages);
   const detailId = `net-${c.mac.replaceAll(":", "")}`;
   const st = c.station;
   const meta = [c.mac, c.ip, c.connected ? signalText(st?.signalDbm) : ago(c.lastSeen)].filter(Boolean);
-  const vendor = c.randomized ? "Private address (randomized)" : (c.vendor ?? "Unknown vendor");
+  const vendor = c.randomized ? t("privateAddr") : (c.vendor ?? t("unknownVendor"));
 
   const rows: [string, ReactNode][] = [];
   const add = (k: string, v: ReactNode | null | undefined) => {
     if (v != null && v !== "") rows.push([k, v]);
   };
-  add("Name", c.name);
-  add("MAC address", <span className="mono">{c.mac}</span>);
-  add(
-    "Vendor",
-    c.randomized
-      ? "None: the device uses a private, randomized address for this network (common on phones), so the vendor can't be known."
-      : (c.vendor ?? "Not in the IEEE registry"),
-  );
-  add("IP address", c.ip && <span className="mono">{c.ip}</span>);
-  add("Hostname", c.hostname);
+  add(t("name"), c.name);
+  add(t("mac"), <span className="mono">{c.mac}</span>);
+  add(t("vendor"), c.randomized ? t("randomizedBody") : (c.vendor ?? t("notInRegistry")));
+  add(t("ip"), c.ip && <span className="mono">{c.ip}</span>);
+  add(t("hostname"), c.hostname);
   if (st) {
     add(
-      "Signal",
-      st.signalDbm == null ? null : `${signalText(st.signalDbm)}${st.signalAvgDbm != null ? ` · avg ${st.signalAvgDbm} dBm` : ""}`,
+      t("signal"),
+      st.signalDbm == null ? null : `${signalText(st.signalDbm)}${st.signalAvgDbm != null ? t("avg", { dbm: st.signalAvgDbm }) : ""}`,
     );
-    add("Connected for", duration(st.connectedSeconds));
+    add(t("connectedFor"), duration(st.connectedSeconds));
     add(
-      "Last activity",
-      st.inactiveMs == null ? null : st.inactiveMs < 1000 ? "just now" : `${duration(Math.round(st.inactiveMs / 1000))} ago`,
+      t("lastActivity"),
+      st.inactiveMs == null
+        ? null
+        : st.inactiveMs < 1000
+          ? t("justNow")
+          : t("agoTime", { time: duration(Math.round(st.inactiveMs / 1000)) }),
     );
-    add("Traffic", st.rxBytes == null && st.txBytes == null ? null : `↑ ${bytes(st.rxBytes)} sent · ↓ ${bytes(st.txBytes)} received`);
-    add("Link speed", [st.txBitrate && `to device ${st.txBitrate}`, st.rxBitrate && `from device ${st.rxBitrate}`].filter(Boolean).join(" · "));
+    add(
+      t("traffic"),
+      st.rxBytes == null && st.txBytes == null ? null : t("trafficValue", { sent: bytes(st.rxBytes), received: bytes(st.txBytes) }),
+    );
+    add(
+      t("linkSpeed"),
+      [st.txBitrate && t("toDevice", { rate: st.txBitrate }), st.rxBitrate && t("fromDevice", { rate: st.rxBitrate })]
+        .filter(Boolean)
+        .join(" · "),
+    );
   } else {
-    add("Last seen", ago(c.lastSeen));
+    add(t("lastSeen"), ago(c.lastSeen));
   }
-  add("First seen", c.firstSeen ? ago(c.firstSeen) : null);
-  add("DHCP lease", c.leaseExpires ? `until ${new Date(c.leaseExpires * 1000).toLocaleString()}` : null);
+  add(t("firstSeen"), c.firstSeen ? ago(c.firstSeen) : null);
+  add(
+    t("lease"),
+    c.leaseExpires ? t("until", { time: formatDate(c.leaseExpires * 1000, { dateStyle: "medium", timeStyle: "short" }) }) : null,
+  );
   if (c.blocked) {
-    add("Blocked", `${ago(c.blockedAt)}${c.note ? ` · ${c.note}` : ""}`);
-    add("Firewall", c.enforced ? "Blocked on the Pi: no traffic gets through." : "Not applied yet (is the blocking helper installed?)");
+    add(t("blocked"), `${ago(c.blockedAt)}${c.note ? ` · ${c.note}` : ""}`);
+    add(t("firewall"), c.enforced ? t("enforced") : t("pending"));
   }
 
   return (
@@ -209,17 +222,17 @@ function DeviceRow({ c, open, onToggle }: { c: HotspotClient; open: boolean; onT
         {c.you && (
           <span className="badge badge-sm badge-acc">
             <Icon name="locate" />
-            YOU
+            {t("you")}
           </span>
         )}
         {c.blocked &&
           (c.enforced ? (
             <Badge state="crit" className="badge-sm">
-              BLOCKED
+              {t("blockedBadge")}
             </Badge>
           ) : (
             <Badge state="cau" className="badge-sm">
-              BLOCK PENDING
+              {t("blockPending")}
             </Badge>
           ))}
         <Icon name="chevron" className="row-chevron" />
@@ -241,12 +254,13 @@ function DeviceRow({ c, open, onToggle }: { c: HotspotClient; open: boolean; onT
 
 /** Name / block / unblock / forget (admins only, like module start/stop). */
 function DeviceActions({ c }: { c: HotspotClient }) {
+  const t = useT(networkMessages);
   const qc = useQueryClient();
   const { isAdmin } = useMe();
   const [name, setName] = useState(c.name ?? "");
   const rename = useMutation({
     mutationFn: () => networkSetName(c.mac, { name: name.trim() || null }),
-    onSuccess: () => toast(name.trim() ? `Named "${name.trim()}".` : "Name removed."),
+    onSuccess: () => toast(name.trim() ? t("named", { name: name.trim() }) : t("nameRemoved")),
     onSettled: () => void qc.invalidateQueries({ queryKey: getNetworkClientsQueryKey() }),
   });
   const [note, setNote] = useState("");
@@ -266,7 +280,7 @@ function DeviceActions({ c }: { c: HotspotClient }) {
   const block = () => {
     if (
       c.you &&
-      !window.confirm("This is the device you are using right now. Blocking it cuts you off from the Pi. Block it anyway?")
+      !window.confirm(t("blockSelf"))
     )
       return;
     action.mutate("block");
@@ -283,13 +297,13 @@ function DeviceActions({ c }: { c: HotspotClient }) {
       >
         <div className="field net-note">
           <label className="label" htmlFor={`name-${c.mac}`}>
-            Name
+            {t("name")}
           </label>
           <input
             id={`name-${c.mac}`}
             className="input"
             maxLength={40}
-            placeholder={c.hostname ?? "Anna's phone"}
+            placeholder={c.hostname ?? t("namePlaceholder")}
             value={name}
             disabled={!isAdmin}
             onChange={(e) => setName(e.target.value)}
@@ -297,50 +311,50 @@ function DeviceActions({ c }: { c: HotspotClient }) {
         </div>
         <button type="submit" className="btn" disabled={!isAdmin || rename.isPending || name.trim() === (c.name ?? "")}>
           <Icon name="edit" />
-          {name.trim() || !c.name ? "Save name" : "Remove name"}
+          {name.trim() || !c.name ? t("saveName") : t("removeName")}
         </button>
       </form>
       {c.blocked ? (
         <div className="net-buttons">
           <button type="button" className="btn" disabled={action.isPending} onClick={() => action.mutate("unblock")}>
             <Icon name="ok" />
-            Unblock
+            {t("unblock")}
           </button>
         </div>
       ) : (
         <div className="net-buttons">
           <div className="field net-note">
             <label className="label" htmlFor={`note-${c.mac}`}>
-              Note (optional)
+              {t("note")}
             </label>
             <input
               id={`note-${c.mac}`}
               className="input"
               maxLength={100}
-              placeholder="Why it is blocked"
+              placeholder={t("notePlaceholder")}
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
           </div>
           <button type="button" className="btn btn-crit" disabled={action.isPending} onClick={block}>
             <Icon name="power" />
-            Block
+            {t("block")}
           </button>
           {!c.connected && (
             <button type="button" className="btn" disabled={action.isPending} onClick={() => action.mutate("forget")}>
               <Icon name="trash" />
-              Forget
+              {t("forget")}
             </button>
           )}
         </div>
       )}
       {rename.error && (
-        <Banner tone="crit" title="Name not saved">
+        <Banner tone="crit" title={t("nameNotSaved")}>
           {rename.error.message}
         </Banner>
       )}
       {action.error && (
-        <Banner tone="crit" title="Did not work">
+        <Banner tone="crit" title={t("didNotWork")}>
           {action.error.message}
         </Banner>
       )}

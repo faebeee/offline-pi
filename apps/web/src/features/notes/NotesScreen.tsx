@@ -17,21 +17,26 @@ import { ModuleGate } from "../modules/ModuleGate";
 import { isRunning, useModule } from "../modules/useModules";
 import { NoteEditor } from "./NoteEditor";
 import { NoteTree } from "./NoteTree";
-import { ancestors, buildTree, descendants, filterIds, loadExpanded, saveExpanded } from "./tree";
+import { ancestors, buildTree, descendants, filterIds, loadExpanded, saveExpanded, titleOf, untitled } from "./tree";
 import "./notes.css";
+import { useT } from "../../app/i18n";
+import { moduleMessages } from "../modules/messages";
+import { notesMessages } from "./messages";
 
 /** Notes: nested notes with simple formatting, shared per note with paired outposts. */
 export function NotesScreen({ id }: { id: string | null }) {
+  const t = useT(notesMessages);
+  const title = useT(moduleMessages)("label.notes");
   const running = isRunning(useModule("notes"));
   const list = useNotesList({ query: { enabled: running } });
   const notes = list.data;
   const shared = notes?.filter((n) => n.sync).length ?? 0;
   const context = notes
-    ? `${notes.length} ${notes.length === 1 ? "note" : "notes"} · ${shared} shared`
+    ? `${t("notes", { count: notes.length })} · ${t("shared", { count: shared })}`
     : undefined;
 
   return (
-    <Screen module="notes" title="Notes" context={running ? context : undefined}>
+    <Screen module="notes" title={title} context={running ? context : undefined}>
       <ModuleGate id="notes">
         <Notes id={id} notes={notes} loaded={list.isSuccess} error={list.error?.message ?? null} />
       </ModuleGate>
@@ -50,6 +55,7 @@ function Notes({
   loaded: boolean;
   error: string | null;
 }) {
+  const t = useT(notesMessages);
   const qc = useQueryClient();
   const navigate = useNavigate();
   const notes = useMemo(() => maybeNotes ?? [], [maybeNotes]);
@@ -97,7 +103,7 @@ function Notes({
       if (gone !== id) qc.removeQueries({ queryKey: getNotesGetQueryKey(gone) });
     }
     if (id && d.deleted.includes(id) && !ownDeletes.current.has(id)) {
-      setNotice("The note you had open was deleted on another device or by someone else.");
+      setNotice(t("deletedElsewhere"));
       open(null);
     }
   });
@@ -123,9 +129,10 @@ function Notes({
     const gone = [nid, ...descendants(notes, nid)];
     for (const g of gone) ownDeletes.current.add(g);
     await notesRemove(nid);
-    const name = notes.find((n) => n.id === nid)?.title ?? "Note";
-    const parent = notes.find((n) => n.id === nid)?.parentId ?? null;
-    toast(gone.length > 1 ? `“${name}” and ${gone.length - 1} inside deleted.` : `“${name}” deleted.`);
+    const found = notes.find((n) => n.id === nid);
+    const name = found ? titleOf(found) : untitled();
+    const parent = found?.parentId ?? null;
+    toast(gone.length > 1 ? t("deletedMany", { name, count: gone.length - 1 }) : t("deletedOne", { name }));
     void qc.invalidateQueries({ queryKey: getNotesListQueryKey() });
     if (id && gone.includes(id)) open(parent && notes.some((n) => n.id === parent) ? parent : null);
     setTimeout(() => {
@@ -138,9 +145,9 @@ function Notes({
       {notice && (
         <Banner
           tone="info"
-          title="Note deleted elsewhere"
+          title={t("noteDeletedElsewhere")}
           action={
-            <button type="button" className="btn btn-icon btn-ghost" aria-label="Dismiss" onClick={() => setNotice(null)}>
+            <button type="button" className="btn btn-icon btn-ghost" aria-label={t("dismiss")} onClick={() => setNotice(null)}>
               <Icon name="close" />
             </button>
           }
@@ -149,12 +156,12 @@ function Notes({
         </Banner>
       )}
       {error && (
-        <Banner tone="crit" title="Could not load the notes">
+        <Banner tone="crit" title={t("loadFailed")}>
           {error}
         </Banner>
       )}
       {create.error && (
-        <Banner tone="crit" title="Note not created">
+        <Banner tone="crit" title={t("notCreated")}>
           {create.error.message}
         </Banner>
       )}
@@ -167,14 +174,11 @@ function Notes({
         {banners}
         <div className="empty">
           <Icon name="edit" />
-          <p className="empty-title">No notes yet</p>
-          <p>
-            Write down what matters: plans, contacts, how-tos, who is where. Notes can hold other notes, and each one can be
-            shared with paired outposts.
-          </p>
+          <p className="empty-title">{t("noNotes")}</p>
+          <p>{t("noNotesBody")}</p>
           <button type="button" className="btn btn-primary" disabled={create.isPending} onClick={() => create.mutate(null)}>
             <Icon name="plus" />
-            New note
+            {t("newNote")}
           </button>
         </div>
       </div>
@@ -187,7 +191,7 @@ function Notes({
     <div className="notes-wrap vstack">
       {banners}
       <div className={`notes${id ? " has-open" : ""}`}>
-        <section className="notes-side" aria-label="All notes">
+        <section className="notes-side" aria-label={t("allNotes")}>
           <button
             type="button"
             className="btn btn-primary btn-block"
@@ -195,22 +199,22 @@ function Notes({
             onClick={() => create.mutate(null)}
           >
             <Icon name="plus" />
-            New note
+            {t("newNote")}
           </button>
           <label className="search">
             <Icon name="search" />
-            <span className="sr-only">Filter notes</span>
+            <span className="sr-only">{t("filterNotes")}</span>
             <input
               className="input"
               type="search"
-              placeholder="Filter by title or text"
+              placeholder={t("filterPlaceholder")}
               autoComplete="off"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
-          {matches === 0 && <p className="help">No note matches “{query.trim()}”.</p>}
-          {!loaded && !error && <p className="label">Loading</p>}
+          {matches === 0 && <p className="help">{t("noMatch", { q: query.trim() })}</p>}
+          {!loaded && !error && <p className="label">{t("loading")}</p>}
           <NoteTree
             nodes={tree}
             visible={visible}
@@ -223,7 +227,7 @@ function Notes({
           />
         </section>
 
-        <section className="notes-main" aria-label="Open note">
+        <section className="notes-main" aria-label={t("openNote")}>
           {id ? (
             <NoteEditor
               key={id}
@@ -236,8 +240,8 @@ function Notes({
           ) : (
             <div className="empty">
               <Icon name="edit" />
-              <p className="empty-title">No note open</p>
-              <p>Pick a note on the left, or start a new one.</p>
+              <p className="empty-title">{t("noneOpen")}</p>
+              <p>{t("noneOpenBody")}</p>
             </div>
           )}
         </section>

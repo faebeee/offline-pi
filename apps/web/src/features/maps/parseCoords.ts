@@ -1,3 +1,8 @@
+import { translate } from "../../app/i18n";
+import { mapsMessages } from "./messages";
+
+const t = () => translate(mapsMessages);
+
 /**
  * Coordinates typed or pasted by a person, in the usual spellings:
  *
@@ -27,7 +32,7 @@ function parts(input: string): Part[] | string {
     .replace(/º/g, "°")
     .replace(/[·;|/]/g, " ")
     .trim();
-  if (!s) return "Enter coordinates, e.g. 46.7546, 7.6296.";
+  if (!s) return t()("pc.empty");
 
   // degrees (minutes (seconds)) with symbols
   if (/[°'"]/.test(s)) {
@@ -38,7 +43,7 @@ function parts(input: string): Part[] | string {
       const deg = n(m[2]);
       const min = n(m[3]);
       const sec = n(m[4]);
-      if (min >= 60 || sec >= 60) return "Minutes and seconds must be below 60.";
+      if (min >= 60 || sec >= 60) return t()("pc.minSec");
       const abs = Math.abs(deg) + min / 60 + sec / 3600;
       out.push({ value: deg < 0 ? -abs : abs, hemi: m[1] ?? m[5] ?? null });
     }
@@ -58,18 +63,18 @@ function parts(input: string): Part[] | string {
     out.push(before ? { value: Number(m[2]), hemi: m[1]! } : { value: Number(m[1]), hemi: m[2] ?? null });
   }
   const leftover = s.replace(re, "").replace(/[\s°]/g, "");
-  if (leftover) return `"${input.trim()}" doesn't look like coordinates.`;
+  if (leftover) return t()("pc.notCoords", { input: input.trim() });
   return out;
 }
 
 export function parseCoords(input: string): ParsedCoords | { error: string } {
   const p = parts(input);
   if (typeof p === "string") return { error: p };
-  if (p.length !== 2) return { error: "Enter two numbers: latitude and longitude." };
+  if (p.length !== 2) return { error: t()("pc.two") };
   const [a, b] = p as [Part, Part];
   const isLat = (x: Part) => x.hemi === "N" || x.hemi === "S";
   const isLon = (x: Part) => x.hemi === "E" || x.hemi === "W";
-  if ((isLat(a) && isLat(b)) || (isLon(a) && isLon(b))) return { error: "One latitude (N/S) and one longitude (E/W), please." };
+  if ((isLat(a) && isLat(b)) || (isLon(a) && isLon(b))) return { error: t()("pc.oneEach") };
   let lat: Part;
   let lon: Part;
   let swapped = false;
@@ -83,8 +88,8 @@ export function parseCoords(input: string): ParsedCoords | { error: string } {
   }
   const la = hemiSign(lat.value, lat.hemi);
   const lo = hemiSign(lon.value, lon.hemi);
-  if (!Number.isFinite(la) || !Number.isFinite(lo)) return { error: "Those numbers can't be read." };
-  if (Math.abs(la) > 90) return { error: "The latitude must be between -90 and 90." };
-  if (Math.abs(lo) > 180) return { error: "The longitude must be between -180 and 180." };
+  if (!Number.isFinite(la) || !Number.isFinite(lo)) return { error: t()("pc.unreadable") };
+  if (Math.abs(la) > 90) return { error: t()("pc.lat") };
+  if (Math.abs(lo) > 180) return { error: t()("pc.lon") };
   return { lat: la, lon: lo, swapped };
 }

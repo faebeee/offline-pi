@@ -5,6 +5,8 @@ import { DEFAULT_POI_EMOJI, POI_NAME_MAX } from "@outpost/maps-shared";
 import { HoldButton, Icon } from "../../ui/outpost";
 import { QrCode } from "../connect/qr";
 import "../connect/connect.css";
+import { useT } from "../../app/i18n";
+import { mapsMessages } from "./messages";
 
 /**
  * A geo: link (RFC 5870) phones understand: scanning it opens the place in
@@ -36,6 +38,7 @@ type FieldError = { field: "name" | "lat" | "lon" | "form"; message: string };
  * existing value is kept untouched and new places get the default.
  */
 export function PoiDialog({ draft, onSave, onDelete, onClose }: Props) {
+  const t = useT(mapsMessages);
   const initial = draft.kind === "edit" ? draft.poi : undefined;
   const [name, setName] = useState(initial?.name ?? "");
   const [lat, setLat] = useState(String(draft.kind === "edit" ? draft.poi.lat : draft.lat));
@@ -58,15 +61,15 @@ export function PoiDialog({ draft, onSave, onDelete, onClose }: Props) {
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     const trimmed = name.trim();
-    if (!trimmed) return setError({ field: "name", message: "Give the place a name." });
+    if (!trimmed) return setError({ field: "name", message: t("nameRequired") });
 
     const latitude = Number(lat);
     const longitude = Number(lon);
     if (lat.trim() === "" || !Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
-      return setError({ field: "lat", message: "Latitude must be between -90 and 90." });
+      return setError({ field: "lat", message: t("latRange") });
     }
     if (lon.trim() === "" || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
-      return setError({ field: "lon", message: "Longitude must be between -180 and 180." });
+      return setError({ field: "lon", message: t("lonRange") });
     }
 
     setBusy(true);
@@ -98,7 +101,7 @@ export function PoiDialog({ draft, onSave, onDelete, onClose }: Props) {
     }
   }
 
-  const title = draft.kind === "edit" ? "Edit place" : "New place";
+  const title = draft.kind === "edit" ? t("editPlace") : t("newPlace");
   const position = draft.kind === "edit" ? draft.poi : draft;
   const invalid = (field: FieldError["field"]) => error?.field === field;
 
@@ -124,7 +127,7 @@ export function PoiDialog({ draft, onSave, onDelete, onClose }: Props) {
           <button
             type="button"
             className="btn btn-icon"
-            aria-label="Close"
+            aria-label={t("close")}
             onClick={() => ref.current?.close()}
           >
             <Icon name="close" />
@@ -134,7 +137,7 @@ export function PoiDialog({ draft, onSave, onDelete, onClose }: Props) {
         <div className="dialog-body">
           <p className="label">{coords(position.lat, position.lon)}</p>
 
-          <Field id="poi-name" label="Name" error={invalid("name") ? error?.message : undefined}>
+          <Field id="poi-name" label={t("name")} error={invalid("name") ? error?.message : undefined}>
             <input
               id="poi-name"
               className="input"
@@ -144,12 +147,12 @@ export function PoiDialog({ draft, onSave, onDelete, onClose }: Props) {
               aria-invalid={invalid("name") || undefined}
               aria-describedby={invalid("name") ? "poi-name-error" : undefined}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Trailhead parking"
+              placeholder={t("namePlaceholder")}
             />
           </Field>
 
           <div className="coord-fields">
-            <Field id="poi-lat" label="Latitude" error={invalid("lat") ? error?.message : undefined}>
+            <Field id="poi-lat" label={t("latitude")} error={invalid("lat") ? error?.message : undefined}>
               <input
                 id="poi-lat"
                 className="input mono"
@@ -160,7 +163,7 @@ export function PoiDialog({ draft, onSave, onDelete, onClose }: Props) {
                 onChange={(e) => setLat(e.target.value)}
               />
             </Field>
-            <Field id="poi-lon" label="Longitude" error={invalid("lon") ? error?.message : undefined}>
+            <Field id="poi-lon" label={t("longitude")} error={invalid("lon") ? error?.message : undefined}>
               <input
                 id="poi-lon"
                 className="input mono"
@@ -172,7 +175,7 @@ export function PoiDialog({ draft, onSave, onDelete, onClose }: Props) {
               />
             </Field>
           </div>
-          <p className="help">Drag the marker on the map to fine-tune the position.</p>
+          <p className="help">{t("dragHelp")}</p>
 
           {(() => {
             const la = Number(lat);
@@ -188,15 +191,12 @@ export function PoiDialog({ draft, onSave, onDelete, onClose }: Props) {
                   onClick={() => setShowQr(!showQr)}
                 >
                   <Icon name="qr" />
-                  {showQr ? "Hide QR code" : "QR code for a phone"}
+                  {showQr ? t("hideQr") : t("showQr")}
                 </button>
                 {showQr && valid && (
                   <>
-                    <QrCode text={geoUri(la, lo, name)} label={`QR code: the place ${name || coords(la, lo)}`} className="qr-dialog-code" />
-                    <p className="help">
-                      Scan it with a phone camera: the place opens in the phone's map app. An offline map app (Organic
-                      Maps, OsmAnd) works without internet.
-                    </p>
+                    <QrCode text={geoUri(la, lo, name)} label={t("qrPlace", { name: name || coords(la, lo) })} className="qr-dialog-code" />
+                    <p className="help">{t("qrHelp")}</p>
                   </>
                 )}
               </>
@@ -210,15 +210,15 @@ export function PoiDialog({ draft, onSave, onDelete, onClose }: Props) {
             </p>
           )}
 
-          {onDelete && <HoldButton label="Delete place" onConfirm={remove} disabled={busy} />}
+          {onDelete && <HoldButton label={t("deletePlace")} onConfirm={remove} disabled={busy} />}
         </div>
 
         <div className="dialog-actions">
           <button type="button" className="btn btn-ghost" onClick={() => ref.current?.close()}>
-            Cancel
+            {t("cancel")}
           </button>
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? "Saving" : "Save place"}
+            {busy ? t("saving") : t("save")}
           </button>
         </div>
       </form>

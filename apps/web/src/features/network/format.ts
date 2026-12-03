@@ -1,9 +1,12 @@
 import type { HotspotClient } from "@outpost/api-client";
+import { translate } from "../../app/i18n";
+import { networkMessages } from "./messages";
 
 /** "-48 dBm · strong" */
 export function signalText(dbm: number | null | undefined): string | null {
   if (dbm == null) return null;
-  const word = dbm >= -55 ? "strong" : dbm >= -70 ? "good" : dbm >= -80 ? "weak" : "very weak";
+  const t = translate(networkMessages);
+  const word = dbm >= -55 ? t("strong") : dbm >= -70 ? t("good") : dbm >= -80 ? t("weak") : t("veryWeak");
   return `${dbm} dBm · ${word}`;
 }
 
@@ -13,10 +16,11 @@ export function duration(seconds: number | null | undefined): string {
   const d = Math.floor(seconds / 86400);
   const h = Math.floor((seconds % 86400) / 3600);
   const m = Math.floor((seconds % 3600) / 60);
-  if (d) return `${d} d ${h} h`;
-  if (h) return `${h} h ${m} min`;
-  if (m) return `${m} min`;
-  return `${seconds} s`;
+  const t = translate(networkMessages);
+  if (d) return t("durD", { d, h });
+  if (h) return t("durH", { h, m });
+  if (m) return t("durM", { m });
+  return t("durS", { s: seconds });
 }
 
 /** The row title: the name an admin gave it, what the device calls itself, its vendor, or the MAC. */
