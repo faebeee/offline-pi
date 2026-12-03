@@ -11,6 +11,10 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.7.0 (2026-12-03)
+
 ### Added
 
 - **Install on another device**: the System screen makes an install
