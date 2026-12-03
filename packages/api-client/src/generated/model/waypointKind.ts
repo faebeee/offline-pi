@@ -10,10 +10,10 @@ export type WaypointKind = typeof WaypointKind[keyof typeof WaypointKind];
 
 
 export const WaypointKind = {
-  other: 'other',
-  water: 'water',
   meeting: 'meeting',
   objective: 'objective',
   camp: 'camp',
+  water: 'water',
   danger: 'danger',
+  other: 'other',
 } as const;

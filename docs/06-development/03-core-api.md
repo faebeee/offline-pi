@@ -167,8 +167,16 @@ changes something.
 
 A feature may combine domains: import the other domain's Nest module and
 inject its exported client or service (for example `MapsModule` exports
-`MapsClient`).
+`PlacesStore`).
 Never call another module's container from the browser.
+
+Domain `search` is built this way: `GET /api/search?q=` (`useSearchFind()`)
+reads the stores of maps (places), library (books, through `KiwixClient`),
+files, board, supplies, missions and notes and returns the best few matches
+of each, for the go-to menu (⌘K). It only reads: every record stays with
+its domain. A new kind of record people create gets a case in
+`SearchService`, a kind in `GlobalSearchHit` and, in the web app, a row in
+`KINDS` (`apps/web/src/app/CommandMenu.tsx`) saying where it opens.
 
 ## Generating the client
 

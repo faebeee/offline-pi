@@ -14,6 +14,7 @@ import { ago, toast } from "@outpost/ui/outpost.js";
 import type { StatusState } from "@outpost/ui/outpost.js";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
+import { useScrollTarget } from "../../app/target";
 import { useMe } from "../../app/auth";
 import { Dialog } from "../../app/Dialog";
 import { Screen } from "../../app/Screen";
@@ -86,7 +87,7 @@ function rememberAuthor(name: string) {
 }
 
 /** Board: news, needs, offers and check-ins of everyone on the Pi's network. */
-export function BoardScreen() {
+export function BoardScreen({ post }: { post?: number } = {}) {
   const running = isRunning(useModule("board"));
   const status = useBoardStatus({ query: { enabled: running, refetchInterval: POLL_MS } }).data;
   const open = (k: BoardPostKind) => status?.kinds[k].open ?? 0;
@@ -99,7 +100,7 @@ export function BoardScreen() {
   return (
     <Screen module="board" title="Notice board" context={running ? context : undefined}>
       <ModuleGate id="board">
-        <Board />
+        <Board target={post} />
       </ModuleGate>
     </Screen>
   );
@@ -108,7 +109,7 @@ export function BoardScreen() {
 type Filter = BoardPostKind | "all";
 type Editing = { post: BoardPost | null; kind: BoardPostKind } | null;
 
-function Board() {
+function Board({ target }: { target?: number }) {
   const qc = useQueryClient();
   const [filter, setFilter] = useState<Filter>("all");
   const [showDone, setShowDone] = useState(false);
@@ -120,6 +121,13 @@ function Board() {
   };
 
   const all = posts.data ?? [];
+  // a post a link points at is shown even when filtered out or done
+  const pointed = target ? all.find((p) => p.id === target) : undefined;
+  useEffect(() => {
+    if (!pointed) return;
+    setFilter("all");
+    if (pointed.done) setShowDone(true);
+  }, [pointed?.id, pointed?.done]);
   const shown = all.filter((p) => (filter === "all" || p.kind === filter) && (showDone || !p.done));
   const doneCount = all.filter((p) => p.done && (filter === "all" || p.kind === filter)).length;
 
@@ -168,7 +176,7 @@ function Board() {
           )}
           <ul className="board-list">
             {shown.map((p) => (
-              <PostCard key={p.id} post={p} onEdit={() => setEditing({ post: p, kind: p.kind })} onChanged={refresh} />
+              <PostCard key={p.id} post={p} target={p.id === target} onEdit={() => setEditing({ post: p, kind: p.kind })} onChanged={refresh} />
             ))}
           </ul>
           {doneCount > 0 && (
@@ -184,7 +192,8 @@ function Board() {
   );
 }
 
-function PostCard({ post: p, onEdit, onChanged }: { post: BoardPost; onEdit: () => void; onChanged: () => void }) {
+function PostCard({ post: p, target = false, onEdit, onChanged }: { post: BoardPost; target?: boolean; onEdit: () => void; onChanged: () => void }) {
+  const ref = useScrollTarget<HTMLLIElement>(target);
   const k = KINDS[p.kind];
   const update = useMutation({
     mutationFn: (body: UpdatePostRequest) =>
@@ -200,7 +209,7 @@ function PostCard({ post: p, onEdit, onChanged }: { post: BoardPost; onEdit: () 
   const { isAdmin } = useMe();
 
   return (
-    <li className={`card board-post${p.done ? " is-done" : ""}${p.pinned ? " is-pinned" : ""}`}>
+    <li ref={ref} className={`card board-post${p.done ? " is-done" : ""}${p.pinned ? " is-pinned" : ""}${target ? " is-target" : ""}`}>
       <div className="board-post-head">
         <Badge state={p.done ? "off" : k.tone} className="badge-sm">
           {k.label}

@@ -11,7 +11,7 @@ export type RunStateState = typeof RunStateState[keyof typeof RunStateState];
 
 export const RunStateState = {
   done: 'done',
+  cancelled: 'cancelled',
   running: 'running',
   failed: 'failed',
-  cancelled: 'cancelled',
 } as const;

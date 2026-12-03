@@ -3813,6 +3813,38 @@
           "connect"
         ]
       }
+    },
+    "/api/search": {
+      "get": {
+        "operationId": "searchFind",
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlobalSearchResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Records whose title (or text) holds every word of q; at least 2 letters.",
+        "tags": [
+          "search"
+        ]
+      }
     }
   },
   "info": {
@@ -9934,6 +9966,71 @@
         },
         "required": [
           "ssid"
+        ]
+      },
+      "GlobalSearchHit": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "which feature it belongs to",
+            "enum": [
+              "post",
+              "file",
+              "note",
+              "mission",
+              "folder",
+              "book",
+              "place",
+              "supply"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "What the web app opens: the record's id (place, post, supply, mission,\nnote), the path in the shared folder (file, folder) or the book's\nreader URL (book)."
+          },
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true,
+            "description": "one line that says where the words were found or what it is; null if none"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "detail"
+        ]
+      },
+      "GlobalSearchResponse": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "description": "the query as searched (trimmed)"
+          },
+          "hits": {
+            "description": "best matches first, at most a few per kind",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GlobalSearchHit"
+            }
+          },
+          "skipped": {
+            "description": "areas that could not be searched right now (the Library while off)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "q",
+          "hits",
+          "skipped"
         ]
       },
       "MissionsChanged": {

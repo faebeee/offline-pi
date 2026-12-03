@@ -3,6 +3,7 @@ import { Banner, Icon, Illustration, ThemeToggle } from "../ui/outpost";
 import { AccountButton, useMe } from "./auth";
 import { useModules } from "../features/modules/useModules";
 import { Nav } from "./Nav";
+import { CommandMenuButton } from "./CommandMenu";
 import { applyUpdate, usePwa } from "./pwa";
 
 /**
@@ -44,6 +45,7 @@ export function Screen({
         </div>
         <div className="header-actions">
           {actions}
+          <CommandMenuButton />
           <ThemeToggle />
           <AccountButton />
         </div>

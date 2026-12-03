@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Link, Outlet } from "@tanstack/react-router";
 import { AuthGate } from "../app/auth";
 import { Boot } from "../app/Boot";
+import { CommandMenuProvider } from "../app/CommandMenu";
 import { StripProvider } from "../app/strip";
 import { Screen } from "../app/Screen";
 import { Banner, Illustration } from "../ui/outpost";
@@ -13,14 +14,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 /**
  * The Outpost frame: the status strip (the same on every screen) stays,
- * screens change below it. All of it behind the login (AuthGate).
+ * screens change below it; ⌘K opens the go-to menu (CommandMenu). All of
+ * it behind the login (AuthGate).
  */
 function Root() {
   return (
     <div className="frame">
       <AuthGate>
         <StripProvider>
-          <Outlet />
+          <CommandMenuProvider>
+            <Outlet />
+          </CommandMenuProvider>
         </StripProvider>
       </AuthGate>
       <Boot />

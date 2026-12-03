@@ -15,8 +15,8 @@ export type LogEntryLevel = typeof LogEntryLevel[keyof typeof LogEntryLevel];
 export const LogEntryLevel = {
   error: 'error',
   warn: 'warn',
+  log: 'log',
   verbose: 'verbose',
   debug: 'debug',
-  log: 'log',
   fatal: 'fatal',
 } as const;

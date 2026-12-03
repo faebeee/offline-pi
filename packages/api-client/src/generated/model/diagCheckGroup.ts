@@ -10,8 +10,8 @@ export type DiagCheckGroup = typeof DiagCheckGroup[keyof typeof DiagCheckGroup];
 
 
 export const DiagCheckGroup = {
-  modules: 'modules',
   host: 'host',
+  modules: 'modules',
   setup: 'setup',
   storage: 'storage',
 } as const;

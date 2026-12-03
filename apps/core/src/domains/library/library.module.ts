@@ -12,7 +12,8 @@ import { KiwixClient } from './infrastructure/kiwix.client';
 @Module({
   controllers: [LibraryController],
   providers: [KiwixClient, ContentDir, LibraryFilesService, KiwixServer, CatalogService, EmergencyService, LibrarySearch],
-  // the sync domain installs books from other outposts through these
-  exports: [ContentDir, LibraryFilesService],
+  // the sync domain installs books from other outposts through these;
+  // the search domain lists the books through KiwixClient
+  exports: [ContentDir, LibraryFilesService, KiwixClient],
 })
 export class LibraryModule {}

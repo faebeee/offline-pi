@@ -26,6 +26,11 @@ under **Unreleased**.
   data folders where systemd can. New setting `OUTPOST_RUNTIME`
   (`containers` by default). For machines where Podman can't be
   installed; containers stay the recommended way. See Install.
+- **Go to and search**: press `⌘K` (`Ctrl+K`) or tap the magnifier in
+  the header to jump to any screen or documentation page, and to search
+  saved places, library books, files, board posts, supplies, missions and
+  notes at once. Links to a single place (`/maps?place=`), board post
+  (`/board?post=`) and supply (`/supplies?item=`) now work too.
 
 ### Changed
 

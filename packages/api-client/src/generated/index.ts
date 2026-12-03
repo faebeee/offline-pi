@@ -12,6 +12,7 @@ export * from './missions/missions';
 export * from './modules/modules';
 export * from './network/network';
 export * from './notes/notes';
+export * from './search/search';
 export * from './settings/settings';
 export * from './supplies/supplies';
 export * from './sync/sync';

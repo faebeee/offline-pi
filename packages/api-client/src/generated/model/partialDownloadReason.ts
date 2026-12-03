@@ -14,6 +14,6 @@ export type PartialDownloadReason = typeof PartialDownloadReason[keyof typeof Pa
 
 export const PartialDownloadReason = {
   paused: 'paused',
-  interrupted: 'interrupted',
   failed: 'failed',
+  interrupted: 'interrupted',
 } as const;

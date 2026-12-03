@@ -56,6 +56,7 @@ banner.
 
 Below the strip: the module name as a small label, the screen title, and on
 the right the screen's own buttons (for example a back button), the
+go-to button (a magnifier, see [Go to a screen](#go-to-a-screen)), the
 account button (a person icon: your account, password and log out, see
 [Users and login](14-users.md#the-account-button)) and the theme button (a
 moon, or a sun in a light theme). The theme button opens a list of eight
@@ -77,6 +78,27 @@ other theme. Night vision tints the map and pictures red.
 
 Some screens have a context line under the header with more detail, such
 as the map zoom and coordinates on Maps.
+
+### Go to a screen and search everything
+
+Press `⌘K` on a Mac or `Ctrl+K` elsewhere, on any screen, or tap the
+magnifier in the header. A search box opens with every screen you may open.
+Type a few letters to narrow it down: the **Screens** group finds screens,
+the pages of [Info](07-info.md) and the library catalog.
+
+From two letters on, the search also looks through what is stored on the
+Pi and lists it under **Found**: saved places on the map, library books,
+files and folders, board posts, supplies, missions and notes. A record
+matches when every word you typed is in its name or text (capitals and
+accents don't matter, so `zurich` finds `Zürich`). Each kind shows its few
+best matches; type more words to narrow them down. Choosing one opens it:
+a place is centred on the map, a book opens in the reader, a file is
+pointed at in its folder, a post or supply is outlined on its screen, a
+mission or note opens.
+
+Use the arrow keys to pick a row and `Enter` to go there, or click or tap
+it. `Esc` closes the box. While the Library is switched off, its books are
+not searched; the box says so.
 
 ### Module nav
 

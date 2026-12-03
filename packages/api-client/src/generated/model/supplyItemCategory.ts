@@ -10,11 +10,11 @@ export type SupplyItemCategory = typeof SupplyItemCategory[keyof typeof SupplyIt
 
 
 export const SupplyItemCategory = {
-  other: 'other',
-  power: 'power',
-  food: 'food',
   water: 'water',
+  other: 'other',
+  food: 'food',
   medicine: 'medicine',
   hygiene: 'hygiene',
+  power: 'power',
   tools: 'tools',
 } as const;

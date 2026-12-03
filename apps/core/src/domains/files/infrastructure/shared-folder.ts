@@ -176,6 +176,32 @@ export class SharedFolder implements OnModuleInit {
     return value;
   }
 
+  /**
+   * Files and folders whose name MATCHES, for the overall search: a walk of
+   * the folder that stops after LIMIT hits or MAX_VISIT entries, skips
+   * hidden names and links, and goes at most MAX_DEPTH folders deep.
+   */
+  async findByName(matches: (name: string) => boolean, limit: number): Promise<FileEntry[]> {
+    const MAX_VISIT = 20_000;
+    const MAX_DEPTH = 16;
+    const out: FileEntry[] = [];
+    let visited = 0;
+    const walk = async (dir: string, rel: string, depth: number): Promise<void> => {
+      for (const d of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
+        if (out.length >= limit || ++visited > MAX_VISIT) return;
+        if (d.name.startsWith('.') || d.isSymbolicLink()) continue;
+        const r = rel ? `${rel}/${d.name}` : d.name;
+        if ((d.isFile() || d.isDirectory()) && matches(d.name)) {
+          const e = await this.entry(join(dir, d.name), r).catch(() => null);
+          if (e) out.push(e);
+        }
+        if (d.isDirectory() && depth < MAX_DEPTH) await walk(join(dir, d.name), r, depth + 1);
+      }
+    };
+    await walk(this.root, '', 0);
+    return out;
+  }
+
   async freeBytes(): Promise<number | null> {
     try {
       const s = await statfs(this.root);

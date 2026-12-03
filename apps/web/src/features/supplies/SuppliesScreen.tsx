@@ -18,6 +18,7 @@ import {
 import { ago, toast } from "@outpost/ui/outpost.js";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { useScrollTarget } from "../../app/target";
 import { Dialog } from "../../app/Dialog";
 import { Screen } from "../../app/Screen";
 import { Badge, Banner, Icon, Illustration, Progress } from "../../ui/outpost";
@@ -40,7 +41,7 @@ export const CATEGORIES: { id: SupplyItemCategory; label: string; unit: string }
 const num = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
 /** Supplies: the household's emergency stock, expiry dates and days of water. */
-export function SuppliesScreen() {
+export function SuppliesScreen({ item }: { item?: number } = {}) {
   const running = isRunning(useModule("supplies"));
   const status = useSuppliesStatus({ query: { enabled: running, refetchInterval: POLL_MS } }).data;
   const context = status
@@ -56,7 +57,7 @@ export function SuppliesScreen() {
   return (
     <Screen module="supplies" title="Supplies" context={running ? context : undefined}>
       <ModuleGate id="supplies">
-        <Supplies status={status} />
+        <Supplies status={status} target={item} />
       </ModuleGate>
     </Screen>
   );
@@ -64,7 +65,7 @@ export function SuppliesScreen() {
 
 type Editing = { item: SupplyItem | null; category: SupplyItemCategory } | null;
 
-function Supplies({ status }: { status: SuppliesStatus | undefined }) {
+function Supplies({ status, target }: { status: SuppliesStatus | undefined; target?: number }) {
   const qc = useQueryClient();
   const items = useSuppliesItems({ query: { refetchInterval: POLL_MS } });
   const [editing, setEditing] = useState<Editing>(null);
@@ -141,7 +142,7 @@ function Supplies({ status }: { status: SuppliesStatus | undefined }) {
               </div>
               <ul className="list supplies-list">
                 {inCat.map((i) => (
-                  <ItemRow key={i.id} item={i} onEdit={() => setEditing({ item: i, category: i.category })} onChanged={refresh} />
+                  <ItemRow key={i.id} item={i} target={i.id === target} onEdit={() => setEditing({ item: i, category: i.category })} onChanged={refresh} />
                 ))}
               </ul>
             </section>
@@ -310,11 +311,12 @@ function expiryText(i: SupplyItem): string | null {
   return `until ${i.expires}`;
 }
 
-function ItemRow({ item: i, onEdit, onChanged }: { item: SupplyItem; onEdit: () => void; onChanged: () => void }) {
+function ItemRow({ item: i, target = false, onEdit, onChanged }: { item: SupplyItem; target?: boolean; onEdit: () => void; onChanged: () => void }) {
+  const ref = useScrollTarget<HTMLLIElement>(target);
   const adjust = useMutation({ mutationFn: (delta: number) => suppliesAdjust(i.id, { delta }), onSettled: onChanged });
   const meta = [i.location, expiryText(i), i.minimum != null ? `min ${num(i.minimum)}` : null].filter(Boolean);
   return (
-    <li>
+    <li ref={ref} className={target ? "is-target" : undefined}>
       <div className="row-actions">
         <button type="button" className="row" onClick={onEdit} aria-label={`Edit ${i.name}`}>
           <span className="row-main">

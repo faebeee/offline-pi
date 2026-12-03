@@ -53,7 +53,7 @@ function readShowMissions(): boolean {
   }
 }
 
-export function MapsScreen() {
+export function MapsScreen({ place }: { place?: string } = {}) {
   const qc = useQueryClient();
   const theme = useThemeMode();
   const running = isRunning(useModule("maps"));
@@ -181,6 +181,20 @@ export function MapsScreen() {
     setPoiFocus({ lat: poi.lat, lon: poi.lon });
     setPoiDraft({ kind: "edit", poi });
   }, []);
+
+  // ?place=<id> (the overall search): select it, centre the map on it and
+  // show it in the places list, then drop the parameter so it can be
+  // asked for again
+  useEffect(() => {
+    if (!place) return;
+    const poi = pois.pois.find((p) => p.id === place);
+    if (!poi) return;
+    setSelectedPoi(poi.id);
+    setPoiFocus({ lat: poi.lat, lon: poi.lon });
+    setView("places");
+    setPanelOpen(true);
+    void navigate({ to: "/maps", search: {}, replace: true });
+  }, [place, pois.pois, navigate]);
 
   const closeAdd = useCallback(() => {
     setView("regions");

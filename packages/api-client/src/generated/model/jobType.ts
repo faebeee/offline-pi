@@ -13,7 +13,7 @@ export type JobType = typeof JobType[keyof typeof JobType];
 
 
 export const JobType = {
-  setup: 'setup',
   download: 'download',
+  setup: 'setup',
   import: 'import',
 } as const;

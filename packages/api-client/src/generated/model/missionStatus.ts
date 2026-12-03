@@ -11,8 +11,8 @@ export type MissionStatus = typeof MissionStatus[keyof typeof MissionStatus];
 
 export const MissionStatus = {
   done: 'done',
-  ready: 'ready',
-  cancelled: 'cancelled',
   planning: 'planning',
+  ready: 'ready',
   active: 'active',
+  cancelled: 'cancelled',
 } as const;

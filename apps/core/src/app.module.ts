@@ -11,6 +11,7 @@ import { MapsModule } from './domains/maps/maps.module';
 import { MissionsModule } from './domains/missions/missions.module';
 import { NetworkModule } from './domains/network/network.module';
 import { NotesModule } from './domains/notes/notes.module';
+import { SearchModule } from './domains/search/search.module';
 import { SettingsModule } from './domains/settings/settings.module';
 import { ModulesModule } from './domains/modules/modules.module';
 import { SuppliesModule } from './domains/supplies/supplies.module';
@@ -26,6 +27,6 @@ import { PlatformModule } from './platform/platform.module';
  * feature = a new domain module listed here (see AGENTS.md).
  */
 @Module({
-  imports: [PlatformModule, UsersModule, ModulesModule, SystemModule, MapsModule, NetworkModule, FilesModule, BoardModule, SuppliesModule, LibraryModule, LogsModule, InfoModule, SettingsModule, DiagnosticsModule, NotesModule, MissionsModule, SyncModule, AssistantModule, ConnectModule],
+  imports: [PlatformModule, UsersModule, ModulesModule, SystemModule, MapsModule, NetworkModule, FilesModule, BoardModule, SuppliesModule, LibraryModule, LogsModule, InfoModule, SettingsModule, DiagnosticsModule, NotesModule, MissionsModule, SyncModule, AssistantModule, ConnectModule, SearchModule],
 })
 export class AppModule {}

@@ -11,8 +11,8 @@ export type MissionWaypointStatus = typeof MissionWaypointStatus[keyof typeof Mi
 
 export const MissionWaypointStatus = {
   done: 'done',
-  ready: 'ready',
-  cancelled: 'cancelled',
   planning: 'planning',
+  ready: 'ready',
   active: 'active',
+  cancelled: 'cancelled',
 } as const;

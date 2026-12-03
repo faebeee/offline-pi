@@ -10,10 +10,10 @@ export type MissionWaypointKind = typeof MissionWaypointKind[keyof typeof Missio
 
 
 export const MissionWaypointKind = {
-  other: 'other',
-  water: 'water',
   meeting: 'meeting',
   objective: 'objective',
   camp: 'camp',
+  water: 'water',
   danger: 'danger',
+  other: 'other',
 } as const;
