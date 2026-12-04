@@ -11,6 +11,13 @@ under **Unreleased**.
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.8.0 (2026-12-04)
+
+Backups, four languages, a captive portal on the hotspot and outposts that
+find each other on the network.
+
 ### Added
 
 - **Nearby outposts**: outposts on the same hotspot or LAN find each other.
