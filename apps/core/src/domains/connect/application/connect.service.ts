@@ -4,6 +4,7 @@ import type { SessionUser } from '../../../platform/auth/auth.service';
 import { CA_PATH } from '../../../platform/tls/routes';
 import { hotspotName, permittedIp, TlsService } from '../../../platform/tls/tls.service';
 import { NetworkService } from '../../network/application/network.service';
+import { CaptivePortalService } from './captive-portal.service';
 import type { ConnectAddress, ConnectInfo, ConnectWifi, SetWifiRequest } from '../domain/connect.dto';
 import { ConnectStore } from '../infrastructure/connect.store';
 
@@ -13,13 +14,16 @@ const INTERNAL_IFACE = /^(lo|podman|cni|veth|docker|br-|virbr|vnet|flannel|cali|
 /**
  * Every address a phone may reach Outpost on: one per local IPv4 address
  * of the host's interfaces (the hotspot's first), plus the hotspot's name
- * (host/hotspot-name). SCHEME is https while HTTPS is on.
+ * (host/hotspot-name). SCHEME is https while HTTPS is on. With the
+ * captive portal on (HOTSPOT_PORTAL) the helper sends ports 80 and 443 of
+ * the hotspot to core, so the name goes without a port.
  */
 export function connectAddresses(
   ifaces: Record<string, NetworkInterfaceInfo[] | undefined>,
-  opts: { scheme: 'http' | 'https'; port: number; hotspotIface: string | null; hotspotName: string | null },
+  opts: { scheme: 'http' | 'https'; port: number; hotspotIface: string | null; hotspotName: string | null; hotspotPortal?: boolean },
 ): ConnectAddress[] {
-  const base = (host: string) => `${opts.scheme}://${host}${(opts.scheme === 'http' && opts.port === 80) || (opts.scheme === 'https' && opts.port === 443) ? '' : `:${opts.port}`}`;
+  const base = (host: string, defaultPort = false) =>
+    `${opts.scheme}://${host}${defaultPort || (opts.scheme === 'http' && opts.port === 80) || (opts.scheme === 'https' && opts.port === 443) ? '' : `:${opts.port}`}`;
   const out: ConnectAddress[] = [];
   for (const [name, addrs] of Object.entries(ifaces)) {
     if (INTERNAL_IFACE.test(name)) continue;
@@ -30,7 +34,7 @@ export function connectAddresses(
       out.push({ url: base(a.address), label, hotspot });
     }
   }
-  if (opts.hotspotName) out.push({ url: base(`${opts.hotspotName}.local`), label: 'Name on the hotspot', hotspot: true });
+  if (opts.hotspotName) out.push({ url: base(`${opts.hotspotName}.local`, opts.hotspotPortal), label: 'Name on the hotspot', hotspot: true });
   return out.sort((a, b) => Number(b.hotspot) - Number(a.hotspot));
 }
 
@@ -47,6 +51,7 @@ export class ConnectService {
     private readonly store: ConnectStore,
     private readonly network: NetworkService,
     private readonly tls: TlsService,
+    private readonly portal: CaptivePortalService,
   ) {}
 
   async info(user: SessionUser | undefined): Promise<ConnectInfo> {
@@ -77,6 +82,7 @@ export class ConnectService {
         port: Number(process.env.PORT) || 8080,
         hotspotIface,
         hotspotName: name,
+        hotspotPortal: this.portal.mode() !== 'off',
       }),
       secure: {
         enabled: !!cert,

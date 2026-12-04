@@ -49,7 +49,8 @@ core serves the one web app ([`apps/web`](apps/web/README.md)), the one API
 [`host/hotspot-pi`](host/hotspot-pi) is a host-level extra (no container):
 join a known Wi-Fi at boot or open a hotspot so phones can reach the Pi.
 [`host/hotspot-name`](host/hotspot-name/README.md) lets devices on that
-hotspot open Outpost at `http://outpost.local:8080`.
+hotspot open Outpost at `http://outpost.local`, and shows them the
+welcome page as soon as they join (captive portal).
 [`host/usb-storage`](host/usb-storage) mounts a USB stick or SSD at every
 boot and whenever it is plugged in, for the maps and library data.
 

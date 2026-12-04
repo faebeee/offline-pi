@@ -198,6 +198,8 @@ export * from './placesResponse';
 export * from './pmtilesStatus';
 export * from './poi';
 export * from './poisResponse';
+export * from './portalInfo';
+export * from './portalInfoMode';
 export * from './postOrigin';
 export * from './powerEvent';
 export * from './powerEventKind';

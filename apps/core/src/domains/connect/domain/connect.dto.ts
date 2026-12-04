@@ -70,3 +70,20 @@ export class SetWifiRequest {
   @IsBoolean()
   hidden?: boolean;
 }
+
+/**
+ * The captive portal's welcome page (GET /api/connect/portal, public: a
+ * phone that just joined the hotspot has no session yet).
+ */
+export class PortalInfo {
+  /** this outpost's name (as other outposts see it) */
+  name!: string;
+  /** the address to open in a browser on the hotspot, e.g. "http://outpost.local"; null without a hotspot name */
+  address!: string | null;
+  /** popup: phones open this page by themselves; quiet: they are told they're online; off: no portal */
+  mode!: 'popup' | 'quiet' | 'off';
+  /** this phone went through the page: its next check counts as online */
+  accepted!: boolean;
+  /** the Pi itself reaches the internet */
+  online!: boolean;
+}

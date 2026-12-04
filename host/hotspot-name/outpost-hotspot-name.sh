@@ -15,6 +15,20 @@
 #          (hostsdir, see install-hotspot-name.sh), for clients that send
 #          ".local" to their DNS server instead.
 #
+# And, with PORTAL=popup or quiet, the captive portal:
+#
+#   DNS:   the same hosts file points the phones' connectivity-check names
+#          (portal-hosts) at the Pi, so their checks reach core;
+#   nft:   the table ip outpost_portal sends ports 80 and 443 of the
+#          hotspot's address to Outpost's PORT (core serves HTTP and HTTPS
+#          there), so the checks, http://<name>.local and
+#          https://<name>.local work without a port. Only traffic to the
+#          Pi itself: phones' other traffic is left alone.
+#
+#   Core then answers each check: "online" while the Pi has internet, in
+#   quiet mode or once the phone went through the welcome page; otherwise
+#   (popup) a redirect to the welcome page, which the phone shows by itself.
+#
 # Run by NetworkManager's dispatcher (90-outpost-hotspot-name) as
 #   outpost-hotspot-name.sh IFACE ACTION
 # with CONNECTION_ID and IP4_ADDRESS_0 in the environment: on "up" of the
@@ -23,7 +37,8 @@
 # it in line with the hotspot's current state.
 #
 # Config: /etc/outpost-hotspot-name.env (NAME=..., CONNECTION=<NetworkManager
-# profile>, default pi-hotspot).
+# profile>, default pi-hotspot; PORTAL=popup|quiet|off, default off;
+# PORT=<Outpost's PORT>, default 8080).
 #
 # Usage: sudo outpost-hotspot-name.sh --apply
 #        outpost-hotspot-name.sh IFACE up|down   (NetworkManager dispatcher)
@@ -35,6 +50,8 @@ RUN_ENV="/run/outpost-hotspot-name.env"
 HOSTS_DIR="/var/lib/outpost-hotspot-name"
 HOSTS_FILE="$HOSTS_DIR/hosts"
 SERVICE="outpost-hotspot-name.service"
+PORTAL_HOSTS="/usr/local/share/outpost-hotspot-name/portal-hosts"
+NFT_TABLE="outpost_portal"
 DEFAULT_IP="10.42.0.1"
 LOG_TAG="outpost-hotspot-name"
 
@@ -52,10 +69,22 @@ fi
 NAME="$(sed -n 's/^NAME=//p' "$ENV_FILE" | head -n 1)"
 CON="$(sed -n 's/^CONNECTION=//p' "$ENV_FILE" | head -n 1)"
 CON="${CON:-pi-hotspot}"
-# the installer checks it; check again, the file is root's but be strict
+PORTAL="$(sed -n 's/^PORTAL=//p' "$ENV_FILE" | head -n 1)"
+PORTAL="${PORTAL:-off}"
+PORT="$(sed -n 's/^PORT=//p' "$ENV_FILE" | head -n 1)"
+PORT="${PORT:-8080}"
+# the installer checks them; check again, the file is root's but be strict
 if [[ ! "$NAME" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]]; then
     log "ERROR: NAME='$NAME' in $ENV_FILE is not a valid name (a-z, 0-9, -)."
     exit 1
+fi
+case "$PORTAL" in
+    popup | quiet | off) ;;
+    *) log "WARNING: PORTAL='$PORTAL' in $ENV_FILE is not popup, quiet or off; the portal stays off."; PORTAL=off ;;
+esac
+if [[ ! "$PORT" =~ ^[0-9]{1,5}$ ]] || (( PORT < 1 || PORT > 65535 )); then
+    log "WARNING: PORT='$PORT' in $ENV_FILE is not a port; the portal stays off."
+    PORTAL=off
 fi
 
 # valid_ipv4 IP - a dotted IPv4 address (it ends up in config files)
@@ -68,19 +97,78 @@ iface_ip() {
     ip -4 -o addr show dev "$1" 2>/dev/null | awk 'NR == 1 {sub(/\/.*/, "", $4); print $4}' || true
 }
 
+# hosts_lines IP - the hosts file's lines: the name, and with the portal on
+# the connectivity-check names (portal-hosts: "NAME" or "NAME ADDRESS")
+hosts_lines() {
+    local ip="$1" host addr rest
+    printf '%s %s.local %s\n' "$ip" "$NAME" "$NAME"
+    [[ "$PORTAL" != off && -r "$PORTAL_HOSTS" ]] || return 0
+    while read -r host addr rest || [[ -n "$host" ]]; do
+        [[ -z "$host" || "$host" == \#* ]] && continue
+        [[ "$host" =~ ^[a-z0-9.-]{1,253}$ ]] || continue
+        if [[ -n "$addr" ]]; then
+            valid_ipv4 "$addr" || continue
+            printf '%s %s\n' "$addr" "$host"
+        else
+            printf '%s %s\n' "$ip" "$host"
+        fi
+    done < "$PORTAL_HOSTS"
+}
+
 # write_hosts IP - the hosts file dnsmasq watches; replaced in one step,
 # so dnsmasq never reads half of it
 write_hosts() {
-    local ip="$1" tmp
+    local ip="$1" tmp want
     mkdir -p "$HOSTS_DIR"
     chmod 755 "$HOSTS_DIR"
-    if [[ -f "$HOSTS_FILE" ]] && [[ "$(cat "$HOSTS_FILE")" == "$ip $NAME.local $NAME" ]]; then
+    want="$(hosts_lines "$ip")"
+    if [[ -f "$HOSTS_FILE" ]] && [[ "$(cat "$HOSTS_FILE")" == "$want" ]]; then
         return 0
     fi
     tmp="$(mktemp "$HOSTS_DIR/.hosts.XXXXXX")"
-    printf '%s %s.local %s\n' "$ip" "$NAME" "$NAME" > "$tmp"
+    printf '%s\n' "$want" > "$tmp"
     chmod 644 "$tmp"
     mv -f "$tmp" "$HOSTS_FILE"
+}
+
+# portal_up IFACE IP - send ports 80 and 443 of the hotspot's address to
+# Outpost's PORT (one nft transaction: the table is replaced as a whole)
+portal_up() {
+    local iface="$1" ip="$2" err rules
+    if [[ "$PORTAL" == off ]]; then
+        portal_down
+        return 0
+    fi
+    if ! command -v nft >/dev/null 2>&1; then
+        log "WARNING: nft not found: the captive portal's port 80 is not set up."
+        return 0
+    fi
+    if [[ ! "$iface" =~ ^[A-Za-z0-9_.:-]{1,15}$ ]]; then
+        log "WARNING: '$iface' is not an interface name: the captive portal's port 80 is not set up."
+        return 0
+    fi
+    rules="table ip $NFT_TABLE {}
+delete table ip $NFT_TABLE
+table ip $NFT_TABLE {
+    chain prerouting {
+        type nat hook prerouting priority dstnat; policy accept;
+        iifname \"$iface\" ip daddr $ip tcp dport { 80, 443 } redirect to :$PORT
+    }
+}"
+    if ! err="$(printf '%s\n' "$rules" | nft -f - 2>&1)"; then
+        log "ERROR: nft failed: $err"
+        return 0
+    fi
+    log "Captive portal ($PORTAL): ports 80 and 443 of $ip on $iface go to Outpost on port $PORT."
+}
+
+# portal_down - no more redirect (the hotspot is down or the portal off)
+portal_down() {
+    command -v nft >/dev/null 2>&1 || return 0
+    if nft list table ip "$NFT_TABLE" >/dev/null 2>&1; then
+        nft delete table ip "$NFT_TABLE" 2>/dev/null || true
+        log "Captive portal: ports 80 and 443 are no longer redirected."
+    fi
 }
 
 # own_name - avahi already announces the host name itself: publishing the
@@ -100,6 +188,7 @@ up() {
         exit 1
     fi
     write_hosts "$ip"
+    portal_up "$iface" "$ip"
     if own_name; then
         log "The Pi's host name is already '$NAME': avahi announces $NAME.local itself."
         systemctl stop --no-block "$SERVICE" 2>/dev/null || true
@@ -114,6 +203,7 @@ up() {
 down() {
     systemctl stop --no-block "$SERVICE" 2>/dev/null || true
     rm -f "$RUN_ENV"
+    portal_down
     log "Hotspot '$CON' is down: $NAME.local is no longer announced."
 }
 

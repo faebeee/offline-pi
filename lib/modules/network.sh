@@ -68,9 +68,11 @@ network_ensure_guard() {
 }
 
 # The hotspot name (host/hotspot-name, root): devices on the hotspot open
-# Outpost at http://<name>.local:<PORT>. Offered like the guard: install,
-# or update it to this version; the name is asked only with --advanced.
-# The installed name: hotspot_name (lib/platform.sh).
+# Outpost at http://<name>.local:<PORT>, and its captive portal (phones that
+# join show the welcome page; popup by default). Offered like the guard:
+# install, or update it to this version or to a new PORT; the name and the
+# portal are asked only with --advanced. The installed name: hotspot_name,
+# its other settings: hotspot_setting (lib/platform.sh).
 valid_hotspot_name() {
   if [[ ! "$1" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]]; then
     echo "Use letters a-z, digits and '-' (no '.local'), at most 63 characters."
@@ -78,18 +80,30 @@ valid_hotspot_name() {
   fi
 }
 
+valid_portal_mode() {
+  case "$1" in
+    popup | quiet | off) ;;
+    *) echo "Use popup, quiet or off."; return 1 ;;
+  esac
+}
+
 network_ensure_hotspot_name() {
-  local name port current=false
+  local name port portal current=false
   has_cmd nmcli || return 0
   port="$(get_env PORT)"; port="${port:-8080}"
   name="$(hotspot_name)"
+  portal="$(hotspot_setting PORTAL)"
   if [[ -n "$name" ]]; then
-    cmp -s "$ROOT_DIR/host/hotspot-name/outpost-hotspot-name.sh" /usr/local/bin/outpost-hotspot-name.sh && current=true
+    cmp -s "$ROOT_DIR/host/hotspot-name/outpost-hotspot-name.sh" /usr/local/bin/outpost-hotspot-name.sh \
+      && cmp -s "$ROOT_DIR/host/hotspot-name/portal-hosts" /usr/local/share/outpost-hotspot-name/portal-hosts \
+      && [[ "$(hotspot_setting PORT)" == "$port" ]] && current=true
     [[ "$current" == true && "${INSTALL_ADVANCED:-}" != true ]] && return 0
-    [[ "$current" == true ]] || ui_note "Network: the hotspot name ($name.local) on the host is from an older version of Outpost."
+    [[ "$current" == true ]] || ui_note "Network: the hotspot name ($name.local) on the host is from an older version of Outpost or for another port."
   else
-    ui_note "Network: devices on the hotspot can open Outpost by name (http://outpost.local:$port) with a small helper on the host (root, avahi)."
+    ui_note "Network: devices on the hotspot can open Outpost by name (http://outpost.local) and see it as soon as they join (captive portal), with a small helper on the host (root, avahi, nftables)."
   fi
+  # an older helper had no portal: it comes with this version
+  portal="${portal:-popup}"
   # unattended (--yes, e.g. update.sh): no sudo password prompt
   if [[ "${UI_ASSUME_YES:-}" == true ]]; then
     log_warn "Install it later: sudo $ROOT_DIR/host/hotspot-name/install-hotspot-name.sh"
@@ -99,11 +113,16 @@ network_ensure_hotspot_name() {
   if [[ "${INSTALL_ADVANCED:-}" == true ]]; then
     ui_input "Network: the hotspot name (opened as <name>.local)" "$name" valid_hotspot_name
     name="$UI_REPLY"
+    ui_select "Network: the captive portal on the hotspot" "$portal" \
+      "popup|Popup|phones that join show Outpost's welcome page (while the Pi has no internet)" \
+      "quiet|Quiet|phones are told they are online: no page, they stay connected" \
+      "off|Off|nothing: people type the address"
+    portal="$UI_REPLY"
     # nothing changed and up to date: no sudo
-    [[ "$current" == true && "$name" == "$(hotspot_name)" ]] && return 0
+    [[ "$current" == true && "$name" == "$(hotspot_name)" && "$portal" == "$(hotspot_setting PORTAL)" ]] && return 0
   fi
   if ui_confirm "Network: set up $name.local now (asks for your sudo password)?" y; then
-    if sudo "$ROOT_DIR/host/hotspot-name/install-hotspot-name.sh" --name "$name"; then
+    if sudo "$ROOT_DIR/host/hotspot-name/install-hotspot-name.sh" --name "$name" --portal "$portal" --port "$port"; then
       return 0
     fi
     log_warn "Network: the hotspot name was not set up."
@@ -250,6 +269,8 @@ network_usage() {
                               switch the Wi-Fi hotspot (through the helper; not in the web app)
   network install-guard       (re)install the blocking helper (sudo)
   network hotspot-name [NAME] open Outpost at http://NAME.local on the hotspot (sudo; default outpost)
+  network portal [popup|quiet|off]
+                              the captive portal on the hotspot (sudo; no argument: show it)
 USAGE
 }
 
@@ -345,7 +366,22 @@ network_manage() {
       if [[ -n "${2:-}" ]] && ! valid_hotspot_name "$2" >&2; then
         exit 1
       fi
-      sudo "$ROOT_DIR/host/hotspot-name/install-hotspot-name.sh" ${2:+--name "$2"}
+      load_env
+      sudo "$ROOT_DIR/host/hotspot-name/install-hotspot-name.sh" ${2:+--name "$2"} --port "${PORT:-8080}"
+      ;;
+    portal)
+      if [[ -z "${2:-}" ]]; then
+        if [[ -z "$(hotspot_name)" ]]; then
+          log_info "The hotspot helper is not installed: ./manage.sh network portal popup sets it up."
+        else
+          log_info "Captive portal: $(hotspot_setting PORTAL | grep . || echo off)"
+        fi
+        return 0
+      fi
+      valid_portal_mode "$2" >&2 || exit 1
+      [[ -z "${3:-}" ]] || return 2
+      load_env
+      sudo "$ROOT_DIR/host/hotspot-name/install-hotspot-name.sh" --portal "$2" --port "${PORT:-8080}"
       ;;
     *) return 2 ;;
   esac

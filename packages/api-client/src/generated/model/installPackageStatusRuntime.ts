@@ -15,7 +15,7 @@ export type InstallPackageStatusRuntime = typeof InstallPackageStatusRuntime[key
 
 
 export const InstallPackageStatusRuntime = {
-  source: 'source',
   containers: 'containers',
   processes: 'processes',
+  source: 'source',
 } as const;

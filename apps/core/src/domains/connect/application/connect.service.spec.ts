@@ -25,3 +25,11 @@ test('addresses: local IPv4 of the interfaces people use, the hotspot first', ()
   const plain = connectAddresses({ wlan0: [v4('192.168.1.5')] }, { scheme: 'http', port: 80, hotspotIface: null, hotspotName: null });
   assert.deepEqual(plain, [{ url: 'http://192.168.1.5', label: 'Wi-Fi (wlan0)', hotspot: false }]);
 });
+
+test('addresses: with the captive portal the hotspot name goes without a port', () => {
+  const a = connectAddresses({ wlan0: [v4('10.42.0.1')] }, { scheme: 'https', port: 8080, hotspotIface: 'wlan0', hotspotName: 'outpost', hotspotPortal: true });
+  assert.deepEqual(
+    a.map((x) => x.url),
+    ['https://10.42.0.1:8080', 'https://outpost.local'],
+  );
+});

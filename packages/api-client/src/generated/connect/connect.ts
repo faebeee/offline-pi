@@ -26,6 +26,7 @@ import type {
 
 import type {
   ConnectInfo,
+  PortalInfo,
   SetWifiRequest
 } from '../model';
 
@@ -307,4 +308,175 @@ export const useConnectClearWifi = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getConnectClearWifiMutationOptions(options), queryClient);
+    }
+    export const getConnectPortalInfoUrl = () => {
+
+
+
+
+  return `/api/connect/portal`
+}
+
+/**
+ * @summary The captive portal's welcome page: the outpost's name and the address to open (public, no login).
+ */
+export const connectPortalInfo = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PortalInfo> => {
+
+  return apiFetch<PortalInfo>(getConnectPortalInfoUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getConnectPortalInfoQueryKey = () => {
+    return [
+    `/api/connect/portal`
+    ] as const;
+    }
+
+
+export const getConnectPortalInfoQueryOptions = <TData = Awaited<ReturnType<typeof connectPortalInfo>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof connectPortalInfo>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getConnectPortalInfoQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof connectPortalInfo>>> = ({ signal }) => connectPortalInfo({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof connectPortalInfo>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ConnectPortalInfoQueryResult = NonNullable<Awaited<ReturnType<typeof connectPortalInfo>>>
+export type ConnectPortalInfoQueryError = ErrorType<unknown>
+
+
+/** @summary The captive portal's welcome page: the outpost's name and the address to open (public, no login). */
+export function useConnectPortalInfo<TData = Awaited<ReturnType<typeof connectPortalInfo>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof connectPortalInfo>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof connectPortalInfo>>,
+          TError,
+          Awaited<ReturnType<typeof connectPortalInfo>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The captive portal's welcome page: the outpost's name and the address to open (public, no login). */
+export function useConnectPortalInfo<TData = Awaited<ReturnType<typeof connectPortalInfo>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof connectPortalInfo>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof connectPortalInfo>>,
+          TError,
+          Awaited<ReturnType<typeof connectPortalInfo>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The captive portal's welcome page: the outpost's name and the address to open (public, no login). */
+export function useConnectPortalInfo<TData = Awaited<ReturnType<typeof connectPortalInfo>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof connectPortalInfo>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The captive portal's welcome page: the outpost's name and the address to open (public, no login). */
+export function useConnectPortalInfo<TData = Awaited<ReturnType<typeof connectPortalInfo>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof connectPortalInfo>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getConnectPortalInfoQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getConnectPortalAcceptUrl = () => {
+
+
+
+
+  return `/api/connect/portal/accept`
+}
+
+/**
+ * @summary Through the welcome page: this phone's next connectivity check counts as online, so its portal sheet closes (public).
+ */
+export const connectPortalAccept = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PortalInfo> => {
+
+  return apiFetch<PortalInfo>(getConnectPortalAcceptUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getConnectPortalAcceptMutationKey = () => ['connectPortalAccept'] as const;
+
+export const getConnectPortalAcceptMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof connectPortalAccept>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof connectPortalAccept>>, TError,void, TContext> => {
+
+const mutationKey = getConnectPortalAcceptMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof connectPortalAccept>>, void> = () => {
+
+
+          return  connectPortalAccept(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConnectPortalAcceptMutationResult = NonNullable<Awaited<ReturnType<typeof connectPortalAccept>>>
+
+    export type ConnectPortalAcceptMutationError = ErrorType<unknown>
+
+
+    /** @summary Through the welcome page: this phone's next connectivity check counts as online, so its portal sheet closes (public). */
+export const useConnectPortalAccept = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof connectPortalAccept>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof connectPortalAccept>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getConnectPortalAcceptMutationOptions(options), queryClient);
     }

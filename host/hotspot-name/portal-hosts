@@ -1,0 +1,29 @@
+# The names phones and computers ask to tell "online" from "behind a
+# captive portal". With the portal on (PORTAL=popup or quiet), the hotspot's
+# DNS server answers them with the Pi's address and core answers the
+# checks (apps/core/src/domains/connect/application/captive-portal.ts, whose
+# list a test keeps equal to this one). One name per line; "NAME ADDRESS"
+# for a name that only has to resolve to a fixed address.
+#
+# Android, ChromeOS, Chrome, Xiaomi
+connectivitycheck.gstatic.com
+connectivitycheck.android.com
+clients1.google.com
+clients3.google.com
+connect.rom.miui.com
+# iPhone, iPad, Mac
+captive.apple.com
+www.appleiphonecell.com
+www.itools.info
+www.ibook.info
+www.airport.us
+www.thinkdifferent.us
+# Windows (dns.msftncsi.com is only looked up, its answer is fixed)
+www.msftconnecttest.com
+www.msftncsi.com
+dns.msftncsi.com 131.107.255.255
+# Firefox
+detectportal.firefox.com
+# Linux desktops (NetworkManager)
+nmcheck.gnome.org
+connectivity-check.ubuntu.com

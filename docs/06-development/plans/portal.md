@@ -1,5 +1,19 @@
 # Plan: `apps/portal`, landing page and captive portal
 
+> **Status (2026-12-04):** the captive portal is built, differently from
+> P3 below: no nginx and no container. `host/hotspot-name` points the
+> connectivity-check names at the Pi in its dnsmasq hosts file (not
+> `address=/#/`, which would break the hotspot's internet when the Pi has
+> some) and redirects ports 80 and 443 of the hotspot's address to core
+> while the hotspot runs (nftables, from its dispatcher hook). Core answers
+> the checks (`domains/connect`, `captive-portal.ts`): online while the Pi
+> has internet, in `quiet` mode or after **Continue**; else a redirect to
+> the web app's `/welcome` page (no login). Mode `PORTAL=popup|quiet|off`
+> in `/etc/outpost-hotspot-name.env`, `popup` by default from install.sh.
+> Still to do: the test matrix on real phones (Android, iPhone, Windows,
+> both modes). Editable info pages are not planned (Board and Info cover
+> them).
+
 > **Status (2026-11):** the tile list is done differently: core's home page
 > (`/` on `PORT`) shows every installed module with its state, from the
 > module manifests, and links by path on the same origin (no port probing).

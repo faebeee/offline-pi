@@ -148,12 +148,15 @@ the Pi. Without `host/hotspot-pi` there is no hotspot to switch on.
 ./manage.sh network hotspot off
 ./manage.sh network hotspot on wlan1     # on that Wi-Fi interface
 ./manage.sh network hotspot-name          # open Outpost at outpost.local on the hotspot (sudo)
+./manage.sh network portal [popup|quiet|off]  # the captive portal on the hotspot (sudo)
 ```
 
-Every command but `install-guard` and `hotspot-name` asks Outpost itself,
-so it has to run (`./start.sh`).
+Every command but `install-guard`, `hotspot-name` and `portal` asks
+Outpost itself, so it has to run (`./start.sh`).
 
 `hotspot-name` sets up the name devices on the hotspot open Outpost by;
 see [A name for the hotspot](../02-installation/03-network-and-hotspot.md#a-name-for-the-hotspot).
+`portal` switches what phones see when they join; see
+[The captive portal](../02-installation/03-network-and-hotspot.md#the-captive-portal).
 
 The settings are listed in [Settings](../05-reference/01-settings.md).

@@ -3924,6 +3924,50 @@
         ]
       }
     },
+    "/api/connect/portal": {
+      "get": {
+        "operationId": "connectPortalInfo",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalInfo"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The captive portal's welcome page: the outpost's name and the address to open (public, no login).",
+        "tags": [
+          "connect"
+        ]
+      }
+    },
+    "/api/connect/portal/accept": {
+      "post": {
+        "operationId": "connectPortalAccept",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalInfo"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Through the welcome page: this phone's next connectivity check counts as online, so its portal sheet closes (public).",
+        "tags": [
+          "connect"
+        ]
+      }
+    },
     "/api/search": {
       "get": {
         "operationId": "searchFind",
@@ -5480,9 +5524,9 @@
           "runtime": {
             "description": "how the new device will run it, like this one: containers (the core image\ninside; needs Podman there), processes (Node, the tools and the built app\ninside), source (project files only: the new device needs internet)",
             "enum": [
-              "source",
               "containers",
-              "processes"
+              "processes",
+              "source"
             ],
             "type": "string"
           },
@@ -10225,6 +10269,44 @@
         },
         "required": [
           "ssid"
+        ]
+      },
+      "PortalInfo": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "this outpost's name (as other outposts see it)"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "description": "the address to open in a browser on the hotspot, e.g. \"http://outpost.local\"; null without a hotspot name"
+          },
+          "mode": {
+            "description": "popup: phones open this page by themselves; quiet: they are told they're online; off: no portal",
+            "enum": [
+              "off",
+              "popup",
+              "quiet"
+            ],
+            "type": "string"
+          },
+          "accepted": {
+            "type": "boolean",
+            "description": "this phone went through the page: its next check counts as online"
+          },
+          "online": {
+            "type": "boolean",
+            "description": "the Pi itself reaches the internet"
+          }
+        },
+        "required": [
+          "name",
+          "address",
+          "mode",
+          "accepted",
+          "online"
         ]
       },
       "GlobalSearchHit": {

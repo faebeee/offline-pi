@@ -1,12 +1,13 @@
-import { Body, Controller, Delete, Get, HttpCode, Put, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Post, Put, Req } from '@nestjs/common';
 import { ActivityStore } from '../../../platform/activity/activity.store';
 import type { Request } from 'express';
 import { ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
 import type { SessionUser } from '../../../platform/auth/auth.service';
 import { AdminOnly } from '../../../platform/http/security.guard';
+import { CaptivePortalService } from '../application/captive-portal.service';
 import { ConnectService } from '../application/connect.service';
-import { ConnectInfo, SetWifiRequest } from '../domain/connect.dto';
+import { ConnectInfo, PortalInfo, SetWifiRequest } from '../domain/connect.dto';
 
 /**
  * Domain "connect": getting a phone onto Outpost (the Connect screen).
@@ -17,6 +18,7 @@ import { ConnectInfo, SetWifiRequest } from '../domain/connect.dto';
 export class ConnectController {
   constructor(
     private readonly connect: ConnectService,
+    private readonly portal: CaptivePortalService,
     private readonly activity: ActivityStore,
   ) {}
 
@@ -42,5 +44,18 @@ export class ConnectController {
   async clearWifi(@Req() req: Request): Promise<void> {
     await this.connect.clearWifi();
     this.activity.record(req, 'connect.wifi-hotspot');
+  }
+
+  /** The captive portal's welcome page: the outpost's name and the address to open (public, no login). */
+  @Get('portal')
+  portalInfo(@Req() req: Request): Promise<PortalInfo> {
+    return this.portal.info(req);
+  }
+
+  /** Through the welcome page: this phone's next connectivity check counts as online, so its portal sheet closes (public). */
+  @Post('portal/accept')
+  @HttpCode(200)
+  portalAccept(@Req() req: Request): Promise<PortalInfo> {
+    return this.portal.accept(req);
   }
 }

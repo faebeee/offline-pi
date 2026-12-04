@@ -17,6 +17,7 @@ import { polyglotServer } from './platform/tls/polyglot';
 import { httpsRedirect, serveCaCert } from './platform/tls/routes';
 import { TlsService } from './platform/tls/tls.service';
 import { serveWeb } from './platform/web/web';
+import { CaptivePortalService } from './domains/connect/application/captive-portal.service';
 import { applyPendingRestore } from './domains/system/application/backup';
 import { outpostVersion } from './domains/system/application/backup.service';
 import { FILES_ROOT } from './domains/files/infrastructure/shared-folder';
@@ -42,6 +43,11 @@ async function bootstrap() {
   // routes match exactly as written: "/API/users" is not "/api/users" (the
   // login rules compare normalized paths as well, auth.middleware.ts)
   app.getHttpAdapter().getInstance().set('case sensitive routing', true);
+
+  // the captive portal on the hotspot (domain connect, host/hotspot-name):
+  // phones' connectivity checks get "online" or the welcome page. First:
+  // they must never be moved to HTTPS or get the web app.
+  app.use(app.get(CaptivePortalService).middleware());
 
   // HTTPS on the same port (platform/tls): page loads over plain HTTP move
   // to HTTPS with TLS_REDIRECT=true; /outpost-ca.crt is the certificate

@@ -192,7 +192,13 @@ if [[ -n "$LAN_IP" && "${BIND_ADDRESS:-0.0.0.0}" != "127.0.0.1" ]]; then
   echo "  LAN:     ${scheme}://${LAN_IP}:${PORT}"
 fi
 if [[ "${BIND_ADDRESS:-0.0.0.0}" != "127.0.0.1" ]] && name="$(hotspot_name)" && [[ -n "$name" ]]; then
-  echo "  Hotspot: ${scheme}://${name}.local:${PORT}"
+  # with the captive portal the helper sends ports 80 and 443 to PORT
+  portal="$(hotspot_setting PORTAL)"
+  if [[ -n "$portal" && "$portal" != off ]]; then
+    echo "  Hotspot: ${scheme}://${name}.local (captive portal: $portal)"
+  else
+    echo "  Hotspot: ${scheme}://${name}.local:${PORT}"
+  fi
 fi
 [[ "${BIND_ADDRESS:-0.0.0.0}" != "127.0.0.1" ]] && echo "  Phones:  open Connect in the web app for QR codes to scan"
 echo "  Modules: ${MODS[*]:-none} (start and stop them on the dashboard)"

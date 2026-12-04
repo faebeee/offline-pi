@@ -46,6 +46,16 @@ The address this browser uses comes first when it is one of them. The
 buttons under the code switch between them: pick the one the phone will be
 on.
 
+### The welcome page
+
+With the captive portal on the hotspot (`host/hotspot-name`, see
+[The captive portal](../02-installation/03-network-and-hotspot.md#the-captive-portal)),
+a phone that joins the hotspot shows Outpost's welcome page by itself, at
+`/welcome`. It needs no login: it names this outpost, gives the address to
+type in the browser and, with **Continue**, lets the phone know it may stay
+on the Wi-Fi. The QR codes here remain the quickest way for a phone with a
+camera.
+
 ## The secure connection (HTTPS)
 
 Outpost answers on `https://` as well as `http://`, on the same port

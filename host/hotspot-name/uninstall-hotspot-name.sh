@@ -2,10 +2,11 @@
 #
 # uninstall-hotspot-name.sh
 #
-# Reverses install-hotspot-name.sh: stops the mDNS announcement and removes
+# Reverses install-hotspot-name.sh: stops the mDNS announcement and the
+# captive portal's redirect (nftables table ip outpost_portal) and removes
 # the script, the dispatcher hook, the service, the hotspot DNS entry, the
-# hosts folder and /etc/outpost-hotspot-name.env. The hotspot itself is
-# left as it is. avahi-daemon and avahi-utils stay installed (Raspberry Pi
+# hosts folder, the portal's list of names and /etc/outpost-hotspot-name.env. The hotspot itself is
+# left as it is. nftables, avahi-daemon and avahi-utils stay installed (Raspberry Pi
 # OS ships avahi-daemon; it also announces <hostname>.local).
 #
 # Usage: sudo ./uninstall-hotspot-name.sh
@@ -20,6 +21,8 @@ ENV_PATH="/etc/outpost-hotspot-name.env"
 RUN_ENV="/run/outpost-hotspot-name.env"
 DNSMASQ_CONF="/etc/NetworkManager/dnsmasq-shared.d/outpost-hotspot-name.conf"
 HOSTS_DIR="/var/lib/outpost-hotspot-name"
+SHARE_DIR="/usr/local/share/outpost-hotspot-name"
+NFT_TABLE="outpost_portal"
 
 if [[ $# -gt 0 ]]; then
     echo "Usage: sudo $0" >&2
@@ -44,6 +47,11 @@ if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet "$SERVICE
     systemctl stop "$SERVICE_NAME"
 fi
 
+if command -v nft >/dev/null 2>&1 && nft list table ip "$NFT_TABLE" >/dev/null 2>&1; then
+    echo "Removing the nftables table ip $NFT_TABLE (the captive portal's redirect)"
+    nft delete table ip "$NFT_TABLE"
+fi
+
 if [[ -f "$SERVICE_PATH" ]]; then
     echo "Removing $SERVICE_PATH"
     rm -f "$SERVICE_PATH"
@@ -59,14 +67,16 @@ for f in "$DNSMASQ_CONF" "$ENV_PATH" "$RUN_ENV"; do
     fi
 done
 
-if [[ -d "$HOSTS_DIR" ]]; then
-    echo "Removing $HOSTS_DIR"
-    rm -rf "$HOSTS_DIR"
-fi
+for d in "$HOSTS_DIR" "$SHARE_DIR"; do
+    if [[ -d "$d" ]]; then
+        echo "Removing $d"
+        rm -rf "$d"
+    fi
+done
 
 cat <<EOF
 
-The hotspot name is removed. If the hotspot runs now, its DNS server may
-answer the name until the hotspot's next start. Devices on the hotspot reach
+The hotspot name and the captive portal are removed. If the hotspot runs
+now, its DNS server may answer the names until the hotspot's next start. Devices on the hotspot reach
 Outpost at the Pi's address (usually http://10.42.0.1:8080).
 EOF

@@ -9,12 +9,13 @@ declare module 'express-serve-static-core' {
 }
 
 /**
- * Open without a login: what the login and first-run screens need, and
- * core's health check. Everything else under /api/ and /svc/ needs one; the
+ * Open without a login: what the login and first-run screens need, the
+ * captive portal's welcome page (a phone that just joined the hotspot),
+ * and core's health check. Everything else under /api/ and /svc/ needs one; the
  * web app's own files (/, /assets/, /ui/) are public so the login screen can
  * load. Socket.IO is checked in AuthIoAdapter.
  */
-const PUBLIC_API = new Set(['/api/auth/state', '/api/auth/login', '/api/auth/setup', '/api/auth/logout', '/api/system/status', '/api/sync/pair']);
+const PUBLIC_API = new Set(['/api/auth/state', '/api/auth/login', '/api/auth/setup', '/api/auth/logout', '/api/system/status', '/api/sync/pair', '/api/connect/portal', '/api/connect/portal/accept']);
 
 /**
  * Other outposts (domain sync): no session, every route there checks the

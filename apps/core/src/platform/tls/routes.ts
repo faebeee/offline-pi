@@ -29,14 +29,16 @@ export function serveCaCert(app: NestExpressApplication, tls: TlsService): void 
 /**
  * TLS_REDIRECT=true: a page load over plain HTTP (a browser asking for
  * HTML) goes to the same address over HTTPS. API calls, scripts on the Pi
- * (loopback), other outposts (/api/sync/peer/) and the CA download stay on
- * HTTP, so nothing that isn't a browser breaks.
+ * (loopback), other outposts (/api/sync/peer/), the CA download and the
+ * captive portal's welcome page stay on HTTP, so nothing that isn't a browser breaks.
  */
 export function httpsRedirect(tls: TlsService) {
   const on = process.env.TLS_REDIRECT === 'true';
   return (req: Request, res: Response, next: NextFunction) => {
     if (!on || req.secure || !tls.cert() || (req.method !== 'GET' && req.method !== 'HEAD')) return next();
-    if (req.path === CA_PATH || req.path.startsWith('/api/') || req.path.startsWith('/socket.io') || isLocalPeer(req.socket.remoteAddress)) return next();
+    // the captive portal's welcome page stays on HTTP: the phone's portal
+    // sheet doesn't trust this outpost's certificate
+    if (req.path === CA_PATH || req.path === '/welcome' || req.path.startsWith('/api/') || req.path.startsWith('/socket.io') || isLocalPeer(req.socket.remoteAddress)) return next();
     if (!req.accepts('html') || !/text\/html/.test(req.headers.accept ?? '')) return next();
     const host = req.headers.host ?? '';
     if (!/^[a-z0-9.\-]+(:\d+)?$|^\[[0-9a-f:.]+\](:\d+)?$/i.test(host)) return next();

@@ -25,6 +25,7 @@ import { Route as SuppliesRouteImport } from './routes/supplies'
 import { Route as SyncRouteImport } from './routes/sync'
 import { Route as SystemRouteImport } from './routes/system'
 import { Route as UsersRouteImport } from './routes/users'
+import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as InfoIndexRouteImport } from './routes/info.index'
 import { Route as InfoSplatRouteImport } from './routes/info.$'
 import { Route as LibraryIndexRouteImport } from './routes/library.index'
@@ -111,6 +112,11 @@ const UsersRoute = UsersRouteImport.update({
   path: '/users',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InfoIndexRoute = InfoIndexRouteImport.update({
   id: '/info/',
   path: '/info/',
@@ -154,6 +160,7 @@ export interface FileRoutesByFullPath {
   '/sync': typeof SyncRoute
   '/system': typeof SystemRoute
   '/users': typeof UsersRoute
+  '/welcome': typeof WelcomeRoute
   '/info/$': typeof InfoSplatRoute
   '/library/catalog': typeof LibraryCatalogRoute
   '/library/read': typeof LibraryReadRoute
@@ -177,6 +184,7 @@ export interface FileRoutesByTo {
   '/sync': typeof SyncRoute
   '/system': typeof SystemRoute
   '/users': typeof UsersRoute
+  '/welcome': typeof WelcomeRoute
   '/info/$': typeof InfoSplatRoute
   '/library/catalog': typeof LibraryCatalogRoute
   '/library/read': typeof LibraryReadRoute
@@ -201,6 +209,7 @@ export interface FileRoutesById {
   '/sync': typeof SyncRoute
   '/system': typeof SystemRoute
   '/users': typeof UsersRoute
+  '/welcome': typeof WelcomeRoute
   '/info/$': typeof InfoSplatRoute
   '/library/catalog': typeof LibraryCatalogRoute
   '/library/read': typeof LibraryReadRoute
@@ -226,6 +235,7 @@ export interface FileRouteTypes {
     | '/sync'
     | '/system'
     | '/users'
+    | '/welcome'
     | '/info/$'
     | '/library/catalog'
     | '/library/read'
@@ -249,6 +259,7 @@ export interface FileRouteTypes {
     | '/sync'
     | '/system'
     | '/users'
+    | '/welcome'
     | '/info/$'
     | '/library/catalog'
     | '/library/read'
@@ -272,6 +283,7 @@ export interface FileRouteTypes {
     | '/sync'
     | '/system'
     | '/users'
+    | '/welcome'
     | '/info/$'
     | '/library/catalog'
     | '/library/read'
@@ -296,6 +308,7 @@ export interface RootRouteChildren {
   SyncRoute: typeof SyncRoute
   SystemRoute: typeof SystemRoute
   UsersRoute: typeof UsersRoute
+  WelcomeRoute: typeof WelcomeRoute
   InfoSplatRoute: typeof InfoSplatRoute
   LibraryCatalogRoute: typeof LibraryCatalogRoute
   LibraryReadRoute: typeof LibraryReadRoute
@@ -417,6 +430,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UsersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/info/': {
       id: '/info/'
       path: '/info'
@@ -472,6 +492,7 @@ const rootRouteChildren: RootRouteChildren = {
   SyncRoute: SyncRoute,
   SystemRoute: SystemRoute,
   UsersRoute: UsersRoute,
+  WelcomeRoute: WelcomeRoute,
   InfoSplatRoute: InfoSplatRoute,
   LibraryCatalogRoute: LibraryCatalogRoute,
   LibraryReadRoute: LibraryReadRoute,

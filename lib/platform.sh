@@ -59,6 +59,13 @@ hotspot_name() {
   sed -n 's/^NAME=//p' /etc/outpost-hotspot-name.env | head -n 1
 }
 
+# hotspot_setting KEY - a setting of host/hotspot-name
+# (/etc/outpost-hotspot-name.env: PORTAL, PORT, ...), empty when not set.
+hotspot_setting() {
+  [[ -r /etc/outpost-hotspot-name.env ]] || return 0
+  sed -n "s/^$1=//p" /etc/outpost-hotspot-name.env | head -n 1
+}
+
 # lan_ip - this host's address on the local network (empty if none).
 lan_ip() {
   local ip=""

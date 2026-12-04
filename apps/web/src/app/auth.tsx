@@ -66,8 +66,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
   return <MeContext.Provider value={{ user: s.user, isAdmin: s.user.role === "admin" }}>{children}</MeContext.Provider>;
 }
 
-/** The frame of the login and setup screens: header with the theme, a centred card. */
-function AuthFrame({ title, children }: { title: string; children: ReactNode }) {
+/** The frame of the login, setup and welcome screens: header with the theme, a centred card. */
+export function AuthFrame({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="auth">
       <header className="header">

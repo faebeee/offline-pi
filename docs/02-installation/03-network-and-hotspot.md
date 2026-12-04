@@ -160,7 +160,8 @@ look up `.local` names: over mDNS (Avahi; iPhone, iPad, Mac, Windows 10
 and newer, Android 12 and newer, Linux) and through the hotspot's own DNS
 server (for devices that ask their DNS server instead). It follows the
 hotspot: switched on at boot, by `./manage.sh network hotspot on`, or by
-hand. Keep the port (`:8080`, or your `PORT`) in the address.
+hand. Keep the port (`:8080`, or your `PORT`) in the address, unless the
+captive portal is on (below).
 
 Good to know:
 
@@ -173,7 +174,58 @@ Good to know:
 - While the hotspot runs and the Pi is also on a LAN (Ethernet), devices on
   the LAN should keep using the `LAN:` address.
 
-Remove it with `sudo host/hotspot-name/uninstall-hotspot-name.sh`
+With the captive portal (next section, on by default), the port can go:
+`http://outpost.local`.
+
+## The captive portal
+
+When a phone joins the hotspot, it checks whether it is online, as it
+does on any Wi-Fi. With the captive portal it gets Outpost's **welcome
+page** as the answer and shows it by itself, like the sign-in page of a
+hotel Wi-Fi. The page says where the phone is and gives the address to
+type in the browser (`http://outpost.local`). **Continue** tells the phone
+it may stay on this Wi-Fi, and the window offers to close.
+
+It comes with the hotspot name above (the same helper, `install.sh` sets
+it up as `popup`). Three modes:
+
+| Mode | What phones do |
+|---|---|
+| `popup` (default) | Show the welcome page as soon as they join, while the Pi has no internet. With internet they are told they are online, like on any Wi-Fi. |
+| `quiet` | Are always told they are online: no page, and they stay connected. People type the address. |
+| `off` | Nothing changes: phones see "no internet" and people type the address with the port. |
+
+```sh
+./manage.sh network portal                 # show the mode
+./manage.sh network portal quiet           # switch (sudo)
+sudo host/hotspot-name/install-hotspot-name.sh --portal off   # the same
+```
+
+While the hotspot runs, its DNS server answers the names phones use for
+this check (Android, iPhone, Windows, Firefox, Linux) with the Pi's
+address, and ports 80 and 443 of that address go to Outpost's port. So
+`http://outpost.local`, `http://10.42.0.1` and (with HTTPS)
+`https://outpost.local` work without `:8080`. Nothing else is redirected:
+with internet on the Pi, phones on the hotspot browse as before.
+
+Good to know:
+
+- The window a phone opens for the welcome page is a small browser of its
+  own: logging in there is lost when it closes. That is why the page sends
+  people to their real browser.
+- Websites typed by hand (`google.com`) don't lead to Outpost: only the
+  phones' own check does. HTTPS sites can't be redirected without a
+  certificate warning, so Outpost doesn't try.
+- Android phones may still say "no internet" or "limited connection"
+  after **Continue**: their second check goes to Google over HTTPS, which
+  can't be answered offline. They stay on the Wi-Fi; if one asks, choose
+  to stay connected.
+- On an iPhone, closing the page with **Cancel** instead of **Continue**
+  asks what to do: choose **Use Without Internet**, not **Use Other
+  Network**.
+
+Remove the name and the portal with
+`sudo host/hotspot-name/uninstall-hotspot-name.sh`
 (`./uninstall.sh` reminds you). Details: `host/hotspot-name/README.md` in
 the repository.
 

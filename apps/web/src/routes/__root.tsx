@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { createRootRouteWithContext, Link, Outlet } from "@tanstack/react-router";
+import { createRootRouteWithContext, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { AuthGate } from "../app/auth";
 import { Boot } from "../app/Boot";
 import { CommandMenuProvider } from "../app/CommandMenu";
@@ -14,12 +14,23 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   notFoundComponent: NotFound,
 });
 
+/** Pages without a login: the captive portal's welcome page (features/connect/WelcomeScreen). */
+const PUBLIC_PAGES = new Set(["/welcome"]);
+
 /**
  * The Outpost frame: the status strip (the same on every screen) stays,
  * screens change below it; ⌘K opens the go-to menu (CommandMenu). All of
- * it behind the login (AuthGate).
+ * it behind the login (AuthGate), except PUBLIC_PAGES.
  */
 function Root() {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  if (PUBLIC_PAGES.has(path)) {
+    return (
+      <div className="frame">
+        <Outlet />
+      </div>
+    );
+  }
   return (
     <div className="frame">
       <AuthGate>

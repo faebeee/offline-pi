@@ -13,6 +13,15 @@ under **Unreleased**.
 
 ### Added
 
+- **Captive portal on the hotspot**: a phone that joins the Pi's hotspot
+  shows Outpost's welcome page by itself, like the sign-in page of a hotel
+  Wi-Fi, with the address to open in the browser. `http://outpost.local`
+  now works without `:8080`. It comes with the hotspot name helper: run
+  `./install.sh` and accept its update (sudo), or `./manage.sh network
+  portal popup`. `quiet` tells phones they are online without a page, `off`
+  switches it off. Only the phones' own online check is redirected; with
+  internet on the Pi, phones browse as before. See Network and hotspot.
+
 - **Backup and restore**: the System screen (admins) makes a backup, a zip
   of everything you can't download again: accounts, notes, missions,
   places, board, supplies, sync pairings, the HTTPS certificate and the
