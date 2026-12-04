@@ -364,8 +364,10 @@ browser on the Pi, as an admin; a user sees no Sync screen.
 
 ### S4: later
 
-- mDNS discovery (`_outpost._tcp`, `bonjour-service`; works with host
-  networking).
+- ~~mDNS discovery~~ built (2026-12-04): `_outpost._tcp` with core's own
+  multicast DNS (`platform/mdns`, no `bonjour-service`), the Nearby list
+  for pairing, and a paired device's new address followed after a proof
+  of the pairing secret (`peer/proof`).
 - Automatic sync when a known peer shows up; hub topology.
 - Recipe mode for maps and library.
 - Two way merge for supplies.

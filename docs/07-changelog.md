@@ -13,6 +13,14 @@ under **Unreleased**.
 
 ### Added
 
+- **Nearby outposts**: outposts on the same hotspot or LAN find each other.
+  The Sync screen lists them under **Nearby**; **Pair** fills in the
+  address, so only the code is left to type. A paired device that moved to
+  another address is found there again (after it proved it is the paired
+  device), and its card shows **on the network** while it is heard. Uses
+  multicast DNS (UDP 5353) next to the system's own; switch it off with
+  `SYNC_DISCOVERY=false`. Both devices need this version.
+
 - **Captive portal on the hotspot**: a phone that joins the Pi's hotspot
   shows Outpost's welcome page by itself, like the sign-in page of a hotel
   Wi-Fi, with the address to open in the browser. `http://outpost.local`

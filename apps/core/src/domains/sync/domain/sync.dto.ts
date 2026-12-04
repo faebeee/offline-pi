@@ -66,6 +66,38 @@ export class PeerView {
   lastSeen!: number | null;
   /** the last sync this instance ran with it, or that it ran with this one */
   lastSync!: LastSync | null;
+  /** it announces itself on the network now (discovery; says nothing about who it is) */
+  nearby!: boolean;
+}
+
+/**
+ * An outpost heard on the local network (discovery, multicast DNS). Anyone
+ * on the network can announce anything: it is a suggestion of an address
+ * to pair with, not proof of who it is.
+ */
+export class NearbyOutpost {
+  /** its instance id, as announced */
+  id!: string;
+  /** the name it announces */
+  name!: string;
+  /** its Outpost version, null when it didn't say */
+  version!: string | null;
+  /** the same version as this device (sync needs that) */
+  sameVersion!: boolean;
+  /** the address to pair with, e.g. http://10.42.0.1:8080 */
+  url!: string;
+  /** every address it announced */
+  addresses!: string[];
+  /** paired with this device already */
+  paired!: boolean;
+  /** last heard (ms since epoch) */
+  lastSeen!: number;
+}
+
+export class NearbyList {
+  /** on: announcing and listening; off: SYNC_DISCOVERY=false; failed: port 5353 can't be used here */
+  discovery!: 'on' | 'off' | 'failed';
+  outposts!: NearbyOutpost[];
 }
 
 export class PairCode {

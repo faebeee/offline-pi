@@ -268,3 +268,15 @@
   min-width: 0;
   flex-direction: column;
 }
+
+/* other outposts heard on the network (discovery) */
+.sync-nearby {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.sync-nearby .help {
+  margin: 0;
+}

@@ -88,8 +88,8 @@ export class PeersStore implements OnModuleInit {
     return Buffer.from(peer.secret, 'base64');
   }
 
-  view(p: StoredPeer, lastSeen: number | null = null): PeerView {
-    return { id: p.id, name: p.name, url: p.url, pairedAt: p.pairedAt, profile: p.profile, auto: p.auto, lastSeen, lastSync: p.lastSync };
+  view(p: StoredPeer, lastSeen: number | null = null, nearby = false): PeerView {
+    return { id: p.id, name: p.name, url: p.url, pairedAt: p.pairedAt, profile: p.profile, auto: p.auto, lastSeen, lastSync: p.lastSync, nearby };
   }
 
   /** Adds or replaces (pairing again) a peer; a new pairing keeps the old profile and auto setting. */

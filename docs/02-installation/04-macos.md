@@ -26,6 +26,7 @@ else.
 | Network | The containers' host network is the Podman machine's. `start.sh` forwards `PORT` from the Mac into the machine on every start. |
 | Data directories | Must be under a path the machine shares: `/Users`, `/private`, `/var/folders` (or `/tmp`). `install.sh` warns otherwise, because the containers would see an empty directory. |
 | System screen | No Pi hardware: no voltage or throttling readings. |
+| Nearby outposts | Discovery (multicast DNS) stays inside the Podman machine's network: other outposts on the LAN don't see this one, nor it them. Pair by address. Without containers (`--processes`) it works. |
 | Autostart | Nothing starts at login. After a restart of the Mac, run `podman machine start` and `./start.sh`. |
 | `podman.socket` | Not enabled on the Mac; the socket lives in the Podman machine, which is where core runs. |
 

@@ -66,6 +66,7 @@ Without `--advanced`, `PORT` and `BIND_ADDRESS` keep their current values
 | `CORE_UPDATE_CHECK_HOURS` | `24` | How often the update check runs, in hours (minimum 1). |
 | `CORE_UPDATE_CHECK_URL` | empty | Another GitHub `/releases/latest` URL, for a fork or a mirror. Empty: the outpost repository. |
 | `SYNC_TOMBSTONE_DAYS` | `180` | [Sync](../03-modules/15-sync.md): how long a deleted board post, note, mission or place is remembered, so a sync doesn't bring it back. At most 20000 per kind are kept; past that the oldest go first. |
+| `SYNC_DISCOVERY` | `true` | [Sync](../03-modules/15-sync.md): announce this outpost on the local networks (multicast DNS, UDP 5353) and list the others to pair with. `false`: neither. |
 | `SYNC_AUTO_MINUTES` | `15` | [Sync](../03-modules/15-sync.md): with automatic sync on for a device, how often the two sync again while they stay in reach. |
 | `NOTES_MAX_MB` | `32` | The most all [notes](../03-modules/16-notes.md) may take together, in MB (minimum 1). Past it, new and longer notes are refused until old ones are deleted or shortened. |
 | `MISSIONS_MAX_MB` | `32` | The same for all [missions](../03-modules/17-missions.md) together. |

@@ -1,4 +1,4 @@
-import { Body, Controller, ForbiddenException, Get, HttpCode, NotFoundException, Param, Post, Query, Req, Res } from '@nestjs/common';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, HttpCode, NotFoundException, Param, Post, Query, Req, Res } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { isLocalPeer } from '../../../platform/auth/auth.service';
@@ -11,6 +11,8 @@ import type { BoardChanges } from '../../board/infrastructure/board.store';
 import type { MissionChanges } from '../../missions/infrastructure/missions.store';
 import type { NoteChanges } from '../../notes/infrastructure/notes.store';
 import type { BookWire, FileEntryWire, Offered, PoiChangesWire, RegionWire, SuppliesSnapshot } from '../domain/wire';
+import { peerProof } from '../infrastructure/peer-auth';
+import { PeersStore } from '../infrastructure/peers.store';
 import { Staging } from '../infrastructure/staging';
 
 /**
@@ -32,6 +34,7 @@ export class PeerController {
     private readonly pairing: PairingService,
     private readonly autoSync: AutoSyncService,
     private readonly staging: Staging,
+    private readonly peers: PeersStore,
   ) {}
 
   private offeredTo(req: Request): Offered {
@@ -52,6 +55,20 @@ export class PeerController {
     const peer = this.guard.verify(req);
     await this.autoSync.heard(peer, req.socket.remoteAddress, Number(port));
     return this.sender.offered(peer.profile);
+  }
+
+  /**
+   * Proves this device holds the pairing secret and answers on the address
+   * the caller reached (discovery: before the caller follows a new address
+   * for this device). Unlike hello it never notes where the request came
+   * from: the caller sends it to an address anyone may have announced, and
+   * whoever sits there could pass it on to make this device store theirs.
+   */
+  @Get('peer/proof')
+  proof(@Req() req: Request, @Query('challenge') challenge?: string): { proof: string } {
+    const peer = this.guard.verify(req);
+    if (typeof challenge !== 'string' || !/^[0-9a-f]{64}$/.test(challenge)) throw new BadRequestException('A challenge is 64 hex digits.');
+    return { proof: peerProof(this.peers.secret(peer), challenge, req.socket.localAddress ?? '') };
   }
 
   @Get('peer/board')

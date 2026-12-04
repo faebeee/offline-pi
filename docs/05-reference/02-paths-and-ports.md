@@ -87,6 +87,7 @@ so only core is reachable from the network.
 |---|---|---|---|---|---|
 | `core` | `outpost-core` | `outpost-core` | `PORT` | `8080` | `BIND_ADDRESS` |
 | `kiwix-serve` (Library) | inside `outpost-core` | | `KNOWLEDGE_PORT` | `8082` | `127.0.0.1` |
+| `core`, discovery (multicast DNS) | `outpost-core` | `outpost-core` | | UDP `5353` | 224.0.0.251 on every network interface, shared with the system's avahi; off with `SYNC_DISCOVERY=false` or `BIND_ADDRESS=127.0.0.1` |
 
 Updating from a version with the `outpost-maps`, `outpost-knowledge` and
 `outpost-network` containers removes them and their images; the data

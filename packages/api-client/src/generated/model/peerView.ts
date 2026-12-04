@@ -28,4 +28,6 @@ export interface PeerView {
      * @nullable
      */
   lastSync: LastSync | null;
+  /** it announces itself on the network now (discovery; says nothing about who it is) */
+  nearby: boolean;
 }

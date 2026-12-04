@@ -3356,6 +3356,28 @@
         ]
       }
     },
+    "/api/sync/nearby": {
+      "get": {
+        "operationId": "syncNearby",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NearbyList"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Other outposts heard on the local network (discovery), to pair with.",
+        "tags": [
+          "sync"
+        ]
+      }
+    },
     "/api/sync/local": {
       "get": {
         "operationId": "syncLocal",
@@ -9528,6 +9550,10 @@
                 "$ref": "#/components/schemas/LastSync"
               }
             ]
+          },
+          "nearby": {
+            "type": "boolean",
+            "description": "it announces itself on the network now (discovery; says nothing about who it is)"
           }
         },
         "required": [
@@ -9538,7 +9564,8 @@
           "profile",
           "auto",
           "lastSeen",
-          "lastSync"
+          "lastSync",
+          "nearby"
         ]
       },
       "RunResult": {
@@ -9721,6 +9748,81 @@
           "peers",
           "run",
           "pairCode"
+        ]
+      },
+      "NearbyOutpost": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "its instance id, as announced"
+          },
+          "name": {
+            "type": "string",
+            "description": "the name it announces"
+          },
+          "version": {
+            "type": "string",
+            "nullable": true,
+            "description": "its Outpost version, null when it didn't say"
+          },
+          "sameVersion": {
+            "type": "boolean",
+            "description": "the same version as this device (sync needs that)"
+          },
+          "url": {
+            "type": "string",
+            "description": "the address to pair with, e.g. http://10.42.0.1:8080"
+          },
+          "addresses": {
+            "description": "every address it announced",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "paired": {
+            "type": "boolean",
+            "description": "paired with this device already"
+          },
+          "lastSeen": {
+            "type": "number",
+            "description": "last heard (ms since epoch)"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "version",
+          "sameVersion",
+          "url",
+          "addresses",
+          "paired",
+          "lastSeen"
+        ]
+      },
+      "NearbyList": {
+        "type": "object",
+        "properties": {
+          "discovery": {
+            "type": "string",
+            "description": "on: announcing and listening; off: SYNC_DISCOVERY=false; failed: port 5353 can't be used here",
+            "enum": [
+              "failed",
+              "on",
+              "off"
+            ]
+          },
+          "outposts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NearbyOutpost"
+            }
+          }
+        },
+        "required": [
+          "discovery",
+          "outposts"
         ]
       },
       "LocalItem": {

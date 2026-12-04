@@ -7,7 +7,9 @@ import {
   syncRemovePeer,
   syncRun,
   syncSetAuto,
+  useSyncNearby,
   useSyncPreview,
+  type NearbyOutpost,
   type PairCode,
   type PeerView,
 } from "@outpost/api-client";
@@ -16,7 +18,7 @@ import { ago } from "../../app/format";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { Dialog } from "../../app/Dialog";
-import { Banner, Icon, Illustration } from "../../ui/outpost";
+import { Badge, Banner, Icon, Illustration } from "../../ui/outpost";
 import { countdown, formatCode, profileSummary } from "./lib";
 import { PreviewDialog } from "./PreviewDialog";
 import { useApplyRun } from "./useSyncLive";
@@ -76,7 +78,17 @@ function PeerCard({ peer: p, busy, primary, onSharing }: { peer: PeerView; busy:
       <div className="card-head">
         <div className="row-main">
           <h3 className="h2">{p.name}</h3>
-          <span className="mono body-sm fg2">{p.url.replace(/^https?:\/\//, "")}</span>
+          <span className="mono body-sm fg2">
+            {p.url.replace(/^https?:\/\//, "")}
+            {p.nearby && (
+              <>
+                {" "}
+                <Badge state="ok" className="badge-sm">
+                  {t("nearbyNow")}
+                </Badge>
+              </>
+            )}
+          </span>
         </div>
         <span className="label" title={utcDateTime(p.pairedAt)}>
           {t("pairedAgo", { age: ago(p.pairedAt / 1000) })}
@@ -201,7 +213,9 @@ export function PairCard({
 }) {
   const t = useT(syncMessages);
   const qc = useQueryClient();
-  const [entering, setEntering] = useState(false);
+  // the address to start the dialog with ("" : empty), null: closed
+  const [entering, setEntering] = useState<string | null>(null);
+  const nearby = useSyncNearby({ query: { refetchInterval: 15_000 } });
   const refresh = () => void qc.invalidateQueries({ queryKey: getSyncStatusQueryKey() });
   const show = useMutation({ mutationFn: () => syncNewCode(), onSettled: refresh });
   const close = useMutation({ mutationFn: () => syncCancelCode(), onSettled: refresh });
@@ -221,7 +235,7 @@ export function PairCard({
             <Icon name="signal" />
             {t("showCode")}
           </button>
-          <button type="button" className="btn" onClick={() => setEntering(true)}>
+          <button type="button" className="btn" onClick={() => setEntering("")}>
             <Icon name="edit" />
             {t("enterCode")}
           </button>
@@ -232,11 +246,14 @@ export function PairCard({
           {error.message}
         </Banner>
       )}
-      {entering && (
+      <Nearby list={nearby.data} onPair={(o) => setEntering(o.url)} />
+      {entering !== null && (
         <EnterCodeDialog
-          onClose={() => setEntering(false)}
+          initialUrl={entering}
+          found={nearby.data?.outposts.filter((o) => !o.paired) ?? []}
+          onClose={() => setEntering(null)}
           onPaired={(p) => {
-            setEntering(false);
+            setEntering(null);
             refresh();
             onPaired(p);
           }}
@@ -280,9 +297,66 @@ function CodeView({ code, onCancel, cancelling, onExpired }: { code: PairCode; o
   );
 }
 
-function EnterCodeDialog({ onClose, onPaired }: { onClose: () => void; onPaired: (p: PeerView) => void }) {
+/** Other outposts heard on the network (discovery): pair with one without typing its address. */
+function Nearby({ list, onPair }: { list: { discovery: string; outposts: NearbyOutpost[] } | undefined; onPair: (o: NearbyOutpost) => void }) {
   const t = useT(syncMessages);
-  const [url, setUrl] = useState("");
+  if (!list) return null;
+  return (
+    <section className="sync-nearby">
+      <span className="label">{t("nearbyTitle")}</span>
+      {list.discovery !== "on" ? (
+        <p className="help">{t(list.discovery === "off" ? "nearbyOff" : "nearbyFailed")}</p>
+      ) : list.outposts.length === 0 ? (
+        <p className="help">{t("nearbyNone")}</p>
+      ) : (
+        <>
+          <p className="help">{t("nearbyHelp")}</p>
+          <ul className="list">
+            {list.outposts.map((o) => (
+              <li key={o.id}>
+                <div className="row static">
+                  <Icon name="signal" />
+                  <div className="row-main">
+                    <span className="row-title">{o.name}</span>
+                    <span className="row-meta mono">
+                      {o.url.replace(/^https?:\/\//, "")}
+                      {!o.sameVersion && o.version && ` · ${t("nearbyOtherVersion", { version: o.version })}`}
+                    </span>
+                  </div>
+                  <span className="row-actions">
+                    {o.paired ? (
+                      <Badge state="ok" className="badge-sm">
+                        {t("nearbyPaired")}
+                      </Badge>
+                    ) : (
+                      <button type="button" className="btn btn-sm" onClick={() => onPair(o)}>
+                        {t("nearbyPair")}
+                      </button>
+                    )}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+function EnterCodeDialog({
+  initialUrl,
+  found,
+  onClose,
+  onPaired,
+}: {
+  initialUrl: string;
+  found: NearbyOutpost[];
+  onClose: () => void;
+  onPaired: (p: PeerView) => void;
+}) {
+  const t = useT(syncMessages);
+  const [url, setUrl] = useState(initialUrl.replace(/^http:\/\//, ""));
   const [code, setCode] = useState("");
   const id = useId();
   const clean = code.replace(/[\s-]/g, "").toUpperCase();
@@ -317,7 +391,7 @@ function EnterCodeDialog({ onClose, onPaired }: { onClose: () => void; onPaired:
         <input
           id={`${id}-u`}
           className="input mono"
-          autoFocus
+          autoFocus={!initialUrl}
           required
           autoComplete="off"
           autoCapitalize="off"
@@ -328,6 +402,18 @@ function EnterCodeDialog({ onClose, onPaired }: { onClose: () => void; onPaired:
           onChange={(e) => setUrl(e.target.value)}
         />
         <span className="help">{t("addressHelp")}</span>
+        {found.length > 0 && (
+          <div className="chips" role="group" aria-label={t("nearbyPick")}>
+            {found.map((o) => {
+              const addr = o.url.replace(/^http:\/\//, "");
+              return (
+                <button key={o.id} type="button" className="chip" aria-pressed={url === addr} onClick={() => setUrl(addr)}>
+                  {o.name} · {addr}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
       <div className="field">
         <label className="label" htmlFor={`${id}-c`}>
@@ -336,6 +422,7 @@ function EnterCodeDialog({ onClose, onPaired }: { onClose: () => void; onPaired:
         <input
           id={`${id}-c`}
           className="input mono sync-code-input"
+          autoFocus={!!initialUrl}
           required
           autoComplete="off"
           autoCapitalize="characters"

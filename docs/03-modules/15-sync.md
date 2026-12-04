@@ -31,9 +31,10 @@ only these two can fetch from each other, and only what you allow.
 
 1. On the first device, open Sync and press **Show a code**. It shows an
    8-character code, valid for 10 minutes.
-2. On the second device, press **Enter a code**. Type the first device's
-   address and the code. The address is what you open Outpost with on the
-   first device, for example `10.42.0.1:8080` (the hotspot) or
+2. On the second device, find the first one under **Nearby** and press
+   **Pair**, or press **Enter a code** and type the first device's
+   address. Then type the code. The address is what you open Outpost with
+   on the first device, for example `10.42.0.1:8080` (the hotspot) or
    `192.168.1.20:8080`. A name like `outpost.local` only works when the
    second device is on the first device's hotspot.
 3. Both devices now list each other under **Paired devices**.
@@ -41,6 +42,26 @@ only these two can fetch from each other, and only what you allow.
 The code never travels over the network: the devices prove to each other
 that they know it, and agree on a secret only they have. A code can be used
 once and allows 5 wrong tries.
+
+### Nearby outposts
+
+Every outpost announces itself on the networks it is on (multicast DNS,
+like printers and speakers do) and listens for the others. **Nearby** on
+the Sync screen lists the outposts it hears, with their address and a
+warning when their version differs from this one. Paired devices it hears
+get **on the network** on their card.
+
+Being listed proves nothing: anyone on the network could announce a name.
+Pairing still needs the code shown on the other device. When a paired
+device turns up at a new address (a new hotspot address, another network),
+this device checks there that it really is the paired device (it must know
+the pairing secret) before it uses the new address.
+
+Discovery works within one network: the devices must be on the same
+hotspot or LAN, not just both online. Switch it off with
+`SYNC_DISCOVERY=false` in `.env` (then pair by address); the screen says so
+when it is off, or when another program holds port 5353 without sharing
+it.
 
 **Unpair** removes the other device on this side. Unpair it on both
 devices; to share again, pair again.

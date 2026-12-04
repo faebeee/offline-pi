@@ -27,6 +27,7 @@ Bundles are written to the Files folder: `Sync/outpost-sync-<name>-<time>/`.
 |---|---|---|
 | `SYNC_TOMBSTONE_DAYS` | `180` | How long a deleted board post or place is remembered, so a sync doesn't bring it back. |
 | `SYNC_AUTO_MINUTES` | `15` | Automatic sync: how often devices that stay in reach sync again. |
+| `SYNC_DISCOVERY` | `true` | Announce this outpost over multicast DNS and list the others (`false`: neither). |
 
 ## How it works
 
@@ -42,6 +43,25 @@ Bundles are written to the Files folder: `Sync/outpost-sync-<name>-<time>/`.
   device counts as seeing it and tells its current address (`?port=`).
   Seen after more than 5 minutes (or for the first time since start): sync;
   while in reach, again every `SYNC_AUTO_MINUTES`.
+- **Discovery** (`DiscoveryService`, `discovery.ts`; `platform/mdns/`):
+  DNS-SD over multicast DNS without a library: core binds UDP 5353 with
+  `SO_REUSEADDR` next to avahi, joins 224.0.0.251 on every interface people
+  use (re-checked every 30 s) and announces `_outpost._tcp` as
+  `<name> (<id8>)` on host `outpost-<id8>.local` (unique by id: no probing
+  or renaming needed), TXT `id`, `name`, `v`. It answers queries, asks
+  every minute and keeps what it hears in a bounded cache
+  (`Browser`: TTLs, goodbyes, only private IPv4 addresses, listed while
+  heard within 5 minutes). `GET /api/sync/nearby` lists them for pairing;
+  `PeerView.nearby` marks paired devices heard now. Announcements prove
+  nothing: when a paired device is announced elsewhere than its stored
+  address, the address is followed only after `GET
+  /api/sync/peer/proof?challenge=` there returns HMAC(secret, challenge,
+  the address it answered on) (`peerProof`): a stranger can't make it, and
+  one passing the request on to the real device gets the real device's
+  address signed, not its own. The proof route never notes the caller's
+  address (unlike hello), so a stranger can't use it to move this device's
+  entry on the other side either. Port 5353 not usable: discovery is off
+  (`status: failed`), everything else works.
 - **Pairing** (`PairingService`): X25519 key exchange, both sides prove
   knowledge of the 8-character code with an HMAC; the secret is derived
   with HKDF (salt: the code). The code never travels.

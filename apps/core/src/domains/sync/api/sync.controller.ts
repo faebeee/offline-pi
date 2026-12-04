@@ -6,6 +6,7 @@ import { CurrentUser } from '../../../platform/auth/current-user.decorator';
 import type { SessionUser } from '../../../platform/auth/auth.service';
 import { assertControl } from '../../../platform/http/control-guard';
 import { AutoSyncService } from '../application/auto-sync.service';
+import { DiscoveryService } from '../application/discovery.service';
 import { PairingService } from '../application/pairing.service';
 import { RunService } from '../application/run.service';
 import { SyncService } from '../application/sync.service';
@@ -14,6 +15,7 @@ import {
   ExportRequest,
   ImportRequest,
   LocalItems,
+  NearbyList,
   PairCode,
   PeerView,
   RenameInstanceRequest,
@@ -41,6 +43,7 @@ export class SyncController {
     private readonly pairing: PairingService,
     private readonly runs: RunService,
     private readonly autoSync: AutoSyncService,
+    private readonly discovery: DiscoveryService,
     private readonly activity: ActivityStore,
   ) {}
 
@@ -48,6 +51,12 @@ export class SyncController {
   @Get('status')
   status(): SyncStatus {
     return this.sync.status();
+  }
+
+  /** Other outposts heard on the local network (discovery), to pair with. */
+  @Get('nearby')
+  nearby(): NearbyList {
+    return { discovery: this.discovery.status(), outposts: this.discovery.nearby() };
   }
 
   /** What this device could share: board kinds, Files folders, map regions, books. */

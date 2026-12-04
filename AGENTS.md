@@ -182,7 +182,8 @@ core ──HTTP──> the host's Ollama :11434 (Assistant, if set up)
 
 Core is a **domain-driven** NestJS app. `src/platform/` is the shared kernel
 (module registry and start/stop `ModulesService`, `PodmanService`,
-`RuntimeService`, `UpstreamService`, passthrough, OpenAPI, web serving); it
+`RuntimeService`, `UpstreamService`, passthrough, OpenAPI, web serving,
+multicast DNS in `platform/mdns/`); it
 has no feature logic. Every feature is one folder:
 
 ```
@@ -275,7 +276,13 @@ guide: `docs/03-modules/14-users.md`.
     every route there must check the caller itself (`PeerGuard`: signed
     request, signed link, or loopback plus token). A peer is never a
     `SessionUser` and only gets what this device's profile for it marks
-    "send" (`SenderService`). `/api/sync/pair` is public and braked.
+    "send" (`SenderService`). `/api/sync/pair` is public and braked;
+  - what discovery hears (multicast DNS, `DiscoveryService`) is a hint,
+    never proof: a paired device's stored address changes only after it
+    answered `peer/proof` there (HMAC over a challenge and the address it
+    answered on), and `peer/proof` never notes the caller's address. Parse
+    packets from the network with bounds on every length, count and table
+    (`platform/mdns/dns-packet.ts`, `Browser`).
 - **New endpoints are protected by default.** Only add to the public list
   in `auth.middleware.ts` what the login screen needs. A module marked
   `"admin": true` is admin only as a whole (see the manifest).

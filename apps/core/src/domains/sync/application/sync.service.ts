@@ -11,6 +11,7 @@ import type { LocalItems, PeerView, SyncInstance, SyncStatus } from '../domain/s
 import { BUNDLE_DIR } from '../infrastructure/files-index';
 import { cleanProfile, PeersStore, type StoredPeer } from '../infrastructure/peers.store';
 import { AutoSyncService } from './auto-sync.service';
+import { DiscoveryService } from './discovery.service';
 import { PairingService } from './pairing.service';
 import { RunService } from './run.service';
 
@@ -30,10 +31,11 @@ export class SyncService {
     private readonly content: ContentDir,
     private readonly peerStock: PeerStockStore,
     private readonly autoSync: AutoSyncService,
+    private readonly discovery: DiscoveryService,
   ) {}
 
   view(p: StoredPeer): PeerView {
-    return this.peers.view(p, this.autoSync.lastSeen(p.id));
+    return this.peers.view(p, this.autoSync.lastSeen(p.id), this.discovery.isNearby(p.id));
   }
 
   self(): SyncInstance {

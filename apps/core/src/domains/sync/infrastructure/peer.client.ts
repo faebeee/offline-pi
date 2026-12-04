@@ -54,7 +54,7 @@ export class PeerClient {
    * The answer's headers within TIMEOUT_MS; then `touch` restarts the idle
    * timer (call it on every chunk) and `done` stops it.
    */
-  private async request(peer: StoredPeer, method: 'GET' | 'POST', pathWithQuery: string, timeoutMs: number): Promise<{ res: Response; touch: () => void; done: () => void }> {
+  private async request(peer: StoredPeer, method: 'GET' | 'POST', pathWithQuery: string, timeoutMs: number, base = peer.url): Promise<{ res: Response; touch: () => void; done: () => void }> {
     const headers = signedHeaders(this.instance.id, this.peers.secret(peer), method, pathWithQuery);
     const ctrl = new AbortController();
     let timer = setTimeout(() => ctrl.abort(timeout('answer')), timeoutMs);
@@ -65,7 +65,7 @@ export class PeerClient {
     };
     let res: Response;
     try {
-      res = await fetch(peer.url + pathWithQuery, { method, headers, redirect: 'error', signal: ctrl.signal });
+      res = await fetch(base + pathWithQuery, { method, headers, redirect: 'error', signal: ctrl.signal });
     } catch (err) {
       done();
       throw peerError(peer.name, err);
@@ -87,8 +87,9 @@ export class PeerClient {
     return { res, touch, done };
   }
 
-  async json<T>(peer: StoredPeer, path: string, method: 'GET' | 'POST' = 'GET', timeoutMs = 30_000): Promise<T> {
-    const { res, touch, done } = await this.request(peer, method, path, timeoutMs);
+  /** A JSON answer; BASE: another address of the peer than its stored one (discovery's proof). */
+  async json<T>(peer: StoredPeer, path: string, method: 'GET' | 'POST' = 'GET', timeoutMs = 30_000, base?: string): Promise<T> {
+    const { res, touch, done } = await this.request(peer, method, path, timeoutMs, base);
     try {
       return (await readLimited(res, MAX_ANSWER_BYTES, touch)) as T;
     } catch (err) {

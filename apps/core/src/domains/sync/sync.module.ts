@@ -9,6 +9,7 @@ import { SuppliesModule } from '../supplies/supplies.module';
 import { PeerController } from './api/peer.controller';
 import { SyncController } from './api/sync.controller';
 import { AutoSyncService } from './application/auto-sync.service';
+import { DiscoveryService } from './application/discovery.service';
 import { PairingService } from './application/pairing.service';
 import { PeerGuard } from './application/peer-guard.service';
 import { RunService } from './application/run.service';
@@ -28,6 +29,6 @@ import { SyncEvents } from './sync.events';
 @Module({
   imports: [BoardModule, SuppliesModule, FilesModule, MapsModule, LibraryModule, NotesModule, MissionsModule],
   controllers: [SyncController, PeerController],
-  providers: [PeersStore, PeerClient, PeerGuard, PairingService, FilesIndex, Staging, SenderService, RunService, AutoSyncService, SyncService, SyncEvents],
+  providers: [PeersStore, PeerClient, PeerGuard, PairingService, FilesIndex, Staging, SenderService, RunService, AutoSyncService, DiscoveryService, SyncService, SyncEvents],
 })
 export class SyncModule {}

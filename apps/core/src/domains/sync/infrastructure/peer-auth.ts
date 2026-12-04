@@ -46,6 +46,18 @@ export function signedHeaders(selfId: string, secret: Buffer, method: string, pa
   };
 }
 
+/**
+ * A paired device's proof that it holds the pairing secret and answers on
+ * ADDRESS (its own end of the connection): HMAC over a fresh CHALLENGE and
+ * that address. Asked before following an address found by discovery, so
+ * neither a stranger announcing the device's id nor one passing requests on
+ * to the real device can take its place: the real device signs its own
+ * address, not the stranger's.
+ */
+export function peerProof(secret: Buffer, challenge: string, address: string): string {
+  return sign(secret, ['proof', challenge, address.replace(/^::ffff:/, '').toLowerCase()].join('\n'));
+}
+
 /** The signature of a blob URL: KIND/NAME for instance FOR, until EXP (ms). */
 export function blobSignature(secret: Buffer, kind: string, name: string, forId: string, exp: number): string {
   return sign(secret, ['blob', kind, name, forId, String(exp)].join('\n'));

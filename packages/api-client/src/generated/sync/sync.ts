@@ -29,6 +29,7 @@ import type {
   ExportRequest,
   ImportRequest,
   LocalItems,
+  NearbyList,
   PairCode,
   PeerView,
   RenameInstanceRequest,
@@ -154,6 +155,106 @@ export function useSyncStatus<TData = Awaited<ReturnType<typeof syncStatus>>, TE
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getSyncStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getSyncNearbyUrl = () => {
+
+
+
+
+  return `/api/sync/nearby`
+}
+
+/**
+ * @summary Other outposts heard on the local network (discovery), to pair with.
+ */
+export const syncNearby = async ( options?: Parameters<typeof apiFetch>[1]): Promise<NearbyList> => {
+
+  return apiFetch<NearbyList>(getSyncNearbyUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSyncNearbyQueryKey = () => {
+    return [
+    `/api/sync/nearby`
+    ] as const;
+    }
+
+
+export const getSyncNearbyQueryOptions = <TData = Awaited<ReturnType<typeof syncNearby>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof syncNearby>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSyncNearbyQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof syncNearby>>> = ({ signal }) => syncNearby({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof syncNearby>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SyncNearbyQueryResult = NonNullable<Awaited<ReturnType<typeof syncNearby>>>
+export type SyncNearbyQueryError = ErrorType<unknown>
+
+
+/** @summary Other outposts heard on the local network (discovery), to pair with. */
+export function useSyncNearby<TData = Awaited<ReturnType<typeof syncNearby>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof syncNearby>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof syncNearby>>,
+          TError,
+          Awaited<ReturnType<typeof syncNearby>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Other outposts heard on the local network (discovery), to pair with. */
+export function useSyncNearby<TData = Awaited<ReturnType<typeof syncNearby>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof syncNearby>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof syncNearby>>,
+          TError,
+          Awaited<ReturnType<typeof syncNearby>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Other outposts heard on the local network (discovery), to pair with. */
+export function useSyncNearby<TData = Awaited<ReturnType<typeof syncNearby>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof syncNearby>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Other outposts heard on the local network (discovery), to pair with. */
+export function useSyncNearby<TData = Awaited<ReturnType<typeof syncNearby>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof syncNearby>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSyncNearbyQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
