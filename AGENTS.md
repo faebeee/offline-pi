@@ -794,6 +794,21 @@ apps/web/src/
   it; a screen's own state (its data source, counts, progress) goes in its
   context line or a banner.
 - No runtime network requests: no CDNs, web fonts or remote icons.
+- **Translations** (`src/app/i18n.ts`): every text the screen shows goes
+  through it, in English, German, French and Italian (de: du, „…“; fr:
+  vous, « … »; it: tu, «…»). Each feature has a `messages.ts` with
+  `defineMessages({ en, de, fr, it })`; the type makes every language
+  carry every key and keep plurals (`{ one, other }`, the variable
+  `count`) plural. Components call `const t = useT(xMessages)` and
+  `t("key", { var })`; code outside React (MapLibre layers, helpers,
+  `renderToStaticMarkup`) calls `translate(xMessages)` when it runs, and a
+  constant whose label must follow the language uses a getter. `*bold*`
+  and `` `code` `` render through `<Rich>`; numbers, dates and lists
+  through `formatNumber`/`formatDate`/`formatList`. The language is per
+  device (`localStorage`, `LanguageSelect`). Text from core (errors, check
+  summaries), `module.json`, `docs/`, the diagnostics report and the
+  status strip stay English; stored values (units, "Untitled") are kept
+  as stored and only translated for display.
 - **Installed app and offline** (`src/app/pwa.ts`, `sw/sw.js`,
   `public/manifest.webmanifest`): on a secure connection the service
   worker keeps every built file (a page loads from it at once) and saves

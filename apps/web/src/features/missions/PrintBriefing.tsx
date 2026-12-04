@@ -8,6 +8,8 @@ import { titleOf as noteTitle } from "../notes/tree";
 import { fmtRange, fmtTime, GROUP_LABEL, GROUPS, KIND_INFO, LEVEL_INFO, STATUS_INFO, titleOf, type Draft } from "./lib";
 import { MAX_CLOSEUPS, renderMapShots, shotsKey, type MapShots } from "./mapShots";
 import type { MapState } from "./Waypoints";
+import { formatList, translate } from "../../app/i18n";
+import { missionsMessages } from "./messages";
 
 const PRINTING = "mission-printing";
 
@@ -72,7 +74,7 @@ export function usePrint(flush: () => Promise<void>, input: () => PrintInput) {
       setShots(fresh);
       return { shots: fresh, shotsError: null };
     } catch (err) {
-      const message = (err as Error).message || "The map images could not be made.";
+      const message = (err as Error).message || translate(missionsMessages)("imagesFailed");
       shotsRef.current = null;
       setShots(null);
       setShotsError(message);
@@ -169,85 +171,90 @@ export function BriefingSheet({ mission, draft, shots, shotsError, notes }: Shee
   const hasBriefing = hasText(briefing);
   const withContent = notes.filter((n) => n.title !== null && n.content);
   const waypoint = (wid: string | null) => draft.waypointList.find((w) => w.id === wid)?.name ?? "";
-  const member = (mid: string | null) => draft.team.find((t) => t.id === mid)?.name ?? "";
+  const member = (mid: string | null) => draft.team.find((m) => m.id === mid)?.name ?? "";
+  // plain function, not a hook: the sheet is also rendered with renderToStaticMarkup
+  const t = translate(missionsMessages);
   return (
     <div className="mission-print t-light">
       <header className="print-head">
-        <p className="label">Mission briefing · {STATUS_INFO[draft.status].label}</p>
+        <p className="label">{t("sheetHead", { status: STATUS_INFO[draft.status].label })}</p>
         <h1 className="print-title">{titleOf(draft)}</h1>
         <dl className="kv">
           {fmtRange(draft.start, draft.end) && (
             <>
-              <dt>When</dt>
-              <dd>{fmtRange(draft.start, draft.end)} (local time)</dd>
+              <dt>{t("when")}</dt>
+              <dd>{t("localSuffix", { range: fmtRange(draft.start, draft.end) })}</dd>
             </>
           )}
           {draft.area && (
             <>
-              <dt>Area</dt>
+              <dt>{t("area")}</dt>
               <dd>{draft.area}</dd>
             </>
           )}
           {mission.origin && (
             <>
-              <dt>From</dt>
+              <dt>{t("originLabel")}</dt>
               <dd>{mission.origin.name}</dd>
             </>
           )}
-          <dt>Printed</dt>
+          <dt>{t("printed")}</dt>
           <dd>{utcDateTime(Date.now())}</dd>
         </dl>
       </header>
 
       {draft.objective && (
         <section className="print-section">
-          <h2 className="print-h2">Objective</h2>
+          <h2 className="print-h2">{t("objective")}</h2>
           <p className="print-pre">{draft.objective}</p>
         </section>
       )}
 
       {hasBriefing && (
         <section className="print-section">
-          <h2 className="print-h2">Briefing</h2>
+          <h2 className="print-h2">{t("briefing")}</h2>
           <div className="doc notes-doc" dangerouslySetInnerHTML={{ __html: briefing }} />
         </section>
       )}
 
       {notes.length > 0 && (
         <section className="print-section">
-          <h2 className="print-h2">Linked notes</h2>
+          <h2 className="print-h2">{t("linkedTitle")}</h2>
           <ul>
             {notes.map((n) => (
               <li key={n.id}>
-                {n.title ?? "A note that is not here any more"}
-                {n.title !== null && n.content && <span className="fg2"> (in full in the appendix)</span>}
+                {n.title ?? t("goneNote")}
+                {n.title !== null && n.content && <span className="fg2">{t("inAppendix")}</span>}
               </li>
             ))}
           </ul>
           {notes.some((n) => n.title !== null && !n.content) && (
-            <p className="print-note">Use the Print briefing button to include the notes' text.</p>
+            <p className="print-note">{t("useButton")}</p>
           )}
         </section>
       )}
 
       {draft.waypointList.length > 0 && (
         <section className="print-section">
-          <h2 className="print-h2">Waypoints{draft.route ? " (route in this order)" : ""}</h2>
+          <h2 className="print-h2">
+            {t("waypointsTitle")}
+            {draft.route ? t("routeOrder") : ""}
+          </h2>
           {shots?.overview && (
             <figure className="print-map print-map-overview">
-              <img src={shots.overview} alt="Map of every waypoint" />
-              <figcaption className="print-caption">Numbers as in the list below{draft.route ? "; the line is the route" : ""}.</figcaption>
+              <img src={shots.overview} alt={t("mapAll")} />
+              <figcaption className="print-caption">{t(draft.route ? "numbersRouteCaption" : "numbersCaption")}</figcaption>
             </figure>
           )}
-          {shotsError && <p className="print-note">No map images: {shotsError}</p>}
+          {shotsError && <p className="print-note">{t("noImages", { error: shotsError })}</p>}
           <table className="table">
             <thead>
               <tr>
                 <th className="num">#</th>
-                <th>Name</th>
-                <th>Kind</th>
-                <th>Position</th>
-                <th>Note</th>
+                <th>{t("name")}</th>
+                <th>{t("kind")}</th>
+                <th>{t("position")}</th>
+                <th>{t("note")}</th>
               </tr>
             </thead>
             <tbody>
@@ -267,7 +274,7 @@ export function BriefingSheet({ mission, draft, shots, shotsError, notes }: Shee
               {draft.waypointList.map((w, i) =>
                 shots.points[w.id] ? (
                   <figure key={w.id} className="print-map">
-                    <img src={shots.points[w.id]} alt={`Map around ${w.name}`} />
+                    <img src={shots.points[w.id]} alt={t("mapAround", { name: w.name })} />
                     <figcaption className="print-caption">
                       <strong>
                         {i + 1}. {w.name}
@@ -282,29 +289,30 @@ export function BriefingSheet({ mission, draft, shots, shotsError, notes }: Shee
           )}
           {shots && shots.outside.length > 0 && (
             <p className="print-note">
-              Outside the downloaded maps, no image:{" "}
-              {shots.outside.map((id) => draft.waypointList.find((w) => w.id === id)?.name).filter(Boolean).join(", ")}.
+              {t("outsideMaps", {
+                names: formatList(shots.outside.map((id) => draft.waypointList.find((w) => w.id === id)?.name ?? "").filter(Boolean)),
+              })}
             </p>
           )}
           {shots && draft.waypointList.length - shots.outside.length > MAX_CLOSEUPS && (
-            <p className="print-note">Close-ups for the first {MAX_CLOSEUPS} waypoints only.</p>
+            <p className="print-note">{t("closeups", { count: MAX_CLOSEUPS })}</p>
           )}
-          {shots?.overview && <p className="print-note">Map data © OpenStreetMap contributors, Protomaps.</p>}
+          {shots?.overview && <p className="print-note">{t("attribution")}</p>}
         </section>
       )}
 
       {draft.timetable.length > 0 && (
         <section className="print-section">
-          <h2 className="print-h2">Timetable</h2>
+          <h2 className="print-h2">{t("tab.timetable")}</h2>
           <table className="table">
             <thead>
               <tr>
-                <th aria-label="Done" />
-                <th>Time</th>
-                <th>What</th>
-                <th>Where</th>
-                <th>Who</th>
-                <th>Note</th>
+                <th aria-label={t("done")} />
+                <th>{t("time")}</th>
+                <th>{t("what")}</th>
+                <th>{t("where")}</th>
+                <th>{t("who")}</th>
+                <th>{t("note")}</th>
               </tr>
             </thead>
             <tbody>
@@ -327,23 +335,23 @@ export function BriefingSheet({ mission, draft, shots, shotsError, notes }: Shee
 
       {draft.team.length > 0 && (
         <section className="print-section">
-          <h2 className="print-h2">Team</h2>
+          <h2 className="print-h2">{t("tab.team")}</h2>
           <table className="table">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Role</th>
-                <th>Callsign</th>
-                <th>Contact</th>
+                <th>{t("name")}</th>
+                <th>{t("role")}</th>
+                <th>{t("callsign")}</th>
+                <th>{t("contact")}</th>
               </tr>
             </thead>
             <tbody>
-              {draft.team.map((t) => (
-                <tr key={t.id}>
-                  <td>{t.name}</td>
-                  <td>{t.role}</td>
-                  <td className="data print-upper">{t.callsign}</td>
-                  <td>{t.contact}</td>
+              {draft.team.map((m) => (
+                <tr key={m.id}>
+                  <td>{m.name}</td>
+                  <td>{m.role}</td>
+                  <td className="data print-upper">{m.callsign}</td>
+                  <td>{m.contact}</td>
                 </tr>
               ))}
             </tbody>
@@ -353,7 +361,7 @@ export function BriefingSheet({ mission, draft, shots, shotsError, notes }: Shee
 
       {draft.checklist.length > 0 && (
         <section className="print-section">
-          <h2 className="print-h2">Checklist</h2>
+          <h2 className="print-h2">{t("tab.checklist")}</h2>
           {GROUPS.map((g) => {
             const items = draft.checklist.filter((c) => c.group === g);
             if (!items.length) return null;
@@ -377,13 +385,13 @@ export function BriefingSheet({ mission, draft, shots, shotsError, notes }: Shee
 
       {draft.comms.length > 0 && (
         <section className="print-section">
-          <h2 className="print-h2">Comms</h2>
+          <h2 className="print-h2">{t("tab.comms")}</h2>
           <table className="table">
             <thead>
               <tr>
-                <th>Channel</th>
-                <th>Frequency / number</th>
-                <th>Note</th>
+                <th>{t("channel")}</th>
+                <th>{t("freqNumber")}</th>
+                <th>{t("note")}</th>
               </tr>
             </thead>
             <tbody>
@@ -401,13 +409,13 @@ export function BriefingSheet({ mission, draft, shots, shotsError, notes }: Shee
 
       {draft.risks.length > 0 && (
         <section className="print-section">
-          <h2 className="print-h2">Risks</h2>
+          <h2 className="print-h2">{t("tab.risks")}</h2>
           <table className="table">
             <thead>
               <tr>
-                <th>Risk</th>
-                <th>Level</th>
-                <th>Mitigation</th>
+                <th>{t("risk")}</th>
+                <th>{t("level")}</th>
+                <th>{t("mitigation")}</th>
               </tr>
             </thead>
             <tbody>
@@ -425,20 +433,20 @@ export function BriefingSheet({ mission, draft, shots, shotsError, notes }: Shee
 
       {withContent.length > 0 && (
         <section className="print-section print-appendix">
-          <h2 className="print-h2">Appendix: linked notes</h2>
+          <h2 className="print-h2">{t("appendix")}</h2>
           {withContent.map((n) => {
             const html = docHtml(n.content);
             return (
               <article key={n.id} className="print-linked-note">
                 <h3 className="print-h3">{n.title}</h3>
                 <p className="print-note">
-                  Note{n.from ? ` from ${n.from}` : ""}
-                  {n.updatedAt ? `, last changed ${utcDateTime(n.updatedAt * 1000)}` : ""}
+                  {n.from ? t("noteFrom", { name: n.from }) : t("note")}
+                  {n.updatedAt ? t("lastChanged", { time: utcDateTime(n.updatedAt * 1000) }) : ""}
                 </p>
                 {hasText(html) ? (
                   <div className="doc notes-doc" dangerouslySetInnerHTML={{ __html: html }} />
                 ) : (
-                  <p className="print-note">This note has no text.</p>
+                  <p className="print-note">{t("noText")}</p>
                 )}
               </article>
             );
@@ -452,7 +460,7 @@ export function BriefingSheet({ mission, draft, shots, shotsError, notes }: Shee
 /** A box to tick on paper (filled when already done). */
 function Box({ on }: { on: boolean }) {
   return (
-    <span className={`print-box${on ? " is-on" : ""}`} role="img" aria-label={on ? "Done" : "Open"}>
+    <span className={`print-box${on ? " is-on" : ""}`} role="img" aria-label={translate(missionsMessages)(on ? "done" : "open")}>
       {on ? "✓" : ""}
     </span>
   );

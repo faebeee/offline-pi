@@ -285,6 +285,8 @@ export const missionsMessages = defineMessages({
     lastChanged: ", last changed {time}",
     noText: "This note has no text.",
     open: "Open",
+    originLabel: "From",
+    linkedTitle: "Linked notes",
   },
   de: {
     title: "Einsätze",
@@ -557,6 +559,8 @@ export const missionsMessages = defineMessages({
     lastChanged: ", zuletzt geändert {time}",
     noText: "Diese Notiz hat keinen Text.",
     open: "Offen",
+    originLabel: "Von",
+    linkedTitle: "Verknüpfte Notizen",
   },
   fr: {
     title: "Missions",
@@ -830,6 +834,8 @@ export const missionsMessages = defineMessages({
     lastChanged: ", modifiée le {time}",
     noText: "Cette note n'a pas de texte.",
     open: "Ouvert",
+    originLabel: "Origine",
+    linkedTitle: "Notes liées",
   },
   it: {
     title: "Missioni",
@@ -1102,5 +1108,7 @@ export const missionsMessages = defineMessages({
     lastChanged: ", modificata il {time}",
     noText: "Questa nota non ha testo.",
     open: "Aperta",
+    originLabel: "Origine",
+    linkedTitle: "Note collegate",
   },
 });

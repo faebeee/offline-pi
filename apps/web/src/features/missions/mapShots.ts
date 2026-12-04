@@ -1,4 +1,6 @@
 import type { Region, Waypoint } from "@outpost/api-client";
+import { translate } from "../../app/i18n";
+import { missionsMessages } from "./messages";
 import { LngLatBounds, Map as MapLibreMap } from "../../app/maplibre";
 import { allStyleUrl } from "../maps/lib";
 
@@ -106,14 +108,14 @@ export async function renderMapShots(
 
   try {
     await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("The map did not load.")), IDLE_TIMEOUT_MS);
+      const timer = setTimeout(() => reject(new Error(translate(missionsMessages)("mapNotLoaded"))), IDLE_TIMEOUT_MS);
       map.once("load", () => {
         clearTimeout(timer);
         resolve();
       });
       map.once("error", (e) => {
         clearTimeout(timer);
-        reject(e.error ?? new Error("The map did not load."));
+        reject(e.error ?? new Error(translate(missionsMessages)("mapNotLoaded")));
       });
     });
 

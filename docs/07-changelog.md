@@ -11,7 +11,14 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Added
+
+- **Languages**: the web app speaks English, Deutsch, Français and
+  Italiano. Each device picks the language its browser prefers; choose
+  another one in the account dialog or on the login screen (kept per
+  device). The documentation, the messages from the Pi (errors, check
+  results, sync summaries), the diagnostics report and the status strip
+  stay in English.
 
 ## 0.7.0 (2026-12-03)
 

@@ -49,6 +49,11 @@ theme button. It opens a dialog with:
   (at least 8 characters). Your other devices are logged out; this one
   stays logged in,
 - `Log out`.
+- `Language`: English, Deutsch, Français or Italiano, for this device
+  only. `Like this browser` follows the browser's language (English when
+  it is none of these). The login screen has the same choice. The documentation
+  and the messages that come from the Pi (errors, diagnostics results,
+  sync summaries) stay in English.
 
 ## Admins and users
 

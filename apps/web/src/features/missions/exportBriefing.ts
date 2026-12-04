@@ -2,7 +2,9 @@ import { filesCreateFolder, type Mission } from "@outpost/api-client";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { rawUrl } from "../files/upload";
+import { getLocale, translate } from "../../app/i18n";
 import { titleOf, type Draft } from "./lib";
+import { missionsMessages } from "./messages";
 import type { MapShots } from "./mapShots";
 import { BriefingSheet, type LinkedNote } from "./PrintBriefing";
 
@@ -13,7 +15,7 @@ const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", 
 
 /** "Supply run / Thun" -> "Supply run - Thun" (a valid Files name) */
 function fileTitle(title: string): string {
-  return title.replace(/[/\\\0-\x1f]/g, "-").replace(/^\.+/, "").replace(/\s+/g, " ").trim().slice(0, 80) || "Mission";
+  return title.replace(/[/\\\0-\x1f]/g, "-").replace(/^\.+/, "").replace(/\s+/g, " ").trim().slice(0, 80) || translate(missionsMessages)("mission");
 }
 
 /**
@@ -54,9 +56,9 @@ body { margin: 0; background: #e5e5e5; }
  */
 export function briefingHtml(sheet: { mission: Mission; draft: Draft; shots: MapShots | null; shotsError: string | null; notes: LinkedNote[] }): string {
   const body = renderToStaticMarkup(createElement(BriefingSheet, sheet));
-  const title = `${titleOf(sheet.draft)} · mission briefing`;
+  const title = translate(missionsMessages)("sheetFile", { title: titleOf(sheet.draft) });
   return `<!doctype html>
-<html lang="en">
+<html lang="${getLocale()}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
