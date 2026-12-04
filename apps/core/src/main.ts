@@ -17,8 +17,17 @@ import { polyglotServer } from './platform/tls/polyglot';
 import { httpsRedirect, serveCaCert } from './platform/tls/routes';
 import { TlsService } from './platform/tls/tls.service';
 import { serveWeb } from './platform/web/web';
+import { applyPendingRestore } from './domains/system/application/backup';
+import { outpostVersion } from './domains/system/application/backup.service';
+import { FILES_ROOT } from './domains/files/infrastructure/shared-folder';
+import { onRestartRequest } from './platform/runtime/restart';
+import { CORE_DATA_DIR } from './platform/storage/json-file';
 
 async function bootstrap() {
+  // a restore uploaded before the last restart (System screen, ./manage.sh
+  // restore): applied now, before any store reads its file
+  await applyPendingRestore({ core: CORE_DATA_DIR, files: FILES_ROOT, version: await outpostVersion() });
+
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     // Nest's console logger that also keeps the lines for the logs screen
     // (CORE_LOG_LEVEL sets the least severe level, default "log")
@@ -28,6 +37,8 @@ async function bootstrap() {
     bodyParser: false,
   });
   app.enableShutdownHooks();
+  // a restore restarts core: stop cleanly, Podman or systemd starts it again
+  onRestartRequest(() => app.close());
   // routes match exactly as written: "/API/users" is not "/api/users" (the
   // login rules compare normalized paths as well, auth.middleware.ts)
   app.getHttpAdapter().getInstance().set('case sensitive routing', true);

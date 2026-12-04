@@ -25,6 +25,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  BackupRequest,
+  BackupStatus,
   History,
   InstallPackageStatus,
   Liveness,
@@ -868,4 +870,331 @@ export const usePackageRemove = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getPackageRemoveMutationOptions(options), queryClient);
+    }
+    export const getBackupStatusUrl = () => {
+
+
+
+
+  return `/api/system/backup`
+}
+
+/**
+ * @summary The backup on the Pi (none, being made, ready, failed), the data's size and the last restore.
+ */
+export const backupStatus = async ( options?: Parameters<typeof apiFetch>[1]): Promise<BackupStatus> => {
+
+  return apiFetch<BackupStatus>(getBackupStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBackupStatusQueryKey = () => {
+    return [
+    `/api/system/backup`
+    ] as const;
+    }
+
+
+export const getBackupStatusQueryOptions = <TData = Awaited<ReturnType<typeof backupStatus>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof backupStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBackupStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof backupStatus>>> = ({ signal }) => backupStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof backupStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BackupStatusQueryResult = NonNullable<Awaited<ReturnType<typeof backupStatus>>>
+export type BackupStatusQueryError = ErrorType<unknown>
+
+
+/** @summary The backup on the Pi (none, being made, ready, failed), the data's size and the last restore. */
+export function useBackupStatus<TData = Awaited<ReturnType<typeof backupStatus>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof backupStatus>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof backupStatus>>,
+          TError,
+          Awaited<ReturnType<typeof backupStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The backup on the Pi (none, being made, ready, failed), the data's size and the last restore. */
+export function useBackupStatus<TData = Awaited<ReturnType<typeof backupStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof backupStatus>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof backupStatus>>,
+          TError,
+          Awaited<ReturnType<typeof backupStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The backup on the Pi (none, being made, ready, failed), the data's size and the last restore. */
+export function useBackupStatus<TData = Awaited<ReturnType<typeof backupStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof backupStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The backup on the Pi (none, being made, ready, failed), the data's size and the last restore. */
+export function useBackupStatus<TData = Awaited<ReturnType<typeof backupStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof backupStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBackupStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getBackupStartUrl = () => {
+
+
+
+
+  return `/api/system/backup`
+}
+
+/**
+ * @summary Makes a new backup (replaces the old one); progress through GET.
+ */
+export const backupStart = async (backupRequest: BackupRequest, options?: Parameters<typeof apiFetch>[1]): Promise<BackupStatus> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiFetch<BackupStatus>(getBackupStartUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(backupRequest)
+  }
+);}
+
+
+
+
+
+export const getBackupStartMutationKey = () => ['backupStart'] as const;
+
+export const getBackupStartMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof backupStart>>, TError,BackupStartMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof backupStart>>, TError,BackupStartMutationVariables, TContext> => {
+
+const mutationKey = getBackupStartMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof backupStart>>, BackupStartMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  backupStart(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BackupStartMutationResult = NonNullable<Awaited<ReturnType<typeof backupStart>>>
+    export type BackupStartMutationBody = BackupRequest
+    export type BackupStartMutationError = ErrorType<unknown>
+    export type BackupStartMutationVariables = {data: BackupRequest}
+
+    /** @summary Makes a new backup (replaces the old one); progress through GET. */
+export const useBackupStart = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof backupStart>>, TError,BackupStartMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof backupStart>>,
+        TError,
+        BackupStartMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBackupStartMutationOptions(options), queryClient);
+    }
+    export const getBackupRemoveUrl = () => {
+
+
+
+
+  return `/api/system/backup`
+}
+
+/**
+ * @summary Cancels a backup being made, or deletes the finished one.
+ */
+export const backupRemove = async ( options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getBackupRemoveUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getBackupRemoveMutationKey = () => ['backupRemove'] as const;
+
+export const getBackupRemoveMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof backupRemove>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof backupRemove>>, TError,void, TContext> => {
+
+const mutationKey = getBackupRemoveMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof backupRemove>>, void> = () => {
+
+
+          return  backupRemove(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BackupRemoveMutationResult = NonNullable<Awaited<ReturnType<typeof backupRemove>>>
+
+    export type BackupRemoveMutationError = ErrorType<unknown>
+
+
+    /** @summary Cancels a backup being made, or deletes the finished one. */
+export const useBackupRemove = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof backupRemove>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof backupRemove>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getBackupRemoveMutationOptions(options), queryClient);
+    }
+    export const getBackupCancelRestoreUrl = () => {
+
+
+
+
+  return `/api/system/backup/restore`
+}
+
+/**
+ * @summary Drops an uploaded restore that waits for a restart.
+ */
+export const backupCancelRestore = async ( options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getBackupCancelRestoreUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getBackupCancelRestoreMutationKey = () => ['backupCancelRestore'] as const;
+
+export const getBackupCancelRestoreMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof backupCancelRestore>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof backupCancelRestore>>, TError,void, TContext> => {
+
+const mutationKey = getBackupCancelRestoreMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof backupCancelRestore>>, void> = () => {
+
+
+          return  backupCancelRestore(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BackupCancelRestoreMutationResult = NonNullable<Awaited<ReturnType<typeof backupCancelRestore>>>
+
+    export type BackupCancelRestoreMutationError = ErrorType<unknown>
+
+
+    /** @summary Drops an uploaded restore that waits for a restart. */
+export const useBackupCancelRestore = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof backupCancelRestore>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof backupCancelRestore>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getBackupCancelRestoreMutationOptions(options), queryClient);
     }

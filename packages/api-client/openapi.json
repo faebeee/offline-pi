@@ -754,6 +754,116 @@
         ]
       }
     },
+    "/api/system/backup": {
+      "get": {
+        "operationId": "backupStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupStatus"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The backup on the Pi (none, being made, ready, failed), the data's size and the last restore.",
+        "tags": [
+          "system"
+        ]
+      },
+      "post": {
+        "operationId": "backupStart",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupStatus"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Makes a new backup (replaces the old one); progress through GET.",
+        "tags": [
+          "system"
+        ]
+      },
+      "delete": {
+        "operationId": "backupRemove",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Cancels a backup being made, or deletes the finished one.",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/system/backup/restore": {
+      "delete": {
+        "operationId": "backupCancelRestore",
+        "parameters": [
+          {
+            "name": "X-Pi-Monitor",
+            "in": "header",
+            "description": "must be \"1\" (CSRF guard)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Drops an uploaded restore that waits for a restart.",
+        "tags": [
+          "system"
+        ]
+      }
+    },
     "/api/maps/status": {
       "get": {
         "operationId": "mapsStatus",
@@ -5403,6 +5513,155 @@
           "mapAssets",
           "error"
         ]
+      },
+      "RestoreOutcome": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "at": {
+            "type": "number",
+            "description": "ms"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "why it failed (nothing was changed then)"
+          },
+          "warning": {
+            "type": "string",
+            "nullable": true,
+            "description": "some shared files could not be written (the rest was restored)"
+          },
+          "created": {
+            "type": "number",
+            "nullable": true,
+            "description": "ms, when the backup was made"
+          },
+          "instance": {
+            "type": "string",
+            "nullable": true,
+            "description": "the outpost's name in the backup"
+          },
+          "files": {
+            "type": "boolean",
+            "description": "the backup's shared files were restored too"
+          },
+          "keptAs": {
+            "type": "string",
+            "nullable": true,
+            "description": "the replaced data, kept in CORE_DATA_DIR under this name"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true,
+            "description": "who asked for it"
+          }
+        },
+        "required": [
+          "ok",
+          "at",
+          "error",
+          "warning",
+          "created",
+          "instance",
+          "files",
+          "keptAs",
+          "by"
+        ]
+      },
+      "BackupStatus": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "description": "none: no backup on the Pi; building: being made; ready: can be downloaded; failed: see error",
+            "enum": [
+              "ready",
+              "failed",
+              "none",
+              "building"
+            ],
+            "type": "string"
+          },
+          "progress": {
+            "type": "number",
+            "nullable": true,
+            "description": "0 to 1 while building"
+          },
+          "fileName": {
+            "type": "string",
+            "nullable": true,
+            "description": "e.g. outpost-backup-outpost-pi-2026-12-04-1530.zip"
+          },
+          "size": {
+            "type": "number",
+            "nullable": true,
+            "description": "bytes of the finished backup"
+          },
+          "createdAt": {
+            "type": "number",
+            "nullable": true,
+            "description": "ms"
+          },
+          "files": {
+            "type": "boolean",
+            "description": "the shared files are inside"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          },
+          "coreBytes": {
+            "type": "number",
+            "description": "bytes now in the data folder (accounts, notes, ...), about what a backup holds"
+          },
+          "filesBytes": {
+            "type": "number",
+            "description": "bytes in the shared folder"
+          },
+          "canRestart": {
+            "type": "boolean",
+            "description": "core starts itself again after a restore is uploaded (false: run ./start.sh)"
+          },
+          "restorePending": {
+            "type": "boolean",
+            "description": "a restore is uploaded and waits for core's next start"
+          },
+          "lastRestore": {
+            "nullable": true,
+            "description": "the last restore, if any",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RestoreOutcome"
+              }
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "progress",
+          "fileName",
+          "size",
+          "createdAt",
+          "files",
+          "error",
+          "coreBytes",
+          "filesBytes",
+          "canRestart",
+          "restorePending",
+          "lastRestore"
+        ]
+      },
+      "BackupRequest": {
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": "boolean",
+            "description": "also the shared folder (Files); can be large"
+          }
+        }
       },
       "PmtilesStatus": {
         "type": "object",

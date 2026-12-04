@@ -38,6 +38,7 @@ lib/run-core.sh          # process mode: runs core with .env's settings (outpost
 lib/modules.sh           # module registry for the scripts, hooks, core_api
 lib/migrate.sh           # adopts the old per-app layout, offline-pi -> outpost
 lib/update.sh            # update.sh: git checks, versions, incoming changes, new settings
+lib/backup.sh            # manage.sh backup / restore (through core; restore applied at core start)
 lib/modules/<name>.sh    # per-module hooks (configure, post_build, manage, ...)
 package.json             # npm workspaces root (apps/*, apps/maps/*, packages/*)
 package-lock.json        # the one lockfile of every JS workspace
@@ -595,6 +596,22 @@ then sources `lib/common.sh` (and what else it needs).
   git is missing (`lib/common.sh`, `lib/runtime.sh`), the runtime default
   (`install_choose_runtime`), `maps_configure` copies the fonts. What it
   adds to a checkout is gitignored and dockerignored.
+- **Backup and restore** (System screen, `./manage.sh backup|restore`;
+  `domains/system/application/backup.ts`, `backup.service.ts`): a zip of
+  `CORE_DATA_DIR` (`core/`, minus `cli.token`, `setup.code`, `package/`,
+  `backup/`, `restore/`, `before-restore-*`, tmp/broken files), the Files
+  folder with `files` (`files/`), `.env` as `outpost.env` (never
+  restored) and `.outpost-backup` (`FORMAT`, version, date). A restore is
+  staged as `CORE_DATA_DIR/restore/pending.zip` (upload checked by
+  `inspectBackup`, or put there by the script) and applied by
+  `applyPendingRestore` in `main.ts` **before the app is created**, so no
+  store holds its file: the old data is renamed to
+  `before-restore-<time>/` and moved back on failure; the outcome goes to
+  `restore/result.json`. Core restarts itself only when Podman or systemd
+  will start it again (`platform/runtime/restart.ts`, exit 75). A new file
+  in `CORE_DATA_DIR` is in backups automatically; one that is local to the
+  device goes into `coreLocal()`. Zips are read by
+  `platform/storage/zip-reader.ts` (checks CRCs; `safeEntryPath` for names).
 - **`stop.sh`**: stops the running `outpost-*` containers, core first (so
   it can't start a module meanwhile), with plain `podman stop`: nothing is
   removed and `modules.json` is untouched, so `./start.sh` restores the
@@ -639,7 +656,7 @@ then sources `lib/common.sh` (and what else it needs).
   scripts parse their config with an allow-list of keys
   (`read_config` in `hotspot-fallback.sh`). Core writes to `CORE_DATA_DIR` (`modules.json`, `history.json`,
   `board.json`, `supplies.json`, `users.json`, `sessions.json`,
-  `cli.token`, `update.json`, `instance.json`, `sync/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `device-names.json`, `activity.json`, `places.json`) and the Files folder (`FILES_DATA_DIR`),
+  `cli.token`, `update.json`, `instance.json`, `sync/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `device-names.json`, `activity.json`, `places.json`, `backup/`, `restore/`, `before-restore-*/`) and the Files folder (`FILES_DATA_DIR`),
   and the folders of the modules it serves (`MAPS_DATA_DIR`,
   `MAPS_ASSETS_DIR`, `KNOWLEDGE_CONTENT_DIR`, `NETWORK_DATA_DIR`).
 - Every compose call goes through `compose` in `lib/common.sh`, which adds

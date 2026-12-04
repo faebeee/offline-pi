@@ -3,6 +3,8 @@
 # module's own commands (lib/modules/<module>.sh, <name>_manage).
 set -euo pipefail
 
+# where it was called from: backup/restore paths are relative to it
+CALLER_DIR="$PWD"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 ROOT_DIR="$SCRIPT_DIR"
@@ -15,6 +17,8 @@ source "$ROOT_DIR/lib/modules.sh"
 source "$ROOT_DIR/lib/autostart.sh"
 # shellcheck source=lib/runtime.sh
 source "$ROOT_DIR/lib/runtime.sh"
+# shellcheck source=lib/backup.sh
+source "$ROOT_DIR/lib/backup.sh"
 load_module_hooks
 
 usage() {
@@ -28,6 +32,10 @@ Usage: ./manage.sh <command> [args]
   users                       the accounts that can log in, and their role
   users reset-password NAME   set a new password (e.g. the admin's, when forgotten)
   users setup-code            the code for creating the admin account (first run)
+  backup [--files] [DEST]     back up accounts, notes, missions, ... (and the shared
+                              files with --files) and copy the zip to DEST
+  restore FILE                restore a backup (Outpost restarts; the replaced data
+                              is kept in the data folder)
 
 Module commands:
 USAGE
@@ -168,6 +176,15 @@ case "${1:-}" in
     podman logs -f "outpost-$target"
     ;;
   users) require_env; shift; cmd_users "$@" ;;
+  backup|restore)
+    require_env
+    cmd="$1"
+    shift
+    rc=0
+    "cmd_$cmd" "$@" || rc=$?
+    [[ $rc -ne 2 ]] || usage
+    exit "$rc"
+    ;;
   autostart)
     case "${2:-status}" in
       on) require_env; ensure_linger; autostart_enable ;;

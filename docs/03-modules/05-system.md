@@ -72,6 +72,7 @@ into it.
 | Connections | Open ports and active network connections |
 | System | Hostname, model, OS, kernel, architecture, uptime, processes and the time of the last reading |
 | Version | The installed version, the newest release, when the update check last reached GitHub and its last error. CHECK NOW asks at once; WHAT'S NEW shows the release notes. See [Updating](../04-operations/02-updating.md#the-update-banner) |
+| Backup | A zip of the accounts, notes, missions and everything else you can't download again, and restoring one. See below |
 | Install on another device | A zip of this Outpost without its data, to install it on a new device without internet. See below |
 | Power events | When under-voltage, throttling, frequency capping or the soft temperature limit started and ended: the latest 5, newest first. ALL opens a window with every recorded event (up to 200) |
 
@@ -90,6 +91,34 @@ Optional modules have START and STOP buttons. STOP asks for a second press
 (CONFIRM STOP within 4 seconds). Core's own row says `This app`. This works
 like the switches on [Home](01-home.md), and only admins can use the
 buttons.
+
+### Backup
+
+MAKE BACKUP writes a zip of everything Outpost keeps that you can't
+download again: accounts, notes, missions, places, the board, supplies,
+sync pairings, the HTTPS certificate authority and the other settings in
+`CORE_DATA_DIR`. With *Include the shared files* it also holds the Files
+folder (its size is shown next to the box). DOWNLOAD BACKUP saves it; keep
+it on another disk. The zip is made next to the data
+(`CORE_DATA_DIR/backup/`); MAKE A NEW BACKUP replaces it, DELETE frees the
+space. Map regions and books are not inside.
+
+Keep the file private: it holds the password hashes, the pairing secrets
+of other outposts, the Wi-Fi password of Connect and the certificate
+authority's key.
+
+RESTORE A BACKUP takes such a zip (CHOOSE A BACKUP, then hold RESTORE).
+Outpost checks it first: a file that is not an Outpost backup, is damaged,
+or comes from a newer Outpost is refused and nothing changes. Then Outpost
+restarts and replaces its data with the backup's; the page loads again by
+itself, and you log in with an account from the backup. The data it
+replaced stays in the data folder (`before-restore-<time>/`, the last two
+are kept). Shared files in the backup are written over; other shared files
+stay. *Last restore* shows when that happened. Where Outpost runs without
+a service manager that would start it again, the card says so: run
+`./start.sh` on the device to finish. More in
+[Backup and restore](../04-operations/03-backup-and-restore.md). Admins
+only; both are listed in the activity log.
 
 ### Install on another device
 

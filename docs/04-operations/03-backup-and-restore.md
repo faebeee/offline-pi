@@ -1,8 +1,9 @@
 # Backup and restore
 
-Outpost has no backup command. A backup is a copy of two things: the
-settings file `.env` and the data directories. This page says which data
-you cannot get back and how to copy it by hand.
+Outpost makes a backup of everything you can't download again: on the
+System screen (admins) or with `./manage.sh backup`. It is one zip file;
+keep it on another disk than the Pi's. This page says what is inside, how
+to make one, how to restore it, and how to copy the data by hand.
 
 ## What to back up
 
@@ -38,73 +39,95 @@ grep '_DIR=' .env
 
 ## Make a backup
 
-Core saves its files whole on every change (a copy never catches half a
-file), but a download in progress keeps writing. For a copy that matches
-one moment, stop Outpost first and start it again afterwards:
+On the System screen, card *Backup*: MAKE BACKUP, then DOWNLOAD BACKUP. Tick
+*Include the shared files* to have the Files folder inside too.
+
+On the Pi, in the project folder:
+
+```sh
+./manage.sh backup /media/usb            # into a folder (a USB stick)
+./manage.sh backup --files /media/usb    # with the shared files
+./manage.sh backup                       # only on the Pi: prints where it is
+```
+
+The zip (`outpost-backup-<name>-<date>.zip`) holds:
+
+- `core/`: everything in `CORE_DATA_DIR` the table above marks **No** or
+  *Recommended*, and the rest of it (history, activity log, module
+  switches), except the local token, the setup code and earlier backups;
+- `files/`: the shared files, with `--files` (or the box ticked);
+- `outpost.env`: your `.env`, for reference (a restore never applies it);
+- `README.txt` and `.outpost-backup` (version, date, name).
+
+Map regions, map fonts and books are not inside: download them again, or
+copy `MAPS_DATA_DIR` and `KNOWLEDGE_CONTENT_DIR` by hand (below), or bring
+them over from another outpost with [Sync](../03-modules/15-sync.md).
+
+Keep the backup private: it holds the password hashes, the pairing secrets
+of other outposts, the Wi-Fi password of Connect and the HTTPS certificate
+authority's key. Only one backup is kept on the Pi; a new one replaces it.
+
+## Restore a backup
+
+On the System screen: *Restore a backup*, CHOOSE A BACKUP, hold RESTORE.
+On the Pi:
+
+```sh
+./manage.sh restore /media/usb/outpost-backup-outpost-pi-2026-12-04-1530.zip
+```
+
+Either way Outpost checks the file first and refuses one that is not an
+Outpost backup, is damaged, or was made by a newer Outpost (update this one
+first). Then Outpost restarts, and before anything else core:
+
+1. moves everything now in `CORE_DATA_DIR` to
+   `CORE_DATA_DIR/before-restore-<time>/` (the last two are kept);
+2. unpacks the backup's `core/` in its place;
+3. writes the backup's shared files into the Files folder, over files of
+   the same name; other shared files stay.
+
+If unpacking fails half way, the old data is moved back and nothing is
+changed. The outcome is on the System screen (*Last restore*), in the
+activity log and in core's log (`./manage.sh logs`, lines with
+`[restore]`).
+
+After a restore, log in with an account from the backup. The device is
+then the outpost of the backup, with its name and sync pairings: don't run
+the old device on the same network at the same time.
+
+## Onto a new SD card
+
+1. Install Outpost on the new card as usual (see
+   [Install](../02-installation/01-install.md)); you don't need to create
+   the admin account.
+2. Restore the backup: `./manage.sh restore <file>`, or open the web app,
+   create a temporary admin, and use the System screen.
+3. Download the map regions and books again, or copy them by hand (below).
+
+## Copy by hand
+
+The data folders are plain folders. To copy them yourself (also the map
+regions and books, which a backup leaves out), stop Outpost first, so the
+copy matches one moment:
 
 ```sh
 ./stop.sh
-```
-
-Then copy `.env` and the directories to another disk, for example a USB
-stick mounted at `/media/backup`:
-
-```sh
 mkdir -p /media/backup/outpost
 cp .env /media/backup/outpost/
 rsync -a --no-perms --no-owner --no-group /path/to/core/ /media/backup/outpost/core/
 rsync -a --no-perms --no-owner --no-group /path/to/maps/ /media/backup/outpost/maps/
-```
-
-Replace `/path/to/...` with the paths from `.env`. The `--no-perms
---no-owner --no-group` options make the copy work on exFAT drives too.
-`CORE_DATA_DIR` holds the accounts, notes, places and everything else you
-can't download again; it is small. `MAPS_DATA_DIR` holds the map regions
-and can be large: keeping them saves downloading them again, which matters
-when there is no internet. Copy `KNOWLEDGE_CONTENT_DIR` the same way if you
-want the books.
-
-Start Outpost again afterwards:
-
-```sh
 ./start.sh
 ```
 
-## Restore onto a new SD card
-
-1. Set up the new card with the operating system, as for a first
-   installation.
-2. Clone the project:
-
-   ```sh
-   git clone https://github.com/faebeee/offline-pi.git
-   cd outpost
-   ```
-
-3. Copy the backed-up `.env` into the project folder.
-4. Copy the data directories back. The easiest is to put them where `.env`
-   expects them. If the paths are relative (`./data/...`), they are inside
-   the project folder; if they point at an SSD that you kept, they may
-   already be there.
-5. Run `./install.sh`. It finds the existing `.env`, keeps your answers as
-   defaults and asks for every data directory again. If you put the data
-   somewhere else, give the new location here.
-6. `install.sh` gets everything and starts Outpost. Maps downloads its
-   fonts and sprites at its first start (when online) if you did not
-   restore `MAPS_ASSETS_DIR`.
-
-Some values in `.env` describe the old system (`PODMAN_SOCKET`,
-`PODMAN_GRAPH_ROOT`, `VCIO_DEVICE`); `install.sh` detects them again on every
-run.
-
-Which modules were switched off is stored in `CORE_DATA_DIR/modules.json`.
-Without it every installed module is switched on.
-
-The accounts come back with `CORE_DATA_DIR/users.json`. Without it, open
-the web app right after the start and create the admin account again (see
-[Users and login](../03-modules/14-users.md)). The files in `CORE_DATA_DIR`
-that hold accounts and logins can only be read by the user who runs
-Outpost; copy them as that user.
+Replace `/path/to/...` with the paths from `.env` (`grep '_DIR=' .env`).
+The `--no-perms --no-owner --no-group` options make the copy work on exFAT
+drives too. To restore such a copy onto a new card: clone the project, put
+`.env` and the folders back where `.env` expects them, and run
+`./install.sh`; it keeps your answers as defaults and asks for every data
+directory again. Some values in `.env` describe the old system
+(`PODMAN_SOCKET`, `PODMAN_GRAPH_ROOT`, `VCIO_DEVICE`); `install.sh` detects
+them again. The files in `CORE_DATA_DIR` that hold accounts and logins can
+only be read by the user who runs Outpost; copy them as that user.
 
 ## See also
 

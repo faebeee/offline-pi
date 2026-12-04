@@ -174,5 +174,12 @@ radio_configure() {
   request body goes through stdin, never on the command line.
 - `./manage.sh users` and `users reset-password NAME` manage accounts
   through the same API (`ui_secret` for the password).
+- `./manage.sh backup [--files] [DEST]` (`lib/backup.sh`) asks core for a
+  backup (`POST /api/system/backup`), waits for it and copies the file core
+  wrote in `CORE_DATA_DIR/backup/`. `./manage.sh restore FILE` needs no
+  API: it stops Outpost, puts the zip at `CORE_DATA_DIR/restore/pending.zip`
+  and starts it again; core applies it at its start
+  (`applyPendingRestore`, before any store loads) and writes
+  `restore/result.json`, which the script reports.
 - Every installer has an uninstaller that reverses it, also for host
   utilities like `host/hotspot-pi`.

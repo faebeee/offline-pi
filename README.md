@@ -135,6 +135,8 @@ The data stays where it was.
 ./manage.sh autostart off       # don't start at boot (on|off|status)
 ./manage.sh users               # the accounts and their roles
 ./manage.sh users reset-password admin  # forgotten password: set a new one
+./manage.sh backup /media/usb   # back up accounts, notes, ... (--files: shared files too)
+./manage.sh restore FILE.zip    # restore a backup (the replaced data is kept)
 ./manage.sh knowledge list      # module commands, see ./manage.sh help
 ```
 

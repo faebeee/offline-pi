@@ -13,6 +13,14 @@ under **Unreleased**.
 
 ### Added
 
+- **Backup and restore**: the System screen (admins) makes a backup, a zip
+  of everything you can't download again: accounts, notes, missions,
+  places, board, supplies, sync pairings, the HTTPS certificate and the
+  other settings, optionally with the shared files. Restoring one checks
+  it, restarts Outpost and keeps the replaced data in the data folder
+  (`before-restore-<time>/`). On the Pi: `./manage.sh backup [--files]
+  [DEST]` and `./manage.sh restore FILE`. Map regions and books are not
+  inside. See Backup and restore.
 - **Languages**: the web app speaks English, Deutsch, Français and
   Italiano. Each device picks the language its browser prefers; choose
   another one in the account dialog or on the login screen (kept per

@@ -21,6 +21,7 @@ import {
 } from "./format";
 import { LineChart, type Range, type Series } from "./LineChart";
 import { PowerEventsCard } from "./PowerEvents";
+import { BackupCard } from "./BackupCard";
 import { PackageCard } from "./PackageCard";
 import { UpdateCard } from "./update";
 import { Bar, Kv, Notice, Readout, SignalBars, SmBadge } from "./parts";
@@ -573,6 +574,7 @@ function Dashboard({
         </article>
 
         <UpdateCard />
+        <BackupCard />
         <PackageCard />
         <PowerEventsCard events={events} />
       </div>

@@ -57,6 +57,9 @@ export const usersMessages = defineMessages({
     "act.library.selection": "changed the library's selection ({t})",
     "act.assistant.instructions": "changed the Assistant's instructions",
     "act.system.package": "made an install package ({t})",
+    "act.system.backup": "made a backup ({t})",
+    "act.system.restore": "restored a backup ({t})",
+    "act.system.restore-failed": "tried to restore a backup: {t}",
     piScripts: "The Pi's scripts",
     activityIntro:
       "Who logged in (and failed to), changes to accounts, devices, modules and sync, and what was deleted. Kept on the Pi for 180 days, at most 5000 entries.",
@@ -183,6 +186,9 @@ export const usersMessages = defineMessages({
     "act.library.selection": "hat die Auswahl der Bibliothek geändert ({t})",
     "act.assistant.instructions": "hat die Anweisungen des Assistenten geändert",
     "act.system.package": "hat ein Installationspaket erstellt ({t})",
+    "act.system.backup": "hat eine Sicherung erstellt ({t})",
+    "act.system.restore": "hat eine Sicherung wiederhergestellt ({t})",
+    "act.system.restore-failed": "wollte eine Sicherung wiederherstellen: {t}",
     piScripts: "Die Skripte des Pi",
     activityIntro:
       "Wer sich angemeldet hat (oder es versucht hat), Änderungen an Konten, Geräten, Modulen und Sync, und was gelöscht wurde. Bleibt 180 Tage auf dem Pi, höchstens 5000 Einträge.",
@@ -309,6 +315,9 @@ export const usersMessages = defineMessages({
     "act.library.selection": "a changé la sélection de la bibliothèque ({t})",
     "act.assistant.instructions": "a changé les instructions de l'Assistant",
     "act.system.package": "a créé un paquet d'installation ({t})",
+    "act.system.backup": "a créé une sauvegarde ({t})",
+    "act.system.restore": "a restauré une sauvegarde ({t})",
+    "act.system.restore-failed": "a tenté de restaurer une sauvegarde : {t}",
     piScripts: "Les scripts du Pi",
     activityIntro:
       "Qui s'est connecté (ou a échoué), les changements de comptes, d'appareils, de modules et de synchro, et ce qui a été supprimé. Conservé 180 jours sur le Pi, 5000 entrées au plus.",
@@ -435,6 +444,9 @@ export const usersMessages = defineMessages({
     "act.library.selection": "ha cambiato la selezione della biblioteca ({t})",
     "act.assistant.instructions": "ha cambiato le istruzioni dell'Assistente",
     "act.system.package": "ha creato un pacchetto di installazione ({t})",
+    "act.system.backup": "ha creato un backup ({t})",
+    "act.system.restore": "ha ripristinato un backup ({t})",
+    "act.system.restore-failed": "ha provato a ripristinare un backup: {t}",
     piScripts: "Gli script del Pi",
     activityIntro:
       "Chi ha effettuato l'accesso (o non ci è riuscito), modifiche ad account, dispositivi, moduli e sincronizzazione, e cosa è stato eliminato. Conservato sul Pi per 180 giorni, al massimo 5000 voci.",

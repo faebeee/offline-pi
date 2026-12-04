@@ -72,6 +72,9 @@ export function cleanParts(path: string): string[] {
 
 const exists = (p: string) => lstat(p).then(() => true, () => false);
 
+/** The shared folder on disk (FILES_DIR in core's container; ./data/files in development). */
+export const FILES_ROOT = process.env.FILES_DIR ?? join(process.cwd(), 'data', 'files');
+
 /**
  * The shared folder (FILES_DATA_DIR on the host, FILES_DIR in core's
  * container). Every path the API takes is relative to it, "/"-separated,
@@ -82,7 +85,7 @@ const exists = (p: string) => lstat(p).then(() => true, () => false);
 @Injectable()
 export class SharedFolder implements OnModuleInit {
   private readonly logger = new Logger('SharedFolder');
-  readonly root = process.env.FILES_DIR ?? join(process.cwd(), 'data', 'files');
+  readonly root = FILES_ROOT;
   readonly maxUploadBytes = (Number(process.env.FILES_MAX_UPLOAD_MB) || 4096) * MB;
   readonly minFreeBytes = (Number(process.env.FILES_MIN_FREE_MB) || 1024) * MB;
   private rootReal = this.root;
