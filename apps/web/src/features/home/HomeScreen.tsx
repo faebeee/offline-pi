@@ -20,6 +20,7 @@ import { describe } from "../modules/describe";
 import { useModules } from "../modules/useModules";
 import { UpdateBanner } from "../system/update";
 import "./home.css";
+import { useAlertText } from "./alertText";
 import { linkProps, LogPanel } from "./LogPanel";
 import { homeMessages } from "./messages";
 import { SituationMap } from "./SituationMap";
@@ -51,6 +52,8 @@ export function HomeScreen() {
   const refresh = () => void qc.invalidateQueries({ queryKey: getDashboardGetQueryKey() });
   useSocketEvent("/notes", "changed", refresh);
   useSocketEvent("/missions", "changed", refresh);
+  useSocketEvent("/board", "changed", refresh);
+  useSocketEvent("/supplies", "changed", refresh);
   const alertText = useAlertText();
 
   const installed = (data?.modules ?? []).filter((m) => m.installed && (isAdmin || !m.adminOnly));
@@ -186,28 +189,6 @@ function StatusBar({ d, alerts, apps }: { d: Dashboard; alerts: Alert[]; apps: M
       )}
     </section>
   );
-}
-
-/** The sentence for an item of core's digest. */
-function useAlertText() {
-  const t = useT(homeMessages);
-  return (a: AttentionItem): string => {
-    switch (a.kind) {
-      case "supplies.expired":
-      case "supplies.expiring":
-      case "supplies.low":
-      case "board.needs":
-        return t(a.kind, { count: a.value });
-      case "supplies.water":
-        return t(a.kind, { days: formatNumber(a.value, undefined, { maximumFractionDigits: 1 }) });
-      case "mission.active":
-        return t(a.kind, { name: a.name ?? "" });
-      case "mission.soon":
-        return t(a.kind, { name: a.name ?? "", when: a.at ? formatDate(a.at, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "" });
-      default:
-        return t(a.kind, { value: a.value });
-    }
-  };
 }
 
 /** What needs a look, most urgent first; "All clear" when nothing does. */

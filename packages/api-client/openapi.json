@@ -10573,17 +10573,28 @@
           "kind": {
             "type": "string",
             "enum": [
-              "power",
               "board.posted",
               "board.updated",
               "board.done",
+              "board.reopened",
+              "board.deleted",
               "mission.created",
+              "mission.status",
               "mission.updated",
+              "mission.deleted",
               "note.created",
               "note.updated",
+              "note.deleted",
+              "power",
+              "supply.added",
               "supply.updated",
+              "supply.used",
+              "supply.restocked",
+              "supply.deleted",
               "place.added",
               "place.updated",
+              "place.deleted",
+              "sync.received",
               "activity"
             ]
           },
@@ -10599,15 +10610,19 @@
           "detail": {
             "type": "string",
             "nullable": true,
-            "description": "more about it: a post's kind (notice, need, ...), a mission's status,\na power event (\"under-voltage:on\"), an activity's action (\"files.delete\")"
+            "description": "more about it: a post's kind (notice, need, ...), a mission's status,\nwhat is left of a supply (\"12 l\"), how many notes went with a deleted\none, what a sync brought (\"board:<new>:<changed>:<deleted>\"), a power\nevent (\"under-voltage:on\"), an activity's action (\"files.delete\")"
+          },
+          "count": {
+            "type": "number",
+            "description": "how often in a row (a note saved while typing, a supply used tap by tap)"
           },
           "tone": {
             "type": "string",
             "enum": [
               "info",
-              "ok",
               "crit",
-              "cau"
+              "cau",
+              "ok"
             ]
           },
           "link": {
@@ -10623,6 +10638,7 @@
           "title",
           "by",
           "detail",
+          "count",
           "tone",
           "link"
         ]
@@ -10646,10 +10662,10 @@
             "type": "string",
             "description": "ok, cau, crit; off: no reading (not a Pi, check switched off)",
             "enum": [
-              "off",
-              "ok",
               "crit",
-              "cau"
+              "cau",
+              "ok",
+              "off"
             ]
           },
           "value": {
@@ -10710,9 +10726,9 @@
             "type": "string",
             "description": "the worst of the checks",
             "enum": [
-              "ok",
               "crit",
-              "cau"
+              "cau",
+              "ok"
             ]
           },
           "checks": {
@@ -10891,6 +10907,27 @@
           "supplies"
         ]
       },
+      "BoardChanged": {
+        "type": "object",
+        "properties": {
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "deleted": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "changed",
+          "deleted"
+        ]
+      },
       "MissionsChanged": {
         "type": "object",
         "properties": {
@@ -10925,6 +10962,27 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          }
+        },
+        "required": [
+          "changed",
+          "deleted"
+        ]
+      },
+      "SuppliesChanged": {
+        "type": "object",
+        "properties": {
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "deleted": {
+            "type": "array",
+            "items": {
+              "type": "number"
             }
           }
         },

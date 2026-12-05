@@ -502,6 +502,93 @@ a {
   border-left: 1px solid var(--line);
 }
 
+/* Addition (DESIGN.md changelog 1.16): on a phone the bar holds Home, the
+   first apps and Menu; the rest is in the menu's sheet. .is-wide: in the
+   bar from 600 px, .is-overflow: only in the rail (from 900 px). */
+button.nav-item {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+@media (max-width: 899px) {
+  .nav > .nav-item.is-overflow {
+    display: none;
+  }
+
+  /* the bar's own order (--bar-order, set per app); Home first, Menu last */
+  .nav > .nav-item {
+    order: var(--bar-order, -1);
+  }
+
+  .nav > .nav-menu {
+    order: 99;
+  }
+
+  .nav-menu {
+    border-left: 1px solid var(--line);
+  }
+
+  /* the screen shown is one of the menu's */
+  .nav-menu.has-current {
+    color: var(--acc-ink);
+    box-shadow: inset 0 2px 0 var(--acc);
+  }
+}
+
+@media (max-width: 599px) {
+  .nav > .nav-item.is-wide {
+    display: none;
+  }
+
+  .nav-menu.has-current-wide {
+    color: var(--acc-ink);
+    box-shadow: inset 0 2px 0 var(--acc);
+  }
+}
+
+@media (min-width: 600px) {
+  /* in the bar now: not in the sheet */
+  .nav-sheet .nav-item.is-wide,
+  .nav-sheet-group.is-wide-only {
+    display: none;
+  }
+}
+
+/* the menu's sheet: groups of tiles, three to a row */
+.nav-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.nav-sheet-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.nav-sheet-group .label {
+  margin: 0;
+}
+
+.nav-sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.nav-sheet .nav-item {
+  height: 76px;
+  border: 1px solid var(--line);
+  background: var(--s1);
+}
+
+.nav-sheet .nav-item[aria-current="page"] {
+  border-color: var(--acc);
+  box-shadow: none;
+}
+
 /* tablets and desktop: the bottom nav becomes a left rail */
 @media (min-width: 900px) {
   .frame-body {
@@ -522,6 +609,10 @@ a {
   .nav-item {
     height: 76px;
     flex: none;
+  }
+
+  .nav-menu {
+    display: none;
   }
 
   /* apps at the top of the rail, the system group at the bottom */

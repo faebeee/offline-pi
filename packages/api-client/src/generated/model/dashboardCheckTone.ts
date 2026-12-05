@@ -13,8 +13,8 @@ export type DashboardCheckTone = typeof DashboardCheckTone[keyof typeof Dashboar
 
 
 export const DashboardCheckTone = {
-  off: 'off',
-  ok: 'ok',
   crit: 'crit',
   cau: 'cau',
+  ok: 'ok',
+  off: 'off',
 } as const;

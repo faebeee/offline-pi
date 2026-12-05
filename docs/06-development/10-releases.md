@@ -62,7 +62,8 @@ git config --global user.signingkey ~/.ssh/id_ed25519.pub
 ```
 
 Add the public key to `.github/release-signers` as
-`<email> namespaces="git" <public key>` and commit it **before** the first
+`<name or email> namespaces="git" <public key>` (the key is what counts;
+a name keeps your address out of the repository) and commit it **before** the first
 signed release: a Pi checks a release against the keys of the version it
 runs now, so a new key works from the release after the one that adds it.
 To retire a key, add the new one in one release and remove the old one in

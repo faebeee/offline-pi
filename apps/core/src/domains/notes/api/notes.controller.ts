@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, Headers, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
 import { ActivityStore } from '../../../platform/activity/activity.store';
+import { JournalStore } from '../../../platform/journal/journal.store';
 import type { Request } from 'express';
 import { ApiHeader, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../platform/auth/current-user.decorator';
@@ -19,6 +20,7 @@ export class NotesController {
   constructor(
     private readonly notes: NotesStore,
     private readonly activity: ActivityStore,
+    private readonly journal: JournalStore,
   ) {}
 
   /** Every note without its body (the tree: parentId), by title. */
@@ -36,22 +38,28 @@ export class NotesController {
   /** Add a note (inside another one with parentId). */
   @Post()
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  create(@Body() body: CreateNoteRequest, @Headers('x-pi-monitor') pm: string | undefined, @CurrentUser() user: SessionUser | undefined): Promise<Note> {
+  async create(@Body() body: CreateNoteRequest, @Headers('x-pi-monitor') pm: string | undefined, @CurrentUser() user: SessionUser | undefined, @Req() req: Request): Promise<Note> {
     assertCsrf(pm);
-    return this.notes.create(body, user);
+    const n = await this.notes.create(body, user);
+    this.journal.record(req, { kind: 'note.created', title: n.title, ref: `note:${n.id}`, link: `/notes?id=${n.id}` });
+    return n;
   }
 
   /** Change the title or body, move it, or switch sharing (sync). */
   @Patch(':id')
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  update(
+  async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateNoteRequest,
     @Headers('x-pi-monitor') pm: string | undefined,
     @CurrentUser() user: SessionUser | undefined,
+    @Req() req: Request,
   ): Promise<Note> {
     assertCsrf(pm);
-    return this.notes.update(id, body, user);
+    const n = await this.notes.update(id, body, user);
+    // saved while typing: one line per note and person, counted up (COALESCE_S)
+    this.journal.record(req, { kind: 'note.updated', title: n.title, ref: `note:${n.id}`, link: `/notes?id=${n.id}` });
+    return n;
   }
 
   /** Delete the note and every note inside it. */
@@ -68,5 +76,6 @@ export class NotesController {
     const title = this.notes.get(id, user).title || 'Untitled';
     const n = await this.notes.remove(id, user);
     this.activity.record(req, 'notes.delete', n > 1 ? `${title} (and ${n - 1} inside)` : title);
+    this.journal.record(req, { kind: 'note.deleted', title, detail: n > 1 ? String(n - 1) : null, ref: `note:${id}` });
   }
 }

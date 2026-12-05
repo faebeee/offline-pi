@@ -1,5 +1,7 @@
 import { ConflictException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { Subject } from 'rxjs';
 import { JsonFile } from '../../../platform/storage/json-file';
+import type { SuppliesChanged } from '../domain/supplies.dto';
 import {
   CATEGORIES,
   type Category,
@@ -127,7 +129,7 @@ export class SuppliesStore implements OnModuleInit {
       updatedAt: now(),
     };
     this.data.items.push(item);
-    await this.save();
+    await this.save({ changed: [item.id], deleted: [] });
     return this.view(item);
   }
 
@@ -140,7 +142,7 @@ export class SuppliesStore implements OnModuleInit {
       if (body[key] !== undefined) (item as Record<string, unknown>)[key] = body[key] ?? null;
     }
     item.updatedAt = now();
-    await this.save();
+    await this.save({ changed: [item.id], deleted: [] });
     return this.view(item);
   }
 
@@ -149,14 +151,14 @@ export class SuppliesStore implements OnModuleInit {
     const item = this.find(id);
     item.quantity = Math.max(0, item.quantity + delta);
     item.updatedAt = now();
-    await this.save();
+    await this.save({ changed: [item.id], deleted: [] });
     return this.view(item);
   }
 
   async remove(id: number): Promise<void> {
     this.find(id);
     this.data.items = this.data.items.filter((i) => i.id !== id);
-    await this.save();
+    await this.save({ changed: [], deleted: [id] });
   }
 
   settings(): SuppliesSettings {
@@ -167,7 +169,8 @@ export class SuppliesStore implements OnModuleInit {
     for (const key of Object.keys(DEFAULT_SETTINGS) as (keyof SuppliesSettings)[]) {
       if (body[key] !== undefined) this.data.settings[key] = body[key]!;
     }
-    await this.save();
+    // the settings change every item's state (expiring, water days): reload everything
+    await this.save({ changed: [], deleted: [] });
     return this.settings();
   }
 
@@ -177,7 +180,11 @@ export class SuppliesStore implements OnModuleInit {
     return item;
   }
 
-  private save(): Promise<void> {
-    return this.file.save(this.data);
+  /** After every change that is saved: what changed (both lists empty: reload everything). */
+  readonly changes$ = new Subject<SuppliesChanged>();
+
+  private async save(change: SuppliesChanged | null = null): Promise<void> {
+    await this.file.save(this.data);
+    if (change) this.changes$.next(change);
   }
 }

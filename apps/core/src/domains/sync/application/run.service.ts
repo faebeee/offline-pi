@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, HttpException, Injectable, Logger } from '@nestjs/common';
+import { JournalStore } from '../../../platform/journal/journal.store';
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
 import { mkdir, rename, rm, statfs, unlink, utimes, writeFile } from 'node:fs/promises';
@@ -117,6 +118,7 @@ export class RunService {
   readonly runs$ = new Subject<RunState>();
 
   constructor(
+    private readonly journal: JournalStore,
     private readonly instance: InstanceService,
     private readonly peers: PeersStore,
     private readonly client: PeerClient,
@@ -551,6 +553,7 @@ export class RunService {
           }
           since = this.nextCursor(since, c.next, page);
         }
+        this.noteReceived(source, 'board', total);
         const parts = [total.added && `${total.added} new`, total.updated && `${total.updated} changed`, total.deleted && `${total.deleted} deleted`].filter(Boolean);
         return parts.length ? parts.join(', ') : 'Nothing new';
       }
@@ -568,6 +571,7 @@ export class RunService {
           }
           since = this.nextCursor(since, c.next, page);
         }
+        this.noteReceived(source, 'missions', t);
         const parts = [t.added && `${t.added} new`, t.updated && `${t.updated} changed`, t.deleted && `${t.deleted} deleted`].filter(Boolean);
         return parts.length ? parts.join(', ') : 'Nothing new';
       }
@@ -585,6 +589,7 @@ export class RunService {
           }
           since = this.nextCursor(since, c.next, page);
         }
+        this.noteReceived(source, 'notes', t);
         const parts = [t.added && `${t.added} new`, t.updated && `${t.updated} changed`, t.deleted && `${t.deleted} deleted`].filter(Boolean);
         return parts.length ? parts.join(', ') : 'Nothing new';
       }
@@ -704,8 +709,19 @@ export class RunService {
       }
       since = this.nextCursor(since, c.next, page);
     }
+    this.noteReceived(source, 'places', t);
     const parts = [t.added && `${t.added} new`, t.updated && `${t.updated} changed`, t.deleted && `${t.deleted} deleted`].filter(Boolean);
     return parts.length ? `places: ${parts.join(', ')}` : '';
+  }
+
+  /** The dashboard's log: what another outpost (or a bundle) brought, one line per kind of record. */
+  private noteReceived(source: Source, area: 'board' | 'missions' | 'notes' | 'places', t: { added: number; updated: number; deleted: number }): void {
+    if (!t.added && !t.updated && !t.deleted) return;
+    this.journal.record(
+      null,
+      { kind: 'sync.received', title: source.origin.name, detail: `${area}:${t.added}:${t.updated}:${t.deleted}`, link: area === 'places' ? '/maps' : `/${area}` },
+      { id: `outpost:${source.origin.id}`, name: source.origin.name },
+    );
   }
 
   /** The maps domain imports the region (a job); this waits for it. */

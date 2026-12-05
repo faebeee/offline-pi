@@ -23,10 +23,14 @@ export interface DashboardLogEntry {
   by: string | null;
   /**
      * more about it: a post's kind (notice, need, ...), a mission's status,
-     * a power event ("under-voltage:on"), an activity's action ("files.delete")
+     * what is left of a supply ("12 l"), how many notes went with a deleted
+     * one, what a sync brought ("board:<new>:<changed>:<deleted>"), a power
+     * event ("under-voltage:on"), an activity's action ("files.delete")
      * @nullable
      */
   detail: string | null;
+  /** how often in a row (a note saved while typing, a supply used tap by tap) */
+  count: number;
   tone: DashboardLogEntryTone;
   /**
      * where to look in the web app, else null

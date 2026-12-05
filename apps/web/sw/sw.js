@@ -57,6 +57,23 @@ self.addEventListener("message", (event) => {
   if (type === "clear-data") event.waitUntil(caches.delete(DATA));
 });
 
+// a tapped alert (features/home/alerts): to its screen, in an open window of the app if there is one
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const raw = event.notification.data && event.notification.data.link;
+  const link = typeof raw === "string" && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
+  event.waitUntil(
+    (async () => {
+      const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const win = wins.find((w) => new URL(w.url).origin === self.location.origin);
+      if (win) {
+        await win.focus();
+        await win.navigate(link).catch(() => undefined);
+      } else await self.clients.openWindow(link);
+    })(),
+  );
+});
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   const url = new URL(req.url);

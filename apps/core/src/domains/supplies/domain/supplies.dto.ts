@@ -236,3 +236,9 @@ export class UpdateSettingsRequest {
   @Max(365)
   expiryWarningDays?: number;
 }
+
+/** Socket.IO /supplies `changed`: which items changed or were deleted (both empty: reload everything). */
+export class SuppliesChanged {
+  changed!: number[];
+  deleted!: number[];
+}

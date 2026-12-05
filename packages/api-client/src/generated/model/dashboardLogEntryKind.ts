@@ -10,16 +10,27 @@ export type DashboardLogEntryKind = typeof DashboardLogEntryKind[keyof typeof Da
 
 
 export const DashboardLogEntryKind = {
-  power: 'power',
   boardposted: 'board.posted',
   boardupdated: 'board.updated',
   boarddone: 'board.done',
+  boardreopened: 'board.reopened',
+  boarddeleted: 'board.deleted',
   missioncreated: 'mission.created',
+  missionstatus: 'mission.status',
   missionupdated: 'mission.updated',
+  missiondeleted: 'mission.deleted',
   notecreated: 'note.created',
   noteupdated: 'note.updated',
+  notedeleted: 'note.deleted',
+  power: 'power',
+  supplyadded: 'supply.added',
   supplyupdated: 'supply.updated',
+  supplyused: 'supply.used',
+  supplyrestocked: 'supply.restocked',
+  supplydeleted: 'supply.deleted',
   placeadded: 'place.added',
   placeupdated: 'place.updated',
+  placedeleted: 'place.deleted',
+  syncreceived: 'sync.received',
   activity: 'activity',
 } as const;

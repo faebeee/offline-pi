@@ -52,13 +52,24 @@ export const LOG_KINDS = [
   'board.posted',
   'board.updated',
   'board.done',
+  'board.reopened',
+  'board.deleted',
   'mission.created',
   'mission.updated',
+  'mission.status',
+  'mission.deleted',
   'note.created',
   'note.updated',
+  'note.deleted',
+  'supply.added',
   'supply.updated',
+  'supply.used',
+  'supply.restocked',
+  'supply.deleted',
   'place.added',
   'place.updated',
+  'place.deleted',
+  'sync.received',
   'power',
   'activity',
 ] as const;
@@ -74,13 +85,24 @@ export class DashboardLogEntry {
     | 'board.posted'
     | 'board.updated'
     | 'board.done'
+    | 'board.reopened'
+    | 'board.deleted'
     | 'mission.created'
     | 'mission.updated'
+    | 'mission.status'
+    | 'mission.deleted'
     | 'note.created'
     | 'note.updated'
+    | 'note.deleted'
+    | 'supply.added'
     | 'supply.updated'
+    | 'supply.used'
+    | 'supply.restocked'
+    | 'supply.deleted'
     | 'place.added'
     | 'place.updated'
+    | 'place.deleted'
+    | 'sync.received'
     | 'power'
     | 'activity';
   /** what it is about: a post's, mission's, note's, item's or place's name; for "activity" its target */
@@ -89,9 +111,13 @@ export class DashboardLogEntry {
   by!: string | null;
   /**
    * more about it: a post's kind (notice, need, ...), a mission's status,
-   * a power event ("under-voltage:on"), an activity's action ("files.delete")
+   * what is left of a supply ("12 l"), how many notes went with a deleted
+   * one, what a sync brought ("board:<new>:<changed>:<deleted>"), a power
+   * event ("under-voltage:on"), an activity's action ("files.delete")
    */
   detail!: string | null;
+  /** how often in a row (a note saved while typing, a supply used tap by tap) */
+  count!: number;
   tone!: 'crit' | 'cau' | 'ok' | 'info';
   /** where to look in the web app, else null */
   link!: string | null;

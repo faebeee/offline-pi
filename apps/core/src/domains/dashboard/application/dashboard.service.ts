@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ActivityStore } from '../../../platform/activity/activity.store';
+import { JournalStore } from '../../../platform/journal/journal.store';
 import type { SessionUser } from '../../../platform/auth/auth.service';
 import { InstanceService } from '../../../platform/instance/instance.service';
 import { ModulesService } from '../../../platform/modules/modules.service';
@@ -45,6 +46,7 @@ export class DashboardService {
     private readonly instance: InstanceService,
     private readonly modules: ModulesService,
     private readonly activity: ActivityStore,
+    private readonly journal: JournalStore,
     private readonly board: BoardStore,
     private readonly missions: MissionsStore,
     private readonly notes: NotesStore,
@@ -84,6 +86,7 @@ export class DashboardService {
         places: on('maps') ? this.places.list() : null,
         power: this.history.events,
         activity: admin ? this.activity.list({ limit: LOG_MAX * 2 }).entries : null,
+        journal: { since: this.journal.since, entries: this.journal.list(LOG_MAX * 3) },
       }),
       system: systemHealth(this.collector.latest, modules, { minutes: this.history.minutes, events: this.history.events }, now),
       board,

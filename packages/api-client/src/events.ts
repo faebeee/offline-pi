@@ -7,7 +7,7 @@
  * the payload classes, run `npm run api:gen`, then add them here.
  */
 import { io, type Socket } from "socket.io-client";
-import type { AssistantChatRequest, AssistantChunk, AssistantDone, AssistantExecuted, AssistantFailed, AssistantProposal, AssistantState, AssistantTool, Job, LogBatch, LogFollowError, MissionsChanged, NotesChanged, RunState, Snapshot, SystemInit, UpdateStatus } from "./generated/model";
+import type { AssistantChatRequest, AssistantChunk, AssistantDone, AssistantExecuted, AssistantFailed, AssistantProposal, AssistantState, AssistantTool, BoardChanged, Job, LogBatch, LogFollowError, MissionsChanged, NotesChanged, RunState, Snapshot, SuppliesChanged, SystemInit, UpdateStatus } from "./generated/model";
 
 export interface ServerEvents {
   "/assistant": {
@@ -52,6 +52,14 @@ export interface ServerEvents {
     /** missions changed or were deleted (by someone else, or a sync) */
     changed: (data: MissionsChanged) => void;
   };
+  "/board": {
+    /** posts changed or were deleted (both lists empty: reload everything) */
+    changed: (data: BoardChanged) => void;
+  };
+  "/supplies": {
+    /** items or the settings changed (both lists empty: reload everything) */
+    changed: (data: SuppliesChanged) => void;
+  };
 }
 
 /** Events the browser sends, per namespace. */
@@ -79,6 +87,8 @@ export interface ClientEvents {
   "/sync": Record<string, never>;
   "/notes": Record<string, never>;
   "/missions": Record<string, never>;
+  "/board": Record<string, never>;
+  "/supplies": Record<string, never>;
 }
 
 export type Namespace = keyof ServerEvents;

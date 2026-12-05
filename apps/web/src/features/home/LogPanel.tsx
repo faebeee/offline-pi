@@ -1,6 +1,6 @@
 import type { DashboardLogEntry } from "@outpost/api-client";
 import { Link } from "@tanstack/react-router";
-import { formatDate, useT } from "../../app/i18n";
+import { formatDate, formatList, formatNumber, useT } from "../../app/i18n";
 import { Icon } from "../../ui/outpost";
 import { boardMessages } from "../board/messages";
 import { missionsMessages } from "../missions/messages";
@@ -11,13 +11,24 @@ const ICON: Record<DashboardLogEntry["kind"], string> = {
   "board.posted": "board",
   "board.updated": "board",
   "board.done": "ok",
+  "board.reopened": "board",
+  "board.deleted": "trash",
   "mission.created": "compass",
   "mission.updated": "compass",
+  "mission.status": "compass",
+  "mission.deleted": "trash",
   "note.created": "edit",
   "note.updated": "edit",
+  "note.deleted": "trash",
+  "supply.added": "crate",
   "supply.updated": "crate",
+  "supply.used": "crate",
+  "supply.restocked": "crate",
+  "supply.deleted": "trash",
   "place.added": "waypoint",
   "place.updated": "waypoint",
+  "place.deleted": "trash",
+  "sync.received": "refresh",
   power: "power",
   activity: "user",
 };
@@ -37,9 +48,27 @@ function useSentence() {
       case "board.posted":
       case "board.updated":
       case "board.done":
+      case "board.reopened":
+      case "board.deleted":
         return t(e.kind, { kind: tb(`${(e.detail ?? "notice") as "notice"}.label`), title });
-      case "mission.updated":
+      case "mission.status":
         return t(e.kind, { title, status: tm(`status.${(e.detail ?? "planning") as "planning"}`) });
+      case "supply.added":
+      case "supply.used":
+      case "supply.restocked":
+        return t(e.kind, { title, amount: e.detail ?? "" });
+      case "sync.received": {
+        // "<area>:<new>:<changed>:<deleted>"
+        const [area = "board", ...n] = (e.detail ?? "").split(":");
+        const [added, changed, deleted] = n.map(Number);
+        const what = [
+          added ? t("syncNew", { count: formatNumber(added) }) : "",
+          changed ? t("syncChanged", { count: formatNumber(changed) }) : "",
+          deleted ? t("syncDeleted", { count: formatNumber(deleted) }) : "",
+        ].filter(Boolean);
+        const areaKey = `sync.${area}`;
+        return t(e.kind, { title, area: areaKey in homeMessages.en ? t(areaKey as "sync.board") : area, what: formatList(what) });
+      }
       case "power": {
         const key = `power.${e.detail}`;
         return key in homeMessages.en ? t(key as "power.under-voltage:on") : (e.detail ?? "");
@@ -58,8 +87,9 @@ function useSentence() {
 
 /**
  * The log: what happened on this outpost, newest first, by day. Built by
- * core from the records (each one's creation and latest change), the Pi's
- * power events and, for admins, the activity log.
+ * core from its journal (every change, deletions and syncs included; from
+ * before it began, the records' creation and latest change), the Pi's power
+ * events and, for admins, the activity log.
  */
 export function LogPanel({ log }: { log: DashboardLogEntry[] }) {
   const t = useT(homeMessages);
@@ -101,7 +131,8 @@ export function LogPanel({ log }: { log: DashboardLogEntry[] }) {
                       <Icon name={ICON[e.kind]} className={`i-sm i-${e.tone}`} />
                       <span className="dash-log-text">
                         {sentence(e)}
-                        {e.by && e.kind !== "activity" && <span className="dash-log-by"> · {t("byWho", { name: e.by })}</span>}
+                        {e.count > 1 && <span className="dash-log-by"> {t("times", { count: formatNumber(e.count) })}</span>}
+                        {e.by && e.kind !== "activity" && e.kind !== "sync.received" && <span className="dash-log-by"> · {t("byWho", { name: e.by })}</span>}
                       </span>
                     </>
                   );

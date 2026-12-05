@@ -1,5 +1,6 @@
 # Keys that sign Outpost's release tags (git tag -s, SSH signing). update.sh
 # installs a release only when its tag is signed by one of these (once this
 # file lists any). One line per maintainer:
-#   <email> namespaces="git" <ssh public key>
+#   <name or email> namespaces="git" <ssh public key>
 # docs/06-development/10-releases.md says how to set it up.
+fabs namespaces="git" ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQC3U8/HPmbmdwmWKm9xmTj9xYS7qHz8ii+xls/dmKjrPxDVaQ9wPyDgG/0xpfP2orDQDN7ZVRCNHMNtR1Mjr/9JjSIzwPve6/O3m74nVEaTx3nzsLZpDua1xOvFyjs/KPSrPbcIqjwij5TVT77eaolo8o4MiyneG56M1G5R/xSWDU4n+fFN7dpAy16x7M62w4i+DL4c2LA69d0W8UANaHLayjrEbRVJXylJ1ToQvoAQX5kJmCJIqBJRoY7Imne20yl8STrzV3Ih/87xMocDdta0Td5LvbZQaNrvsL1Rxvkt6rQRHuBu76K0PbzpIHZaVgdi6/1m7/5La4wH9YAnkPJo5CUxzVdjSAeRgrWl68nQS25QLiBu/2CHdEAVIc3OcGE0ZOC2JVevR9fSYtdac7rA1GTQu6aLU+baETlZ9denB+Qxw8zj0T8vNE8jxWnGN4De3lYrsVAzOPcN221aGvq3IYwJyBjIL3ZIqA6FRdaRAnQD5zC917ehKylIHGYX4cc=

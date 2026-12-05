@@ -13,7 +13,7 @@ export type DashboardSystemLevel = typeof DashboardSystemLevel[keyof typeof Dash
 
 
 export const DashboardSystemLevel = {
-  ok: 'ok',
   crit: 'crit',
   cau: 'cau',
+  ok: 'ok',
 } as const;

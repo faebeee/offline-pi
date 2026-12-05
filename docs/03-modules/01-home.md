@@ -81,14 +81,42 @@ depth.
 
 ## Log
 
-What happened on this outpost, newest first, by day: posts on the board
-(new, changed, done), missions planned and their status, notes written and
-edited, supplies changed, places marked on the map, and the Pi's power
-events. Each record shows up with its creation and its latest change, so
-a post edited three times is two lines. Something deleted leaves the log.
-Admins also see the activity log here (accounts, deletions, settings,
-failed logins; not every login), the same as on the [Users](14-users.md)
-screen.
+What happened on this outpost, newest first, by day, and who did it: posts
+on the board (new, changed, done, open again, deleted), missions planned,
+changed, started, finished and deleted, notes written, edited and deleted,
+supplies added, used, restocked, changed and removed (with what is left),
+places marked, changed and removed, what a sync with another outpost
+brought (`From Hill (board): 2 new, 1 changed`), and the Pi's power events.
+
+Outpost keeps this journal on the Pi (`journal.json` in the core data
+folder, the last 3000 entries and at most 90 days; in backups). The same
+change by the same person within 10 minutes is one line with a count: a
+note saved while it is typed, or water used tap by tap (`×3`). From before
+the journal began (an Outpost older than this version) the log only knows
+each record's creation and its latest change.
+
+Admins also see the activity log here (accounts, settings, failed logins;
+not every login), the same as on the [Users](14-users.md) screen.
+
+## Alerts
+
+Switch on `Alerts on this device` with the account button (see
+[Users and login](14-users.md#the-account-button)) and the browser asks
+whether Outpost may show notifications. From then on this device gets a
+notification when something appears under [Needs a look](#needs-a-look)
+or gets worse: an expired supply, water below your target, a new open need
+on the board, a mission under way or starting soon; for admins also
+under-voltage, a full disk, heat and memory. Tapping it opens the screen
+it is about. Something that eases and comes back within 30 minutes (a
+temperature around its limit) is not announced again.
+
+- Alerts work while Outpost is open on the device, in a tab or as an
+  installed app, also in the background. A closed app gets none: a phone
+  needs a push service on the internet to wake an app, and an outpost
+  works without one.
+- They need the secure connection (HTTPS, see [Connect](19-connect.md)).
+  Over plain `http://` the switch is disabled.
+- The choice is per device and browser.
 
 ## Board, missions, supplies
 

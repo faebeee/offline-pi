@@ -9,6 +9,7 @@ import {
   type Account,
   type AuthState,
 } from "@outpost/api-client";
+import { alertsSupported, setAlerts, useAlertsOn } from "../features/home/alerts";
 import { toast } from "@outpost/ui/outpost.js";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -322,7 +323,26 @@ function AccountDialog({ onClose }: { onClose: () => void }) {
         <input id={`${id}-n`} className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       </div>
       {error && <Banner tone="crit" title={t("notChanged")}>{error}</Banner>}
+      <AlertsSwitch />
       <LanguageSelect />
     </Dialog>
+  );
+}
+
+/** Alerts on this device (features/home/alerts): switched on here, with the browser's permission. */
+function AlertsSwitch() {
+  const t = useT(frameMessages);
+  const on = useAlertsOn();
+  const [denied, setDenied] = useState(false);
+  const supported = alertsSupported();
+  const toggle = async (want: boolean) => setDenied(!(await setAlerts(want)));
+  return (
+    <div className="field">
+      <label className="check">
+        <input type="checkbox" checked={on} disabled={!supported} onChange={(e) => void toggle(e.target.checked)} />
+        {t("alerts")}
+      </label>
+      <p className="help">{!supported ? t("alertsInsecure") : denied ? t("alertsDenied") : t("alertsHint")}</p>
+    </div>
   );
 }

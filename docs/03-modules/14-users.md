@@ -49,6 +49,8 @@ theme button. It opens a dialog with:
   (at least 8 characters). Your other devices are logged out; this one
   stays logged in,
 - `Log out`.
+- `Alerts on this device`: notifications when something needs a look,
+  while Outpost is open here (see [Home](01-home.md#alerts)),
 - `Language`: English, Deutsch, Français or Italiano, for this device
   only. `Like this browser` follows the browser's language (English when
   it is none of these). The login screen has the same choice. The documentation

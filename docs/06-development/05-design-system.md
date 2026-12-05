@@ -76,7 +76,7 @@ The package provides plain CSS classes and a small ES module
 (`outpost.js`), so React and plain pages share them. The main groups:
 
 - **Frame**: status strip, header, context line, content, module nav
-  (bottom bar on phones, left rail on wide screens).
+  (bottom bar with a MENU sheet on phones, left rail on wide screens).
 - **Controls**: buttons (`.btn-primary`, `.btn-ghost`, `.btn-crit`,
   `.btn-icon`), hold to confirm, inputs, switch, segmented control, chips,
   checkbox, tabs.

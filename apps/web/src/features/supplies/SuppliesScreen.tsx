@@ -18,7 +18,7 @@ import {
 import { toast } from "@outpost/ui/outpost.js";
 import { ago } from "../../app/format";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useScrollTarget } from "../../app/target";
 import { Dialog } from "../../app/Dialog";
 import { Screen } from "../../app/Screen";
@@ -27,12 +27,14 @@ import { ModuleGate } from "../modules/ModuleGate";
 import { isRunning, useModule } from "../modules/useModules";
 import "./supplies.css";
 import { formatNumber, useT, type T } from "../../app/i18n";
+import { useSocketEvent } from "../../app/realtime";
 import { moduleMessages } from "../modules/messages";
 import { suppliesMessages } from "./messages";
 
 type ST = T<(typeof suppliesMessages)["en"]>;
 
-const POLL_MS = 30_000;
+/** Changes arrive live (Socket.IO); polling is only the fallback. */
+const POLL_MS = 60_000;
 
 export const CATEGORIES: { id: SupplyItemCategory; unit: string }[] = [
   { id: "water", unit: "L" },
@@ -83,6 +85,12 @@ function Supplies({ status, target }: { status: SuppliesStatus | undefined; targ
     void qc.invalidateQueries({ queryKey: getSuppliesItemsQueryKey() });
     void qc.invalidateQueries({ queryKey: getSuppliesStatusQueryKey() });
   };
+  // live: another phone (or a sync) changed something; and once more after a reconnect (missed events)
+  const { connected } = useSocketEvent("/supplies", "changed", refresh);
+  useEffect(() => {
+    if (connected) refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [connected]);
 
   const list = items.data ?? [];
   const expired = list.filter((i) => i.expired);

@@ -15,8 +15,14 @@ under **Unreleased**.
 
 - Home is now a tactical dashboard: a status bar with the condition (green, amber, red) and key figures, a map with saved places and the waypoints of open missions, what needs a look (expired or low supplies, water below your target, active and upcoming missions, open needs; for admins also under-voltage, a full disk, heat, memory and modules that should run but don't), the system's health (power, temperature, CPU, memory, disk, internet, modules, the last hour), a log of what happened (posts, missions, notes, supplies, places, power events; for admins also the activity log), and a short view of the board, missions and supplies. Every app is listed in the status bar with its state, the ones that are not running first; the module tiles are gone from Home.
 
+- **Alerts on this device** (account button): a notification when something needs a look appears or gets worse (an expired supply, a new need, a mission under way; for admins also under-voltage, a full disk, heat), while Outpost is open, also in the background. Needs the secure connection (HTTPS).
+- Home's log is now a journal of every change as it happens, by whom: deletions, supplies used and restocked, missions started and finished, and what a sync with another outpost brought. Repeated changes (a note saved while typing) are one line with a count.
+- Board and Supplies update live on every open screen and on Home, like Notes and Missions.
+
 ### Changed
 
+- `update.sh` now checks release signatures: the maintainer's key is in `.github/release-signers`, so updates install only releases signed with it (from the release after this one).
+- On a phone the bottom bar shows Home, the apps used most (Board, Maps, Missions; more on a wider screen) and MENU, which opens the other apps, Info and Connect and, for admins, the admin screens. Wide screens keep the rail.
 - The on/off switches for modules moved from Home to the System screen (Modules on this Pi, admins only).
 
 ## 0.8.0 (2026-12-04)

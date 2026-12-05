@@ -115,3 +115,9 @@ export class UpdatePostRequest {
   @IsBoolean()
   done?: boolean;
 }
+
+/** Socket.IO /board `changed`: which posts changed or were deleted (both empty: reload everything). */
+export class BoardChanged {
+  changed!: number[];
+  deleted!: number[];
+}

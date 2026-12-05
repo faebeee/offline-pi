@@ -1,6 +1,7 @@
 import { BadRequestException, Body, Controller, Delete, Get, Headers, HttpCode, NotFoundException, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { rm } from 'node:fs/promises';
 import { ActivityStore } from '../../../platform/activity/activity.store';
+import { JournalStore } from '../../../platform/journal/journal.store';
 import type { Request } from 'express';
 import { ApiHeader, ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger';
 import {
@@ -52,6 +53,7 @@ export class MapsController {
     private readonly placesStore: PlacesStore,
     private readonly styles: StyleService,
     private readonly activity: ActivityStore,
+    private readonly journal: JournalStore,
   ) {}
 
   /** What the first-run setup still has to do. */
@@ -187,16 +189,20 @@ export class MapsController {
 
   @Post('pois')
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  createPoi(@Body() body: CreatePoiRequest, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<Poi> {
+  async createPoi(@Body() body: CreatePoiRequest, @Headers('x-pi-monitor') piMonitor: string | undefined, @Req() req: Request): Promise<Poi> {
     assertCsrf(piMonitor);
-    return this.placesStore.create(body);
+    const poi = await this.placesStore.create(body);
+    this.journal.record(req, { kind: 'place.added', title: poi.name, ref: `place:${poi.id}`, link: `/maps?place=${poi.id}` });
+    return poi;
   }
 
   @Patch('pois/:id')
   @ApiHeader({ name: 'X-Pi-Monitor', required: true, description: 'must be "1" (CSRF guard)' })
-  updatePoi(@Param('id') id: string, @Body() body: UpdatePoiRequest, @Headers('x-pi-monitor') piMonitor: string | undefined): Promise<Poi> {
+  async updatePoi(@Param('id') id: string, @Body() body: UpdatePoiRequest, @Headers('x-pi-monitor') piMonitor: string | undefined, @Req() req: Request): Promise<Poi> {
     assertCsrf(piMonitor);
-    return this.placesStore.update(id, body);
+    const poi = await this.placesStore.update(id, body);
+    this.journal.record(req, { kind: 'place.updated', title: poi.name, ref: `place:${poi.id}`, link: `/maps?place=${poi.id}` });
+    return poi;
   }
 
   @Delete('pois/:id')
@@ -208,6 +214,7 @@ export class MapsController {
     const name = this.placesStore.get(id)?.name;
     await this.placesStore.remove(id);
     this.activity.record(req, 'maps.delete-place', name || id);
+    this.journal.record(req, { kind: 'place.deleted', title: name || '', ref: `place:${id}` });
   }
 
   /**

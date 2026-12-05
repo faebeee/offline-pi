@@ -11,7 +11,7 @@ export type DashboardLogEntryTone = typeof DashboardLogEntryTone[keyof typeof Da
 
 export const DashboardLogEntryTone = {
   info: 'info',
-  ok: 'ok',
   crit: 'crit',
   cau: 'cau',
+  ok: 'ok',
 } as const;

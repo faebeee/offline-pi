@@ -7,6 +7,8 @@ import { JsonFile } from '../../../platform/storage/json-file';
 import { pruneTombstones, remoteDeletedAt, remoteWins, type SyncMeta, type Tombstone } from '../../../platform/sync/record-merge';
 import type { BoardPost, BoardStatus, CreatePostRequest, PostKind, UpdatePostRequest } from '../domain/board.dto';
 import { POST_KINDS } from '../domain/board.dto';
+import { Subject } from 'rxjs';
+import type { BoardChanged } from '../domain/board.dto';
 
 export const MAX_POSTS = 5000;
 
@@ -169,7 +171,7 @@ export class BoardStore implements OnModuleInit {
       seq: ++this.data.seq,
     };
     this.data.posts.push(post);
-    await this.save();
+    await this.save({ changed: [post.id], deleted: [] });
     return this.view(post, user);
   }
 
@@ -191,7 +193,7 @@ export class BoardStore implements OnModuleInit {
       post.hlc = this.instance.now();
       post.seq = ++this.data.seq;
     }
-    await this.save();
+    await this.save({ changed: [post.id], deleted: [] });
     return this.view(post, user);
   }
 
@@ -200,7 +202,7 @@ export class BoardStore implements OnModuleInit {
     if (!this.owns(post, user)) throw new ForbiddenException('Only an admin or whoever posted it can delete this post.');
     this.data.posts = this.data.posts.filter((p) => p.id !== id);
     this.data.tombstones.push({ uid: post.uid, origin: post.origin, hlc: this.instance.now(), seq: ++this.data.seq, deletedAt: now() });
-    await this.save();
+    await this.save({ changed: [], deleted: [id] });
   }
 
   // ------------------------------------------------------------- sync ----
@@ -290,7 +292,7 @@ export class BoardStore implements OnModuleInit {
     this.data.posts = [...posts.values()];
     this.data.tombstones = [...tombs.values()];
     this.purgeTombstones();
-    await this.save();
+    await this.save(result.added + result.updated + result.deleted > 0 ? { changed: [], deleted: [] } : null);
     return result;
   }
 
@@ -304,7 +306,15 @@ export class BoardStore implements OnModuleInit {
     return post;
   }
 
-  private save(): Promise<void> {
+  /** After every change that is saved: what changed (both lists empty: reload everything, e.g. after a sync). */
+  readonly changes$ = new Subject<BoardChanged>();
+
+  private async save(change: BoardChanged | null = null): Promise<void> {
+    await this.write();
+    if (change) this.changes$.next(change);
+  }
+
+  private write(): Promise<void> {
     return this.file.save(this.data);
   }
 }

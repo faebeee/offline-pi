@@ -254,6 +254,16 @@ guide: `docs/03-modules/14-users.md`.
   is what a person recognises (a title, a path, a name), looked up before
   a delete. A new action also gets its sentence in
   `apps/web/src/features/users/Activity.tsx`.
+- **Journal** `src/platform/journal/`: `JournalStore`
+  (`CORE_DATA_DIR/journal.json`, at most 3000 entries and 90 days, written
+  within 15 s): what happened to shared content, for every account (Home's
+  log), without addresses or logins. A handler that creates, changes or
+  deletes a post, mission, note, supply or place calls
+  `journal.record(req, { kind, title, detail, ref, link, tone })` after it
+  succeeded; sync records what it received (`sync.received`). The same
+  `kind` and `ref` by the same person within 10 minutes counts up one entry.
+  A new kind goes into `LOG_KINDS` (`dashboard.dto.ts`) and gets its
+  sentence and icon in `apps/web/src/features/home/LogPanel.tsx`.
 - **Security rules** (each one closed a real hole once):
   - the rules in `auth.middleware.ts` compare `rulePath()` (lower case,
     slashes collapsed), and routing is case-sensitive (`main.ts`): never
@@ -664,7 +674,7 @@ then sources `lib/common.sh` (and what else it needs).
   scripts parse their config with an allow-list of keys
   (`read_config` in `hotspot-fallback.sh`). Core writes to `CORE_DATA_DIR` (`modules.json`, `history.json`,
   `board.json`, `supplies.json`, `users.json`, `sessions.json`,
-  `cli.token`, `update.json`, `instance.json`, `sync/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `device-names.json`, `activity.json`, `places.json`, `backup/`, `restore/`, `before-restore-*/`) and the Files folder (`FILES_DATA_DIR`),
+  `cli.token`, `update.json`, `instance.json`, `sync/`, `notes.json`, `missions.json`, `tls/`, `connect.json`, `device-names.json`, `activity.json`, `journal.json`, `places.json`, `backup/`, `restore/`, `before-restore-*/`) and the Files folder (`FILES_DATA_DIR`),
   and the folders of the modules it serves (`MAPS_DATA_DIR`,
   `MAPS_ASSETS_DIR`, `KNOWLEDGE_CONTENT_DIR`, `NETWORK_DATA_DIR`).
 - Every compose call goes through `compose` in `lib/common.sh`, which adds

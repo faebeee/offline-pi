@@ -1,14 +1,16 @@
 // The dashboard's log, without Nest (tested in log.spec.ts): what happened
-// on this outpost, newest first, put together from the records themselves
-// (each one's creation and its latest change), the Pi's power events and,
-// for admins, the activity log.
+// on this outpost, newest first: the journal (every change as it happened,
+// deletions and syncs included), and from before the journal began what the
+// records themselves tell (each one's creation and its latest change); the
+// Pi's power events and, for admins, the activity log.
 import type { ActivityEntry } from '../../../platform/activity/activity.store';
+import type { JournalEntry } from '../../../platform/journal/journal.store';
 import type { BoardPost } from '../../board/domain/board.dto';
 import type { MissionSummary } from '../../missions/domain/missions.dto';
 import type { Poi } from '../../maps/domain/maps.dto';
 import type { SupplyItem } from '../../supplies/domain/supplies.dto';
 import type { PowerEvent } from '../../system/domain/snapshot.dto';
-import type { DashboardLogEntry } from '../domain/dashboard.dto';
+import { LOG_KINDS, type DashboardLogEntry } from '../domain/dashboard.dto';
 
 /** How many lines the log shows. */
 export const LOG_MAX = 40;
@@ -30,7 +32,13 @@ export type LogInput = {
   power: PowerEvent[] | null;
   /** admins only; null otherwise */
   activity: ActivityEntry[] | null;
+  /** the journal (newest first) and when it began (seconds); null: none */
+  journal?: { since: number; entries: JournalEntry[] } | null;
 };
+
+/** Activities the journal tells as well (for everyone): left out of the log once it does. */
+const IN_JOURNAL = new Set(['board.delete', 'supplies.delete', 'missions.delete', 'notes.delete', 'maps.delete-place']);
+const KINDS = new Set<string>(LOG_KINDS);
 
 const secs = (iso: string) => {
   const t = Date.parse(iso);
@@ -40,10 +48,14 @@ const secs = (iso: string) => {
 /** Every line, newest first, at most MAX. */
 export function buildLog(input: LogInput, max = LOG_MAX): DashboardLogEntry[] {
   const out: DashboardLogEntry[] = [];
-  const add = (e: Omit<DashboardLogEntry, 'tone'> & { tone?: DashboardLogEntry['tone'] }) => out.push({ tone: 'info', ...e });
+  // from the records: only what came before the journal began
+  const since = input.journal?.since ?? Infinity;
+  const add = (e: Omit<DashboardLogEntry, 'tone' | 'count'> & { tone?: DashboardLogEntry['tone'] }) => {
+    if (e.kind === 'power' || e.kind === 'activity' || e.at < since) out.push({ tone: 'info', count: 1, ...e });
+  };
   // a creation, and the latest change when it came later
   const both = (
-    key: string, r: { createdAt: number; updatedAt: number }, created: Omit<DashboardLogEntry, 'id' | 'at' | 'tone'>, updated: Omit<DashboardLogEntry, 'id' | 'at' | 'tone'> & { tone?: DashboardLogEntry['tone'] },
+    key: string, r: { createdAt: number; updatedAt: number }, created: Omit<DashboardLogEntry, 'id' | 'at' | 'tone' | 'count'>, updated: Omit<DashboardLogEntry, 'id' | 'at' | 'tone' | 'count'> & { tone?: DashboardLogEntry['tone'] },
   ) => {
     add({ id: `${key}:c`, at: r.createdAt, ...created });
     if (r.updatedAt - r.createdAt > SAME_CHANGE_S) add({ id: `${key}:u`, at: r.updatedAt, ...updated });
@@ -59,7 +71,7 @@ export function buildLog(input: LogInput, max = LOG_MAX): DashboardLogEntry[] {
     const link = `/missions?id=${m.id}`;
     const tone = m.status === 'active' ? 'cau' : m.status === 'done' ? 'ok' : 'info';
     both(`mission:${m.id}`, m, { kind: 'mission.created', title: m.title, by: m.by, detail: null, link },
-      { kind: 'mission.updated', title: m.title, by: null, detail: m.status, link, tone });
+      { kind: 'mission.status', title: m.title, by: null, detail: m.status, link, tone });
   }
   for (const n of input.notes ?? []) {
     const link = `/notes?id=${n.id}`;
@@ -77,8 +89,26 @@ export function buildLog(input: LogInput, max = LOG_MAX): DashboardLogEntry[] {
   }
   for (const a of input.activity ?? []) {
     if (QUIET.has(a.action)) continue;
+    if (IN_JOURNAL.has(a.action) && a.at / 1000 >= since) continue;
     add({ id: `activity:${a.seq}`, at: Math.floor(a.at / 1000), kind: 'activity', title: a.target, by: a.actor?.name ?? null, detail: a.action, link: null, tone: LOUD[a.action] ?? 'info' });
   }
 
-  return out.sort((a, b) => b.at - a.at || a.id.localeCompare(b.id)).slice(0, max);
+  // the journal, without what this account doesn't see (places without Maps, the screens that are off)
+  const shown = (e: JournalEntry) => {
+    const area = e.kind === 'sync.received' ? (e.detail ?? '').split(':')[0] : e.kind.split('.')[0];
+    if (area === 'place' || area === 'places') return input.places !== null;
+    if (area === 'mission' || area === 'missions') return input.missions !== null;
+    if (area === 'note' || area === 'notes') return input.notes !== null;
+    if (area === 'supply') return input.supplies !== null;
+    if (area === 'board') return input.board !== null;
+    return true;
+  };
+  for (const e of input.journal?.entries ?? []) {
+    if (!KINDS.has(e.kind) || !shown(e)) continue;
+    out.push({ id: `journal:${e.seq}`, at: e.at, kind: e.kind as DashboardLogEntry['kind'], title: e.title, by: e.by?.name ?? null, detail: e.detail, tone: e.tone, link: e.link, count: e.count });
+  }
+
+  // the same second: the journal's later entry first
+  const seq = (e: DashboardLogEntry) => (e.id.startsWith('journal:') ? Number(e.id.slice(8)) : 0);
+  return out.sort((a, b) => b.at - a.at || seq(b) - seq(a) || a.id.localeCompare(b.id)).slice(0, max);
 }

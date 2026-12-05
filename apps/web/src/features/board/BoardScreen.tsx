@@ -24,11 +24,13 @@ import { ModuleGate } from "../modules/ModuleGate";
 import { isRunning, useModule } from "../modules/useModules";
 import "./board.css";
 import { useT, type T } from "../../app/i18n";
+import { useSocketEvent } from "../../app/realtime";
 import { boardMessages } from "./messages";
 
 type BT = T<(typeof boardMessages)["en"]>;
 
-const POLL_MS = 10_000;
+/** Changes arrive live (Socket.IO); polling is only the fallback. */
+const POLL_MS = 60_000;
 const AUTHOR_KEY = "outpost-board-author";
 
 const TONES: Record<BoardPostKind, StatusState> = { need: "crit", offer: "ok", checkin: "info", notice: "cau" };
@@ -99,6 +101,12 @@ function Board({ target }: { target?: number }) {
     void qc.invalidateQueries({ queryKey: getBoardPostsQueryKey() });
     void qc.invalidateQueries({ queryKey: getBoardStatusQueryKey() });
   };
+  // live: another phone (or a sync) changed something; and once more after a reconnect (missed events)
+  const { connected } = useSocketEvent("/board", "changed", refresh);
+  useEffect(() => {
+    if (connected) refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [connected]);
 
   const all = posts.data ?? [];
   // a post a link points at is shown even when filtered out or done

@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { AuthGate } from "../app/auth";
+import { AlertWatcher } from "../features/home/alerts";
 import { Boot } from "../app/Boot";
 import { CommandMenuProvider } from "../app/CommandMenu";
 import { StripProvider } from "../app/strip";
@@ -38,6 +39,7 @@ function Root() {
           <CommandMenuProvider>
             <Outlet />
           </CommandMenuProvider>
+          <AlertWatcher />
         </StripProvider>
       </AuthGate>
       <Boot />

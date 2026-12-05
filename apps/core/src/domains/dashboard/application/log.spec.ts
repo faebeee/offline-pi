@@ -34,7 +34,7 @@ test('log: missions carry their status, places their ISO times, power events in 
   assert.deepEqual(
     log.map((e) => [e.kind, e.at, e.detail, e.tone]),
     [
-      ['mission.updated', 900, 'active', 'cau'],
+      ['mission.status', 900, 'active', 'cau'],
       ['power', 700, 'under-voltage:on', 'crit'],
       ['place.added', 500, null, 'info'],
       ['mission.created', 100, null, 'info'],
@@ -55,4 +55,32 @@ test('log: the activity log without logins and logouts, failed logins stand out;
   const many = buildLog({ ...none, board: Array.from({ length: 50 }, (_, i) => post(i + 1, { createdAt: i, updatedAt: i })) }, 10);
   assert.equal(many.length, 10);
   assert.equal(many[0]?.id, 'post:50:c');
+});
+
+test('log: with a journal, records tell only what came before it began; the journal the rest', () => {
+  const j = (seq: number, at: number, kind: string, f: Partial<import('../../../platform/journal/journal.store').JournalEntry> = {}) => ({
+    seq, at, kind, title: `T${seq}`, by: { id: 'u', name: 'anna' }, detail: null, ref: null, link: null, tone: 'info' as const, count: 1, ...f,
+  });
+  const log = buildLog({
+    ...none,
+    board: [post(1, { createdAt: 1000, updatedAt: 1000 }), post(2, { createdAt: 3000, updatedAt: 3000 })],
+    places: null,
+    activity: [{ seq: 1, at: 4_000_000, actor: { id: 'a', name: 'admin' }, action: 'board.delete', target: 'x', ip: null, count: 1 }],
+    journal: {
+      since: 2000,
+      entries: [
+        j(3, 4000, 'board.deleted'),
+        j(2, 3000, 'board.posted', { detail: 'need', count: 1 }),
+        j(1, 2500, 'place.added'),
+      ],
+    },
+  });
+  assert.deepEqual(
+    log.map((e) => [e.id, e.kind, e.by]),
+    [
+      ['journal:3', 'board.deleted', 'anna'],
+      ['journal:2', 'board.posted', 'anna'],
+      ['post:1:c', 'board.posted', 'anna'],
+    ],
+  );
 });
