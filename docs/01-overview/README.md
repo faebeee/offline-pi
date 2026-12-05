@@ -31,7 +31,9 @@ Once installed and filled with content, nothing needs the internet:
 
 You need internet for the installation itself (container images, code
 dependencies, map fonts), and whenever you download new map regions or
-books.
+books. The [Outpost OS image](../02-installation/05-os-image.md) and an
+[install package](../02-installation/01-install.md#from-an-install-package)
+install without it; see [Ways to install](../02-installation/README.md#ways-to-install).
 
 ## Modules
 

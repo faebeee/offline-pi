@@ -436,3 +436,135 @@ body {
 .lp-wrap .mono {
   overflow-wrap: anywhere;
 }
+
+/* ---------------------------------------------------- documentation -- */
+/* docs.html: the project's docs/ (docs-plugin.ts), the pages in the
+   design system's .doc prose style. Without JavaScript every page shows,
+   one after the other; with it (.lp-docs-js, src/docs.ts) only the
+   current one. */
+
+.lp-brand-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.lp-docs {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: var(--space-6);
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-8);
+}
+
+.lp-docs-side {
+  position: sticky;
+  top: 72px;
+  align-self: start;
+  max-height: calc(100vh - 88px);
+  overflow-y: auto;
+}
+
+.lp-docs-nav-toggle {
+  display: none;
+}
+
+.lp-docs-nav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-docs-nav a {
+  display: block;
+  padding: var(--space-1) var(--space-2);
+  border-left: 2px solid transparent;
+  color: var(--fg2);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.lp-docs-nav a:hover,
+.lp-docs-nav a:focus-visible {
+  color: var(--acc-ink);
+}
+
+.lp-docs-nav a.is-current {
+  border-left-color: var(--acc);
+  color: var(--fg);
+  background: var(--s2);
+}
+
+/* the docs' own index and the chapters stand out; their pages are indented */
+.lp-docs-depth-0 a,
+.lp-docs-depth-1 a {
+  margin-top: var(--space-2);
+  color: var(--fg);
+  font: 600 12px/1.6 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lp-docs-depth-2 a {
+  padding-left: var(--space-4);
+}
+
+.lp-docs-depth-3 a {
+  padding-left: var(--space-6);
+}
+
+.lp-docs-content {
+  min-width: 0;
+}
+
+.lp-doc-page {
+  max-width: 860px;
+  padding-bottom: var(--space-8);
+}
+
+.lp-doc-page + .lp-doc-page {
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--line);
+}
+
+.lp-doc-source {
+  margin-top: var(--space-6);
+  color: var(--fg3);
+  font: 12px/1.4 var(--font-mono);
+}
+
+.lp-docs-js .lp-doc-page {
+  display: none;
+}
+
+.lp-docs-js .lp-doc-page.is-current {
+  display: block;
+  padding-top: 0;
+  border-top: 0;
+}
+
+@media (max-width: 800px) {
+  .lp-docs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .lp-docs-side {
+    position: static;
+    max-height: none;
+  }
+
+  /* the page list folds away behind a button (with JavaScript) */
+  .lp-docs-js .lp-docs-nav-toggle {
+    display: inline-flex;
+  }
+
+  .lp-docs-js .lp-docs-nav {
+    display: none;
+    margin-top: var(--space-2);
+  }
+
+  .lp-docs-js .lp-docs.nav-open .lp-docs-nav {
+    display: block;
+  }
+}

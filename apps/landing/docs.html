@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" class="t-dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Documentation · Outpost</title>
+    <meta
+      name="description"
+      content="The documentation of Outpost: installing it (one command, the Outpost OS image, without containers), every module, everyday operation, settings and development."
+    />
+    <link rel="icon" href="data:," />
+    <script>
+      // the stored Outpost theme before the first paint (as in apps/web)
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem("outpost.theme"); } catch (e) {}
+        var dark = /^(neon|netrun|toxic|red|term)$/.test(t || "");
+        var light = t === "paper";
+        var cls = t === "light" || light ? " t-light" : " t-dark";
+        if (dark || light) cls += " t-" + t;
+        document.documentElement.className = (document.documentElement.className.replace(/\bt-(dark|light|neon|netrun|toxic|red|term|paper)\b/g, "") + cls).trim();
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#docs-content">Skip to the content</a>
+
+    <header class="header lp-header">
+      <div class="header-title">
+        <span class="label">Field terminal · v<span data-version>0.1</span></span>
+        <a class="h1 lp-brand lp-brand-link" href="./">Outpost</a>
+      </div>
+      <nav class="lp-nav" aria-label="Sections">
+        <a href="./#purpose">Why</a>
+        <a href="./#modules">Modules</a>
+        <a href="./#install">Install</a>
+        <a href="./#security">Security</a>
+        <a href="docs.html" aria-current="page">Docs</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-icon" href="https://github.com/faebeee/offline-pi" aria-label="Source code on GitHub" title="Source code on GitHub">
+          <i data-icon="external"></i>
+        </a>
+        <button data-theme-toggle></button>
+      </div>
+    </header>
+
+    <main class="lp-docs grid-bg">
+      <aside class="lp-docs-side" aria-label="Documentation pages">
+        <button class="btn btn-sm lp-docs-nav-toggle" type="button" data-docs-nav-toggle>
+          <i data-icon="manual"></i>Pages
+        </button>
+        <nav class="lp-docs-nav">
+          <!-- outpost:docs-nav -->
+        </nav>
+      </aside>
+      <div class="lp-docs-content" id="docs-content">
+        <!-- outpost:docs-content -->
+      </div>
+    </main>
+
+    <footer class="lp-footer">
+      <span class="label">Outpost · the same documentation as the Info screen in the app</span>
+      <span class="lp-footer-links">
+        <a href="./">Home</a>
+        <a href="https://github.com/faebeee/offline-pi">Source</a>
+        <a href="#changelog">Changelog</a>
+      </span>
+    </footer>
+
+    <script type="module" src="/src/docs.ts"></script>
+  </body>
+</html>

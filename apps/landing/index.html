@@ -36,6 +36,7 @@
         <a href="#modules">Modules</a>
         <a href="#install">Install</a>
         <a href="#security">Security</a>
+        <a href="docs.html">Docs</a>
       </nav>
       <div class="header-actions">
         <a class="btn btn-icon" href="https://github.com/faebeee/offline-pi" aria-label="Source code on GitHub" title="Source code on GitHub">
@@ -54,8 +55,8 @@
           <h1 class="lp-title" id="hero-title">When the network goes down, the outpost stays up.</h1>
           <p class="lp-lead">
             Outpost turns a Raspberry Pi into a small offline base: maps, an emergency library, shared files, a notice
-            board, notes, mission plans and a supplies list, for everyone on its Wi-Fi. Set it up once while you have internet; after that it
-            needs none.
+            board, notes, mission plans and a supplies list, for everyone on its Wi-Fi. Write the Outpost OS image to a card
+            and start the Pi, or install it with one command: after that it needs no internet.
           </p>
           <div class="lp-cta">
             <a class="btn btn-primary" href="#install"><i data-icon="download"></i>Install</a>
@@ -275,7 +276,7 @@
       <section id="how" class="lp-section" aria-labelledby="how-title">
         <div class="lp-section-head">
           <span class="label">03 · How it works</span>
-          <h2 class="h2" id="how-title">One app, a few containers, one port</h2>
+          <h2 class="h2" id="how-title">One app, one port</h2>
         </div>
         <pre class="lp-diagram" aria-label="Architecture"><code>phone / laptop ──Wi-Fi──▶ Raspberry Pi :8080
                            └─ core: the web app, the API, logins, HTTPS
@@ -285,9 +286,12 @@
                            └─ Ollama on the Pi (optional): the Assistant's language model
                            data: one folder, e.g. on an SSD</code></pre>
         <ul class="lp-list">
-          <li><b>Podman, rootless.</b> Each module is a container; core starts and stops them. No Docker, no root.</li>
-          <li><b>Ready-made images.</b> Installing and updating download images built for 64-bit Pis and PCs, in
-            minutes instead of a long build on the Pi.</li>
+          <li><b>One program, the modules inside.</b> Core serves every module and starts and stops their tools
+            (the map downloader, the library server). It runs in a rootless Podman container, or without containers
+            as a plain program with its own Node.js. No Docker, no root.</li>
+          <li><b>Ready-made.</b> Installing and updating download images built for 64-bit Pis and PCs, in minutes
+            instead of a long build on the Pi. The Outpost OS image carries everything and needs no download at
+            all.</li>
           <li><b>Your data in one folder.</b> Put it on an SSD for maps and books; re-run the installer to move it.</li>
           <li><b>Starts at boot</b> and stops cleanly at shutdown, so a power cut doesn't leave it off.</li>
           <li><b>Releases, not surprises.</b> When the Pi is online it checks once a day for a new release and tells
@@ -304,20 +308,42 @@
       <section id="install" class="lp-section" aria-labelledby="install-title">
         <div class="lp-section-head">
           <span class="label">04 · Install</span>
-          <h2 class="h2" id="install-title">One command on the Pi</h2>
+          <h2 class="h2" id="install-title">A card for the Pi, or one command</h2>
         </div>
+        <p class="lp-text">
+          Every way ends the same: Outpost with its data in one folder, started at every boot, a setup code for the
+          admin account. They differ in what the machine needs while you install.
+        </p>
 
         <div class="lp-install">
           <div class="lp-install-main">
-            <p class="lp-text">On a Raspberry Pi with 64-bit Raspberry Pi OS (or any Linux machine), as your normal user,
-              with internet:</p>
+            <h3 class="h3"><span class="badge badge-sm badge-ok"><i data-icon="offline"></i>No internet</span>
+              Outpost OS image</h3>
+            <p class="lp-text">The quickest way on a Raspberry Pi, and the only one that needs no internet at the Pi:
+              Raspberry Pi OS Lite with Outpost already on it, attached to every
+              <a href="https://github.com/faebeee/offline-pi/releases/latest">release</a> as
+              <span class="mono">outpost-os-&lt;version&gt;-arm64.img.xz</span>.</p>
+            <ol class="lp-steps">
+              <li><b>Write the card.</b> In Raspberry Pi Imager choose <span class="mono">Use custom</span> and the
+                <span class="mono">.img.xz</span>. Set your login and Wi-Fi country there if you like.</li>
+              <li><b>Optional settings.</b> On the card's <span class="mono">bootfs</span> drive,
+                <span class="mono">outpost.conf</span> takes the modules, the data folder, the hotspot's name and
+                password and a Wi-Fi to join.</li>
+              <li><b>Start the Pi.</b> The first start installs Outpost from the card, opens a Wi-Fi hotspot when the Pi
+                has no other Wi-Fi, and writes the hotspot password and the setup code to
+                <span class="mono">outpost-setup.txt</span> on the card and to a connected screen.</li>
+              <li><b>Join and open.</b> Join the hotspot, open <span class="mono">http://outpost.local</span>, enter the
+                setup code and create the admin account. On the Pi, <span class="mono">sudo outpost help</span> lists
+                the commands.</li>
+            </ol>
+            <p class="help"><a href="docs.html#installation/os-image">The Outpost OS image in detail</a></p>
+
+            <h3 class="h3"><span class="badge badge-sm badge-info"><i data-icon="download"></i>With internet</span>
+              One command</h3>
+            <p class="lp-text">On a Raspberry Pi with 64-bit Raspberry Pi OS (or any Linux machine), as your normal user:</p>
             <div class="lp-cmd">
               <pre><code data-copy>curl -fsSL https://raw.githubusercontent.com/faebeee/offline-pi/main/get.sh | bash</code></pre>
             </div>
-            <p class="help lp-wrap">Prefer to look first? <span class="mono">git clone https://github.com/faebeee/offline-pi.git ~/outpost
-              &amp;&amp; cd ~/outpost &amp;&amp; ./install.sh</span> does the same.</p>
-
-            <h3 class="h3">What it does</h3>
             <ol class="lp-steps">
               <li><b>Checks the system.</b> Installs git if it is missing, downloads Outpost to
                 <span class="mono">~/outpost</span> and offers to install Podman and the compose tool.</li>
@@ -329,17 +355,31 @@
                 create the admin account. Only someone with access to the Pi can, so nobody else on the network can
                 claim it first. Then the Connect screen gets everyone else on.</li>
             </ol>
-            <p class="help">Want to choose the port, who may connect, or a folder per module? Run
-              <span class="mono">./install.sh --advanced</span>.</p>
+            <p class="help lp-wrap">Prefer to look first? <span class="mono">git clone https://github.com/faebeee/offline-pi.git ~/outpost
+              &amp;&amp; cd ~/outpost &amp;&amp; ./install.sh</span> does the same. <span class="mono">./install.sh --advanced</span>
+              also asks for the port, who may connect and a folder per module.</p>
+
+            <h3 class="h3">More ways</h3>
+            <ul class="lp-list">
+              <li><b>Without containers.</b> <span class="mono">./install.sh --processes</span>: no Podman; core runs as
+                a plain program with its own Node.js, built on the machine.
+                <a href="docs.html#installation/install--without-containers">Details</a></li>
+              <li><b>Install package.</b> A running Outpost makes a zip of itself for another device (System screen):
+                the program without its data, installed there without internet.
+                <a href="docs.html#installation/install--from-an-install-package">Details</a></li>
+              <li><b>macOS.</b> For development and trying it out: the same <span class="mono">./install.sh</span>,
+                in a Podman machine. <a href="docs.html#installation/macos">Details</a></li>
+            </ul>
+            <p class="help"><a href="docs.html#installation--ways-to-install">Every way to install, compared</a></p>
           </div>
 
           <aside class="card lp-install-side" aria-labelledby="needs-title">
             <h3 class="h3" id="needs-title">You need</h3>
             <ul class="lp-list">
               <li>A Raspberry Pi 5 (others work too) with the official power supply</li>
+              <li>A microSD card (8 GB or more) for the Outpost OS image, or 64-bit Raspberry Pi OS already on the Pi</li>
               <li>An SSD for maps and books (recommended; give it enough power)</li>
-              <li>Internet during the install and to download maps and books</li>
-              <li>A little comfort with a terminal for the setup; day to day, it's all in the browser</li>
+              <li>Internet to download the image or to run the one command, and later to download maps and books</li>
             </ul>
             <h3 class="h3">Day to day</h3>
             <div class="lp-cmds">
@@ -348,6 +388,9 @@
               <pre><code data-copy>./manage.sh users</code></pre><span>the accounts</span>
               <pre><code data-copy>./uninstall.sh</code></pre><span>remove it, data only if you confirm</span>
             </div>
+            <p class="help">On the Outpost OS image: <span class="mono">sudo outpost update</span>,
+              <span class="mono">sudo outpost status</span>, ... See the
+              <a href="docs.html#operations/everyday-commands">everyday commands</a>.</p>
           </aside>
         </div>
       </section>
@@ -400,8 +443,8 @@
       <span class="label">Outpost · an offline outpost on a Raspberry Pi</span>
       <span class="lp-footer-links">
         <a href="https://github.com/faebeee/offline-pi">Source</a>
-        <a href="https://github.com/faebeee/offline-pi/tree/main/docs">Documentation</a>
-        <a href="https://github.com/faebeee/offline-pi/blob/main/docs/07-changelog.md">Changelog</a>
+        <a href="docs.html">Documentation</a>
+        <a href="docs.html#changelog">Changelog</a>
       </span>
     </footer>
 

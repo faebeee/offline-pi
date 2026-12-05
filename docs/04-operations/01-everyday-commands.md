@@ -6,6 +6,11 @@ modules, follows logs and runs module commands. `start.sh` and `manage.sh`
 need an existing installation (`.env`); without
 one they tell you to run `./install.sh` first.
 
+On the [Outpost OS image](../02-installation/05-os-image.md) Outpost
+runs as its own account: use `sudo outpost <command>` instead of
+`./manage.sh <command>` (and `sudo outpost start|stop` for `./start.sh`
+and `./stop.sh`).
+
 ## start.sh
 
 ```sh

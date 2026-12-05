@@ -1,9 +1,10 @@
 # Documentation
 
 These docs are plain Markdown files in the `docs/` folder of the project.
-The same files are read in three places: in an editor or file browser, on
-the project's Git host, and in the app's Info module. This page explains how
-they are organised and how to write them so they work in all three.
+The same files are read in four places: in an editor or file browser, on
+the project's Git host, in the app's Info module, and on the project's
+landing site (`apps/landing`, page `docs.html`, rendered at build time). This page explains how
+they are organised and how to write them so they work in all four.
 
 ## Structure
 

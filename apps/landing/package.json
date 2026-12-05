@@ -1,7 +1,7 @@
 {
   "name": "@outpost/landing",
   "private": true,
-  "description": "Outpost's landing page: one static page about the project (what it is, the modules, how to install). Not part of the app on the Pi.",
+  "description": "Outpost's landing site: a static page about the project (what it is, the modules, every way to install) and the documentation (docs/) as a page of its own. Not part of the app on the Pi.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,6 +11,7 @@
   },
   "devDependencies": {
     "@outpost/ui": "*",
+    "marked": "^18.4.0",
     "typescript": "^5.9.2",
     "vite": "^8.3.7"
   }

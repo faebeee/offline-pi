@@ -37,7 +37,11 @@ cosign verify-blob --bundle outpost-os-*.img.xz.sigstore.json \
 ## Write the card
 
 1. In Raspberry Pi Imager choose your Pi, then **Use custom** under
-   Operating System and pick the `.img.xz` file, then the card.
+   Operating System and pick the `.img.xz` file, then the card. Not a
+   `.zip`: a test build from GitHub Actions comes zipped, so unzip it
+   first. Imager would write the compressed file inside a zip to the card
+   as it is, and then reports "Operating system did not mount FAT32
+   partition".
 2. Imager asks whether to apply OS customisation. Use it to set your own
    login (user name and password, or an SSH key), the Wi-Fi country, the
    time zone and, if you have one, your home Wi-Fi. All of this is

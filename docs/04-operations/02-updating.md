@@ -4,7 +4,9 @@ New versions of Outpost are **releases** of the Git repository you
 cloned: tags like `v0.2.0`. `update.sh` installs the newest one: it moves
 the checkout to that release, downloads the new images and recreates every
 container. Your data and `.env` are kept. The Pi needs internet access for
-the update.
+the update. On the [Outpost OS image](../02-installation/05-os-image.md)
+run `sudo outpost update` instead: the same, as the account Outpost runs
+as, and it updates the host helpers afterwards.
 
 `update.sh` installs releases only, never the newest commit on `main`. A
 checkout that is already newer than the newest release (installed from

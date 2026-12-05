@@ -65,7 +65,7 @@ apps/notes/              # nested rich-text notes, served by core (domain notes;
 apps/missions/           # mission planning, served by core (domain missions)
 apps/web/                # the web app: every screen of every module
 apps/web/sw/sw.js        # its service worker (installed app, offline shell)
-apps/landing/            # the project's landing page (static, not on the Pi)
+apps/landing/            # the project's landing site (static, not on the Pi): index.html + docs.html (docs/)
 apps/assistant/          # questions to the host's Ollama, served by core (domain assistant)
 packages/ui/             # @outpost/ui: Outpost design system (DESIGN.md)
 packages/api-client/     # @outpost/api-client: generated from core's OpenAPI

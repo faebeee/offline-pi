@@ -56,7 +56,7 @@ banner.
 
 Below the strip: the module name as a small label, the screen title, and on
 the right the screen's own buttons (for example a back button), the
-go-to button (a magnifier, see [Go to a screen](#go-to-a-screen)), the
+go-to button (a magnifier, see [Go to a screen](#go-to-a-screen-and-search-everything)), the
 account button (a person icon: your account, password and log out, see
 [Users and login](14-users.md#the-account-button)) and the theme button (a
 moon, or a sun in a light theme). The theme button opens a list of eight
