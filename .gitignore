@@ -30,3 +30,8 @@ dist-test/
 /INSTALL-OFFLINE.txt
 /images/
 /offline/
+
+# the Outpost OS image build (image/build-image.sh)
+/image/.cache/
+/image/.work/
+/image/out/

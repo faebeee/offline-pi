@@ -151,3 +151,15 @@ jobs:
             gh release create "$GITHUB_REF_NAME" --verify-tag --title "Outpost $version" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}" \
               "$RUNNER_TEMP/get.sh" "$RUNNER_TEMP/get.sh.sha256"
           fi
+
+  # The Outpost OS image of the release (os-image.yml): flashed with
+  # Raspberry Pi Imager, it installs Outpost at the first start offline.
+  os-image:
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/os-image.yml
+    with:
+      release: true
+    permissions:
+      contents: write
+      id-token: write

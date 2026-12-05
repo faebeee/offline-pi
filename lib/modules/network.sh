@@ -11,6 +11,12 @@
 
 NETWORK_GUARD_ENV="/etc/outpost-network-guard.env"
 
+# network_helpers_external - the host helpers are installed by whoever runs
+# install.sh, as root, afterwards (OUTPOST_HOST_HELPERS=external: an
+# Outpost OS image's first start and its `outpost` command, image/README.md),
+# so no sudo prompt here.
+network_helpers_external() { [[ "${OUTPOST_HOST_HELPERS:-}" == external ]]; }
+
 network_configure() {
   local new leases
   # set by install.sh's storage step (lib/storage.sh)
@@ -48,6 +54,7 @@ network_guard_current() {
 # update it to this version.
 network_ensure_guard() {
   local new="$1" guard_dir=""
+  network_helpers_external && return 0
   [[ -r "$NETWORK_GUARD_ENV" ]] && guard_dir="$(sed -n 's/^DATA_DIR=//p' "$NETWORK_GUARD_ENV" | head -n 1)"
   if [[ "$guard_dir" == "$(cd "$new" && pwd -P)" ]]; then
     network_guard_current && return 0
@@ -90,6 +97,7 @@ valid_portal_mode() {
 network_ensure_hotspot_name() {
   local name port portal current=false
   has_cmd nmcli || return 0
+  network_helpers_external && return 0
   port="$(get_env PORT)"; port="${port:-8080}"
   name="$(hotspot_name)"
   portal="$(hotspot_setting PORTAL)"

@@ -48,9 +48,10 @@ jobs:
           status=0
           while IFS= read -r f; do
             bash -n "$f" || status=1
-          done < <(git ls-files '*.sh')
+          done < <(git ls-files '*.sh' image/files/outpost image/files/outpost-firstboot)
           exit "$status"
       - name: shellcheck
         run: |
           # .shellcheckrc holds the settings
-          git ls-files -z '*.sh' | xargs -0 shellcheck -x -S warning
+          # plus the scripts without .sh the Outpost OS image installs
+          git ls-files -z '*.sh' image/files/outpost image/files/outpost-firstboot | xargs -0 shellcheck -x -S warning

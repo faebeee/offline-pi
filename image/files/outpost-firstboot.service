@@ -1,0 +1,20 @@
+# The first start of an Outpost OS image: installs Outpost from what the
+# image carries, without internet (/usr/local/sbin/outpost-firstboot).
+# Runs at every start until it has worked once, then disables itself.
+[Unit]
+Description=Outpost: first start (offline install from the image)
+ConditionPathExists=!/var/lib/outpost-image/firstboot.done
+Wants=NetworkManager.service
+After=local-fs.target NetworkManager.service systemd-user-sessions.service systemd-logind.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/outpost-firstboot
+TimeoutStartSec=30min
+# progress on a screen connected to the Pi, too
+StandardOutput=journal+console
+StandardError=journal+console
+
+[Install]
+WantedBy=multi-user.target

@@ -8,7 +8,8 @@
 - Optional: an SSD for maps, books and shared files.
 
 Everything else (git, Podman, a compose backend) the installer offers to
-install for you. Outpost can also run without Podman, see
+install for you. No internet at the Pi? Use the
+[Outpost OS image](05-os-image.md) instead. Outpost can also run without Podman, see
 [Without containers](#without-containers).
 
 Run everything as your normal user, not as root. Outpost uses rootless

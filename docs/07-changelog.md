@@ -18,12 +18,14 @@ under **Unreleased**.
 - **Alerts on this device** (account button): a notification when something needs a look appears or gets worse (an expired supply, a new need, a mission under way; for admins also under-voltage, a full disk, heat), while Outpost is open, also in the background. Needs the secure connection (HTTPS).
 - Home's log is now a journal of every change as it happens, by whom: deletions, supplies used and restocked, missions started and finished, and what a sync with another outpost brought. Repeated changes (a note saved while typing) are one line with a count.
 - Board and Supplies update live on every open screen and on Home, like Notes and Missions.
+- **Outpost OS image** for the Raspberry Pi, attached to every release: write it with Raspberry Pi Imager and start the Pi, and Outpost installs itself at the first start **without internet** (Node, the tools, the build, the map fonts and every package are on the image). Optional settings go in `outpost.conf` on the card; the hotspot's password and the setup code end up in `outpost-setup.txt` there. On the Pi, `sudo outpost <command>` runs the scripts. See Installation > Outpost OS image.
 
 ### Changed
 
 - `update.sh` now checks release signatures: the maintainer's key is in `.github/release-signers`, so updates install only releases signed with it (from the release after this one).
 - On a phone the bottom bar shows Home, the apps used most (Board, Maps, Missions; more on a wider screen) and MENU, which opens the other apps, Info and Connect and, for admins, the admin screens. Wide screens keep the rail.
 - The on/off switches for modules moved from Home to the System screen (Modules on this Pi, admins only).
+- The hotspot fallback (`host/hotspot-pi`) works without a preferred Wi-Fi: with `PREFERRED_SSID` empty it keeps a Wi-Fi connection NetworkManager has of its own (e.g. one set in Raspberry Pi Imager) and opens the hotspot only without one.
 
 ## 0.8.0 (2026-12-04)
 

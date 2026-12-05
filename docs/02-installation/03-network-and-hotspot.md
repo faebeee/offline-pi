@@ -86,7 +86,7 @@ HOTSPOT_PASSWORD="(random, set by the installer)"
 | Setting | Description |
 |---|---|
 | `WIFI_IFACE` | The Wi-Fi interface used at boot (see `nmcli device status`). |
-| `PREFERRED_SSID` / `PREFERRED_PASSWORD` | The network to join when it is in range. |
+| `PREFERRED_SSID` / `PREFERRED_PASSWORD` | The network to join when it is in range. Leave both empty for none: a Wi-Fi connection NetworkManager has of its own (e.g. set in Raspberry Pi Imager) is then kept, and the hotspot opens only without one. |
 | `HOTSPOT_SSID` / `HOTSPOT_PASSWORD` | The hotspot to open otherwise (WPA2: 8 to 63 characters). The installer sets a random one; the hotspot refuses to start with an empty password or the old example value `hotspotpassword`. The name defaults to `Outpost`. |
 
 Test it without rebooting and watch what it does:

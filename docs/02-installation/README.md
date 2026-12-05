@@ -7,7 +7,9 @@ change the installation later: add or remove modules, reconfigure one, or
 move data to another disk.
 
 The installation needs internet access. Once it is done and you have
-downloaded the maps and books you want, Outpost runs without it.
+downloaded the maps and books you want, Outpost runs without it. The
+[Outpost OS image](05-os-image.md) needs none at all: write it to a card,
+start the Pi, and it installs Outpost from what is on the card.
 
 ## Pages
 
@@ -17,5 +19,7 @@ downloaded the maps and books you want, Outpost runs without it.
   moving data to an SSD.
 - [Network and hotspot](03-network-and-hotspot.md): port, who can reach
   Outpost, accounts, the Wi-Fi hotspot fallback.
+- [Outpost OS image](05-os-image.md): a card ready for a Raspberry Pi,
+  installed at its first start without internet.
 - [macOS (development)](04-macos.md): what differs when you run Outpost
   on a Mac.

@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# outpost - Outpost's scripts on an Outpost OS image, run as the account
+# Outpost runs as (outpost, no login of its own). Installed by
+# image/chroot-setup.sh as /usr/local/bin/outpost; asks for sudo itself.
+#
+#   outpost status | logs | users ... | backup ... | <module> <cmd>   ./manage.sh
+#   outpost start | stop               ./start.sh, ./stop.sh (everything)
+#   outpost start MODULE | stop MODULE ./manage.sh (one module)
+#   outpost install [--advanced]       ./install.sh, then the host helpers
+#   outpost update [--check]           ./update.sh (needs internet), then the host helpers
+#   outpost uninstall                  ./uninstall.sh
+#   outpost setup                      how to open Outpost (the first start's report)
+#   outpost network hotspot-name|portal|install-guard ...   as root
+set -euo pipefail
+
+OUTPOST_USER=outpost
+HOME_DIR="/home/$OUTPOST_USER"
+ROOT_DIR="$HOME_DIR/outpost"
+FIRSTBOOT=/usr/local/sbin/outpost-firstboot
+
+usage() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; }
+
+case "${1:-}" in
+  ""|-h|--help|help) usage; exit 0 ;;
+esac
+if [[ $EUID -ne 0 ]]; then
+  exec sudo "$0" "$@"
+fi
+uid="$(id -u "$OUTPOST_USER")"
+
+# run SCRIPT ARGS... - a script of the checkout as the outpost account, with
+# its systemd user manager; the terminal stays (prompts work).
+run() {
+  local script="$1"
+  shift
+  cd "$ROOT_DIR"
+  runuser -u "$OUTPOST_USER" -- /usr/bin/env HOME="$HOME_DIR" USER="$OUTPOST_USER" LOGNAME="$OUTPOST_USER" \
+    PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin \
+    XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+    OUTPOST_HOST_HELPERS=external \
+    "./$script" "$@"
+}
+
+# env_get KEY - a value of .env (read, never sourced).
+env_get() { sed -n "s/^${1}=//p" "$ROOT_DIR/.env" 2>/dev/null | tail -n 1; }
+
+case "$1" in
+  install)
+    shift
+    rc=0
+    run install.sh "$@" || rc=$?
+    "$FIRSTBOOT" --host-helpers
+    exit "$rc"
+    ;;
+  update)
+    shift
+    rc=0
+    run update.sh "$@" || rc=$?
+    case " $* " in *" --check "*) ;; *) [[ $rc -eq 0 ]] && "$FIRSTBOOT" --host-helpers ;; esac
+    exit "$rc"
+    ;;
+  uninstall) shift; run uninstall.sh "$@" ;;
+  start|stop)
+    if [[ $# -eq 1 ]]; then run "$1.sh"; else run manage.sh "$@"; fi
+    ;;
+  setup)
+    "$FIRSTBOOT" --report
+    sed 's/\r$//' /boot/firmware/outpost-setup.txt 2>/dev/null || sed 's/\r$//' /boot/outpost-setup.txt
+    ;;
+  network)
+    # what needs root: straight to the host helpers (manage.sh would ask
+    # for sudo as an account that has none)
+    case "${2:-}" in
+      install-guard)
+        dir="$(env_get NETWORK_DATA_DIR)"; [[ "$dir" == /* ]] || dir="$ROOT_DIR/${dir#./}"
+        "$ROOT_DIR/host/network-guard/install-network-guard.sh" --data-dir "$dir"
+        ;;
+      hotspot-name)
+        port="$(env_get PORT)"
+        "$ROOT_DIR/host/hotspot-name/install-hotspot-name.sh" ${3:+--name "$3"} --port "${port:-8080}"
+        ;;
+      portal)
+        if [[ -z "${3:-}" ]]; then run manage.sh "$@"; exit; fi
+        port="$(env_get PORT)"
+        "$ROOT_DIR/host/hotspot-name/install-hotspot-name.sh" --portal "$3" --port "${port:-8080}"
+        ;;
+      *) run manage.sh "$@" ;;
+    esac
+    ;;
+  *) run manage.sh "$@" ;;
+esac

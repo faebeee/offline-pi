@@ -1,0 +1,88 @@
+# The Outpost OS image (image/README.md): Raspberry Pi OS Lite (64-bit) with
+# Outpost, Node, the modules' tools, the map fonts and every package the
+# install needs already on it, so a new device installs Outpost at its
+# first start without internet. Built natively on an arm64 runner (no
+# emulation) by image/build-image.sh, which also checks with the network
+# cut off that the first start would download nothing.
+#
+# Release tags: called by images.yml once the GitHub Release exists; the
+# image (.img.xz), its SHA-256 and its cosign bundle (keyless: names this
+# workflow and the tag) are added to the release. Every push to main and
+# by hand (Actions > Run workflow): the image as a workflow artifact
+# (outpost-os-<commit>, kept 3 days), to try a change on a Pi without a
+# release. A newer push to main cancels a build still running for an older one.
+name: os-image
+
+on:
+  push:
+    branches: [main]
+  workflow_call:
+    inputs:
+      release:
+        description: Add the image to the GitHub Release of the tag.
+        type: boolean
+        default: false
+  workflow_dispatch:
+
+# nothing by default; each job asks for what it needs
+permissions: {}
+
+# main: only the newest commit's image matters; a release is never cancelled
+concurrency:
+  group: os-image-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      # the OIDC token cosign signs with (keyless)
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          # the whole history and the tags: the image's clone runs update.sh
+          fetch-depth: 0
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fdisk e2fsprogs xz-utils udev
+      - name: Build the image
+        run: |
+          sudo image/build-image.sh --repo "https://github.com/$GITHUB_REPOSITORY.git" --out "$RUNNER_TEMP/out"
+          name="$(cat "$RUNNER_TEMP/out/latest-name")"
+          echo "IMAGE_NAME=$name" >> "$GITHUB_ENV"
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign
+        run: |
+          cd "$RUNNER_TEMP/out"
+          sudo chown "$(id -u):$(id -g)" ./*
+          cosign sign-blob --yes --bundle "$IMAGE_NAME.img.xz.sigstore.json" "$IMAGE_NAME.img.xz"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: outpost-os-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/out/*.img.xz
+            ${{ runner.temp }}/out/*.img.xz.sha256
+            ${{ runner.temp }}/out/*.img.xz.sigstore.json
+          # already xz: zipping it again gains nothing
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: inputs.release && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: outpost-os-${{ github.sha }}
+          path: out
+      - name: Add to the GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$GITHUB_REF_NAME" --clobber --repo "$GITHUB_REPOSITORY" out/*

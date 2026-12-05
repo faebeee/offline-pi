@@ -64,6 +64,16 @@ runtime_supported() {
   done
 }
 
+# runtime_offline WHAT - true (and says why) when downloads are not allowed:
+# OUTPOST_OFFLINE_INSTALL=true (the first boot of an Outpost OS image, see
+# image/README.md), where everything must already be in place. A download
+# there means the image was built wrong, not a slow network.
+runtime_offline() {
+  [[ "${OUTPOST_OFFLINE_INSTALL:-}" == true ]] || return 1
+  log_error "Offline install: $1 would need the internet, but it should be in place already (image built incompletely?)."
+  return 0
+}
+
 sha256_of() {
   if has_cmd sha256sum; then sha256sum "$1" | awk '{print $1}'; else shasum -a 256 "$1" | awk '{print $1}'; fi
 }
@@ -76,6 +86,7 @@ fetch_verified() {
     log_error "No checksum for $(basename "$file") in tools.lock."
     return 1
   fi
+  runtime_offline "downloading $url" && return 1
   rm -f "$file.part"
   if ! curl -fsSL --retry 3 --connect-timeout 20 -o "$file.part" "$url"; then
     rm -f "$file.part"
@@ -183,6 +194,12 @@ runtime_install_tools() {
   return 0
 }
 
+# runtime_install_all_tools - every module's tools, whatever is installed
+# (an Outpost OS image: the modules are chosen on the device, offline).
+runtime_install_all_tools() {
+  runtime_install_pmtiles && runtime_install_kiwix
+}
+
 # runtime_host_packages - what Network needs from the system: iw and the IEEE
 # vendor list (Debian: ieee-data). Asks before installing; without them the
 # Network screen says what is missing.
@@ -194,7 +211,9 @@ runtime_host_packages() {
   [[ -d /usr/share/ieee-data ]] || need+=(ieee-data)
   [[ ${#need[@]} -eq 0 ]] && return 0
   pm="$(package_manager)"
-  if [[ -n "$pm" ]] && ui_confirm "Network needs ${need[*]}. Install with $pm now (sudo)?" y; then
+  if runtime_offline "installing ${need[*]}"; then
+    log_warn "Network needs ${need[*]}; the Network screen says what is missing."
+  elif [[ -n "$pm" ]] && ui_confirm "Network needs ${need[*]}. Install with $pm now (sudo)?" y; then
     ui_run "Installing ${need[*]}" pkg_install "${need[@]}" || log_warn "Could not install ${need[*]}; the Network screen will say what is missing."
   else
     log_warn "Network needs ${need[*]} (e.g. sudo apt-get install ${need[*]})."
@@ -227,6 +246,7 @@ runtime_build() {
     && "$(cat "$RUNTIME_DIR/build.stamp" 2>/dev/null)" == "$stamp" ]]; then
     return 0
   fi
+  runtime_offline "building Outpost (npm ci)" && return 1
   (
     export PATH="$RUNTIME_DIR/node/bin:$PATH" NODE_ENV=
     cd "$ROOT_DIR" || exit 1

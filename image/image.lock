@@ -1,0 +1,23 @@
+# image/image.lock - what an Outpost OS image is built from, pinned. Read
+# (never sourced) by image/build-image.sh. One KEY=VALUE per line.
+
+# Raspberry Pi OS Lite (64-bit): the base image, checked against its SHA-256.
+# https://downloads.raspberrypi.com/raspios_lite_arm64/images/
+BASE_IMAGE_URL=https://downloads.raspberrypi.com/raspios_lite_arm64/images/raspios_lite_arm64-2026-12-05/2026-12-05-raspios-trixie-arm64-lite.img.xz
+BASE_IMAGE_SHA256=995fcc1c74bc91003f861cc381847328ac2f9718bf9b3bcf972dbb11862f1a2b
+
+# protomaps/basemaps-assets: the map fonts and sprites, so maps show labels
+# without the download core makes at its first start online. By commit.
+BASEMAPS_ASSETS_COMMIT=028c18f713baecad011301ff7a69acc39bcc2ae7
+# SHA-256 of https://github.com/protomaps/basemaps-assets/archive/<commit>.tar.gz
+BASEMAPS_ASSETS_SHA256=57e40e8c512bd8042d0a3a251f19d0d1c8523ad963c666c3c6643bada4dc92d0
+
+# Debian packages added to the base image: everything the install, the
+# modules and the host helpers would otherwise fetch with apt.
+#   git, curl, ca-certificates, tar, xz-utils, unzip, rsync: the scripts
+#   iw, ieee-data: Network (core's device list)
+#   nftables: host/network-guard, the captive portal (host/hotspot-name)
+#   avahi-daemon, avahi-utils: host/hotspot-name (<name>.local)
+#   dnsmasq-base: NetworkManager's shared mode (the hotspot's DHCP and DNS)
+#   network-manager, rfkill, wireless-regdb: the hotspot
+APT_PACKAGES=git curl ca-certificates tar xz-utils unzip rsync iw ieee-data nftables avahi-daemon avahi-utils dnsmasq-base network-manager rfkill wireless-regdb

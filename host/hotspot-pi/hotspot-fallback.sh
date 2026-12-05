@@ -104,8 +104,13 @@ read_config "$ENV_FILE"
 
 HOTSPOT_SSID="${HOTSPOT_SSID:-$DEFAULT_HOTSPOT_SSID}"
 
-: "${PREFERRED_SSID:?PREFERRED_SSID not set in $ENV_FILE}"
-: "${PREFERRED_PASSWORD:?PREFERRED_PASSWORD not set in $ENV_FILE}"
+# PREFERRED_SSID may be empty: no Wi-Fi of its own to look for (an Outpost
+# OS image without one in outpost.conf). A Wi-Fi connection NetworkManager
+# makes by itself (e.g. one set in Raspberry Pi Imager) is then kept, and
+# the hotspot opens only without one.
+if [[ -n "$PREFERRED_SSID" ]]; then
+    : "${PREFERRED_PASSWORD:?PREFERRED_PASSWORD not set in $ENV_FILE}"
+fi
 : "${HOTSPOT_PASSWORD:?HOTSPOT_PASSWORD not set in $ENV_FILE}"
 # the old example value is public: a hotspot with it is open to anyone nearby
 if [[ "$HOTSPOT_PASSWORD" == "hotspotpassword" ]]; then
@@ -279,7 +284,43 @@ deactivate_connection() {
     fi
 }
 
-if $FORCE_HOTSPOT; then
+# own_wifi_profiles - Wi-Fi profiles NetworkManager connects by itself,
+# other than ours (e.g. the one Raspberry Pi Imager writes), one per line.
+own_wifi_profiles() {
+    local out name type auto
+    out="$(nmcli -t -f NAME,TYPE,AUTOCONNECT connection show 2>/dev/null || true)"
+    while IFS=: read -r name type auto; do
+        [[ "$type" == 802-11-wireless && "$auto" == yes ]] || continue
+        [[ "$name" == "$HOTSPOT_CON_NAME" || "$name" == "$PREFERRED_CON_NAME" ]] && continue
+        printf '%s\n' "$name"
+    done <<< "$out"
+}
+
+# client_connected - WIFI_IFACE is connected as a client by a profile of
+# NetworkManager's own; waits up to 30 s for it at boot, not at all
+# without such a profile.
+client_connected() {
+    local tries=30 line
+    [[ -n "$(own_wifi_profiles)" ]] || return 1
+    while (( tries > 0 )); do
+        line="$(nmcli -t -f DEVICE,STATE,CONNECTION device status 2>/dev/null | awk -F: -v d="$WIFI_IFACE" '$1==d {print $2 ":" $3}')"
+        if [[ "${line%%:*}" == connected && "${line#*:}" != "$HOTSPOT_CON_NAME" ]]; then
+            log "$WIFI_IFACE is connected to '${line#*:}': keeping it."
+            return 0
+        fi
+        sleep 1
+        ((tries--))
+    done
+    return 1
+}
+
+if ! $FORCE_HOTSPOT && [[ -z "$PREFERRED_SSID" ]]; then
+    if client_connected; then
+        exit 0
+    fi
+    log "No preferred SSID set and no Wi-Fi connection."
+    FORCE_HOTSPOT=true
+elif $FORCE_HOTSPOT; then
     log "Hotspot requested: not looking for '$PREFERRED_SSID'."
 else
     log "Scanning for preferred SSID '$PREFERRED_SSID' on $WIFI_IFACE ..."

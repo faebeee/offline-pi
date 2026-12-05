@@ -1,0 +1,383 @@
+#!/usr/bin/env bash
+# outpost-firstboot - the first start of an Outpost OS image (image/README.md
+# in the Outpost checkout): installs Outpost from what the image carries,
+# WITHOUT internet. Run by outpost-firstboot.service (root) until it has
+# worked once; installed by image/chroot-setup.sh as
+# /usr/local/sbin/outpost-firstboot.
+#
+#   outpost-firstboot                 the first start (does nothing once done)
+#   outpost-firstboot --host-helpers  (re)install the host helpers for the
+#                                     current .env (the outpost command runs
+#                                     it after install and update)
+#   outpost-firstboot --report        write outpost-setup.txt and the console
+#                                     note again
+#
+# Steps: the settings of outpost.conf (boot partition), the Wi-Fi country,
+# lingering for the outpost account, .env, ./install.sh --yes --processes as
+# that account (Node, the tools and the build are on the image already:
+# OUTPOST_OFFLINE_INSTALL=true refuses any download), then as root the host
+# helpers (hotspot fallback, <name>.local and the captive portal, the
+# Network module's guard) and the report: where to open Outpost and the
+# setup code of the admin account.
+set -euo pipefail
+
+OUTPOST_USER=outpost
+HOME_DIR="/home/$OUTPOST_USER"
+ROOT_DIR="$HOME_DIR/outpost"
+STATE_DIR=/var/lib/outpost-image
+DONE_FILE="$STATE_DIR/firstboot.done"
+LOG_FILE=/var/log/outpost-firstboot.log
+ISSUE_FILE=/etc/issue.d/outpost.issue
+FALLBACK_ENV=/etc/hotspot-fallback.env
+BOOT_DIR=/boot/firmware
+[[ -d "$BOOT_DIR" ]] || BOOT_DIR=/boot
+CONF="$BOOT_DIR/outpost.conf"
+REPORT="$BOOT_DIR/outpost-setup.txt"
+
+log() { printf '[outpost-firstboot] %s\n' "$*"; }
+die() { log "ERROR: $*"; exit 1; }
+
+if [[ $EUID -ne 0 ]]; then
+  echo "Run it as root." >&2
+  exit 1
+fi
+OUTPOST_UID="$(id -u "$OUTPOST_USER" 2>/dev/null)" || die "No $OUTPOST_USER account: this is not an Outpost OS image."
+[[ -f "$ROOT_DIR/install.sh" ]] || die "No Outpost checkout in $ROOT_DIR."
+
+# ------------------------------------------------------------------ helpers --
+
+# as_outpost CMD... - CMD as the outpost account in the checkout, with its
+# systemd user manager (outpost.service runs core there).
+as_outpost() {
+  (cd "$ROOT_DIR" && runuser -u "$OUTPOST_USER" -- /usr/bin/env -i HOME="$HOME_DIR" USER="$OUTPOST_USER" \
+    LOGNAME="$OUTPOST_USER" LANG=C.UTF-8 PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin \
+    XDG_RUNTIME_DIR="/run/user/$OUTPOST_UID" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$OUTPOST_UID/bus" \
+    "$@")
+}
+
+# env_get KEY - a value of Outpost's .env (read, never sourced).
+env_get() {
+  [[ -f "$ROOT_DIR/.env" ]] || return 0
+  sed -n "s/^${1}=//p" "$ROOT_DIR/.env" | tail -n 1
+}
+
+# env_set KEY VALUE - through lib/common.sh's set_env, as the outpost account.
+env_set() {
+  # shellcheck disable=SC2016 # expanded by the inner shell
+  as_outpost /bin/bash -c 'ROOT_DIR="$PWD"; source lib/common.sh; set_env "$1" "$2"' _ "$1" "$2"
+}
+
+# abs_dir PATH - a .env path made absolute (relative ones are the checkout's).
+abs_dir() {
+  case "$1" in
+    /*) printf '%s\n' "$1" ;;
+    *) printf '%s\n' "$ROOT_DIR/${1#./}" ;;
+  esac
+}
+
+module_installed() { [[ ",$(env_get MODULES)," == *",$1,"* ]]; }
+
+# ------------------------------------------------------------- outpost.conf --
+
+# The settings people may put on the boot partition, each checked; anything
+# else is ignored with a warning. Read line by line, never sourced.
+MODULES="maps,knowledge,network" DATA_DIR="" PORT="" WIFI_COUNTRY="" HOTSPOT=on
+HOTSPOT_SSID="" HOTSPOT_PASSWORD="" HOTSPOT_NAME="" PORTAL="" WIFI_IFACE="" WIFI_SSID="" WIFI_PASSWORD=""
+read_conf() {
+  local line key value
+  [[ -f "$CONF" ]] || return 0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line%$'\r'}"
+    [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
+    if [[ ! "$line" =~ ^[[:space:]]*([A-Z_]+)=(.*)$ ]]; then
+      log "WARNING: ignoring a line of outpost.conf that is not KEY=VALUE"
+      continue
+    fi
+    key="${BASH_REMATCH[1]}"
+    value="${BASH_REMATCH[2]}"
+    if [[ "$value" =~ ^\"(.*)\"[[:space:]]*$ || "$value" =~ ^\'(.*)\'[[:space:]]*$ ]]; then
+      value="${BASH_REMATCH[1]}"
+    fi
+    case "$key" in
+      MODULES|DATA_DIR|PORT|WIFI_COUNTRY|HOTSPOT|HOTSPOT_SSID|HOTSPOT_PASSWORD|HOTSPOT_NAME|PORTAL|WIFI_IFACE|WIFI_SSID|WIFI_PASSWORD)
+        printf -v "$key" '%s' "$value" ;;
+      *) log "WARNING: unknown setting $key in outpost.conf (ignored)" ;;
+    esac
+  done <"$CONF"
+}
+
+check_conf() {
+  [[ "$MODULES" =~ ^[a-z,-]*$ ]] || die "outpost.conf: MODULES must be names like maps,knowledge,network."
+  if [[ -n "$DATA_DIR" && ! "$DATA_DIR" =~ ^/[A-Za-z0-9._/@+-]+$ ]]; then
+    die "outpost.conf: DATA_DIR must be an absolute path without spaces or special characters."
+  fi
+  if [[ -n "$PORT" ]] && { [[ ! "$PORT" =~ ^[0-9]{1,5}$ ]] || (( PORT < 1 || PORT > 65535 )); }; then
+    die "outpost.conf: PORT must be a port number."
+  fi
+  [[ -z "$WIFI_COUNTRY" || "$WIFI_COUNTRY" =~ ^[A-Z]{2}$ ]] || die "outpost.conf: WIFI_COUNTRY must be two capital letters (e.g. CH)."
+  [[ "$HOTSPOT" == on || "$HOTSPOT" == off ]] || die "outpost.conf: HOTSPOT must be on or off."
+  [[ -z "$WIFI_IFACE" || "$WIFI_IFACE" =~ ^[A-Za-z0-9._-]{1,15}$ ]] || die "outpost.conf: WIFI_IFACE is not an interface name."
+  [[ -z "$HOTSPOT_NAME" || "$HOTSPOT_NAME" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || die "outpost.conf: HOTSPOT_NAME: letters a-z, digits and '-'."
+  case "$PORTAL" in ""|popup|quiet|off) ;; *) die "outpost.conf: PORTAL must be popup, quiet or off." ;; esac
+  local v val
+  for v in HOTSPOT_SSID WIFI_SSID; do
+    val="${!v}"
+    (( ${#val} <= 32 )) || die "outpost.conf: $v is longer than 32 characters."
+  done
+  for v in HOTSPOT_PASSWORD WIFI_PASSWORD; do
+    val="${!v}"
+    if [[ -n "$val" ]] && (( ${#val} < 8 || ${#val} > 63 )); then
+      die "outpost.conf: $v must be 8 to 63 characters."
+    fi
+  done
+  for v in HOTSPOT_SSID HOTSPOT_PASSWORD WIFI_SSID WIFI_PASSWORD; do
+    val="${!v}"
+    [[ "$val" != *'"'* ]] || die "outpost.conf: $v must not contain a double quote."
+  done
+  [[ -z "$WIFI_SSID" || -n "$WIFI_PASSWORD" ]] || die "outpost.conf: WIFI_SSID needs WIFI_PASSWORD."
+}
+
+# forget_passwords - the passwords are applied: out of the boot partition
+# (readable on any computer the card is put into).
+forget_passwords() {
+  [[ -f "$CONF" ]] || return 0
+  local tmp="$CONF.tmp"
+  awk '/^[[:space:]]*(HOTSPOT_PASSWORD|WIFI_PASSWORD)=/ {
+         sub(/^[[:space:]]*/, ""); sub(/=.*/, "=");
+         print "# applied at the first start and removed here:"; print "#" $0; next }
+       { print }' "$CONF" >"$tmp" && mv -f "$tmp" "$CONF"
+}
+
+# ------------------------------------------------------------------- steps --
+
+# wifi_country - Raspberry Pi OS blocks the Wi-Fi until a country is set.
+wifi_country() {
+  if [[ -n "$WIFI_COUNTRY" ]] && command -v raspi-config >/dev/null 2>&1; then
+    raspi-config nonint do_wifi_country "$WIFI_COUNTRY" >/dev/null 2>&1 \
+      && log "Wi-Fi country $WIFI_COUNTRY" || log "WARNING: could not set the Wi-Fi country $WIFI_COUNTRY."
+  fi
+  command -v rfkill >/dev/null 2>&1 && rfkill unblock wifi 2>/dev/null || true
+}
+
+# user_manager - lingering and the outpost account's systemd (core runs
+# there as outpost.service, also after reboots).
+user_manager() {
+  local i
+  loginctl enable-linger "$OUTPOST_USER"
+  systemctl start "user@$OUTPOST_UID.service"
+  for i in $(seq 1 30); do
+    [[ -S "/run/user/$OUTPOST_UID/bus" ]] && return 0
+    sleep 1
+  done
+  die "The systemd user manager of $OUTPOST_USER did not start."
+}
+
+# prepare_env - .env with the image's choices before install.sh --yes takes
+# them as its answers.
+prepare_env() {
+  if [[ ! -f "$ROOT_DIR/.env" ]]; then
+    as_outpost cp .env.example .env
+  fi
+  env_set OUTPOST_RUNTIME processes
+  env_set MODULES "$MODULES"
+  [[ -n "$PORT" ]] && env_set PORT "$PORT"
+  if [[ -n "$DATA_DIR" ]]; then
+    mkdir -p "$DATA_DIR" || die "Cannot create $DATA_DIR (is the drive mounted?)."
+    chown "$OUTPOST_USER:$OUTPOST_USER" "$DATA_DIR" || die "Cannot give $DATA_DIR to $OUTPOST_USER (a drive without owners, e.g. exFAT? mount it with uid=$OUTPOST_UID)."
+    env_set OUTPOST_DATA_DIR "$DATA_DIR"
+  fi
+  # the hotspot's interface, watched by the Network screen
+  module_installed network && env_set NETWORK_IFACE "${WIFI_IFACE:-wlan0}"
+  return 0
+}
+
+# install_outpost - install.sh as on any device, unattended and offline.
+install_outpost() {
+  log "Installing Outpost (offline: everything is on the image)"
+  as_outpost env OUTPOST_OFFLINE_INSTALL=true OUTPOST_HOST_HELPERS=external UI_PLAIN=true \
+    ./install.sh --yes --processes --plain </dev/null
+}
+
+# write_fallback_env - the hotspot's settings (root only), once: a later
+# edit by hand is kept.
+write_fallback_env() {
+  local key="$HOTSPOT_PASSWORD"
+  [[ -f "$FALLBACK_ENV" ]] && return 0
+  if [[ -z "$key" ]]; then
+    key="$(LC_ALL=C tr -dc 'A-HJ-NP-Za-km-z2-9' </dev/urandom 2>/dev/null | head -c 12 || true)"
+    (( ${#key} == 12 )) || die "Could not make a hotspot password."
+    printf '%s\n' "$key" >"$STATE_DIR/hotspot-password.generated"
+    chmod 600 "$STATE_DIR/hotspot-password.generated"
+  fi
+  (
+    umask 077
+    printf '# Written by outpost-firstboot (Outpost OS image); see %s\n' "$ROOT_DIR/host/hotspot-pi/hotspot-fallback.env.example"
+    printf 'WIFI_IFACE=%s\n' "${WIFI_IFACE:-wlan0}"
+    printf 'PREFERRED_SSID="%s"\nPREFERRED_PASSWORD="%s"\n' "$WIFI_SSID" "$WIFI_PASSWORD"
+    printf 'HOTSPOT_SSID="%s"\nHOTSPOT_PASSWORD="%s"\n' "${HOTSPOT_SSID:-Outpost}" "$key"
+  ) >"$FALLBACK_ENV"
+}
+
+# host_helpers [first] - what needs root, from the checkout's host/: the
+# hotspot fallback and its name (at the first start when HOTSPOT=on, later
+# when they are installed), the Network module's guard. Every installer
+# keeps its current settings when re-run (later runs: after an update).
+host_helpers() {
+  local first="${1:-}" port net_dir hotspot=false
+  local -a args=()
+  port="$(env_get PORT)"; port="${port:-8080}"
+  if [[ "$first" == first ]]; then
+    [[ "$HOTSPOT" == on ]] && hotspot=true
+    args=(--name "${HOTSPOT_NAME:-outpost}" --portal "${PORTAL:-popup}")
+  elif [[ -f /etc/systemd/system/hotspot-fallback.service ]]; then
+    hotspot=true
+  fi
+  if [[ "$hotspot" == true ]]; then
+    [[ "$first" == first ]] && write_fallback_env
+    "$ROOT_DIR/host/hotspot-pi/install-hotspot-fallback.sh" >/dev/null
+    log "Hotspot fallback installed"
+    if [[ "$first" == first || -f /etc/outpost-hotspot-name.env ]]; then
+      "$ROOT_DIR/host/hotspot-name/install-hotspot-name.sh" ${args[@]+"${args[@]}"} --port "$port" >/dev/null
+      log "Hotspot name and captive portal installed"
+    fi
+  fi
+  if module_installed network; then
+    net_dir="$(abs_dir "$(env_get NETWORK_DATA_DIR)")"
+    if [[ -d "$net_dir" ]]; then
+      "$ROOT_DIR/host/network-guard/install-network-guard.sh" --data-dir "$net_dir" >/dev/null
+      log "Network guard installed"
+    else
+      log "WARNING: $net_dir is missing: the Network guard was not installed."
+    fi
+  fi
+}
+
+# setup_code - the code that creates the admin account (while none exists).
+setup_code() {
+  local dir i
+  dir="$(abs_dir "$(env_get CORE_DATA_DIR)")"
+  [[ -n "$(env_get CORE_DATA_DIR)" ]] || dir="$ROOT_DIR/data/core"
+  for i in $(seq 1 60); do
+    [[ -f "$dir/users.json" && ! -f "$dir/setup.code" ]] && return 0
+    if [[ -s "$dir/setup.code" ]]; then
+      tr -cd 'A-Za-z0-9-' <"$dir/setup.code"
+      return 0
+    fi
+    sleep 1
+  done
+}
+
+# write_report [failed] - outpost-setup.txt on the boot partition and the
+# note on the Pi's screen (before the login prompt).
+write_report() {
+  local failed="${1:-}" port name ssid key="" code ips text portal hotspot_port
+  port="$(env_get PORT)"; port="${port:-8080}"
+  ips="$(ip -4 -o addr show scope global 2>/dev/null | awk '{sub(/\/.*/, "", $4); print $4}' | tr '\n' ' ')"
+  if [[ -n "$failed" ]]; then
+    text="Outpost: the first start FAILED. It is tried again at the next start.
+
+What went wrong is in $LOG_FILE on the Pi; its end:
+
+$(tail -n 25 "$LOG_FILE" 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g')
+"
+  else
+    name="$(sed -n 's/^NAME=//p' /etc/outpost-hotspot-name.env 2>/dev/null | head -n 1)"
+    portal="$(sed -n 's/^PORTAL=//p' /etc/outpost-hotspot-name.env 2>/dev/null | head -n 1)"
+    ssid="$(sed -n 's/^HOTSPOT_SSID="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$FALLBACK_ENV" 2>/dev/null | head -n 1)"
+    [[ -f "$STATE_DIR/hotspot-password.generated" ]] && key="$(cat "$STATE_DIR/hotspot-password.generated")"
+    code="$(setup_code)"
+    # the captive portal also answers on port 80
+    hotspot_port=""
+    [[ "${portal:-off}" == off ]] && hotspot_port=":$port"
+    text="Outpost is installed.
+
+Open it from a phone or laptop:
+"
+    if [[ -n "$ssid" ]]; then
+      text+="
+  1. When the Pi has no other Wi-Fi it opens its own hotspot:
+       Wi-Fi name:  $ssid
+       Password:    ${key:-the one you set in outpost.conf}
+     (a phone may show Outpost by itself once it has joined)
+  2. Open http://${name:-outpost}.local$hotspot_port on the hotspot
+"
+    fi
+    text+="
+  On the same network as the Pi:
+       http://$(hostname).local:$port"
+    local ip
+    for ip in $ips; do
+      text+="
+       http://$ip:$port"
+    done
+    text+="
+"
+    if [[ -n "$code" ]]; then
+      text+="
+The first visit creates the admin account. It asks for this setup code:
+
+       $code
+
+(sudo outpost users setup-code shows it again while no account exists.)
+"
+    fi
+    text+="
+On the Pi: sudo outpost status | logs | users | update ... (sudo outpost help)
+"
+  fi
+  printf '%s' "$text" | sed 's/$/\r/' >"$REPORT.tmp" && mv -f "$REPORT.tmp" "$REPORT"
+  # agetty reads \ as an escape: none in what it shows
+  mkdir -p "$(dirname "$ISSUE_FILE")"
+  printf '\n%s\n' "${text//\\/\/}" >"$ISSUE_FILE"
+}
+
+# ------------------------------------------------------------------- main --
+
+case "${1:-}" in
+  --host-helpers)
+    host_helpers
+    exit 0
+    ;;
+  --report)
+    write_report
+    exit 0
+    ;;
+  "") ;;
+  -h|--help) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  *) echo "Unknown option: $1" >&2; exit 1 ;;
+esac
+
+if [[ -f "$DONE_FILE" ]]; then
+  log "Already done ($DONE_FILE)."
+  exit 0
+fi
+mkdir -p "$STATE_DIR"
+chmod 700 "$STATE_DIR"
+exec > >(tee -a "$LOG_FILE") 2>&1
+log "First start of the Outpost OS image ($(sed -n 's/^OUTPOST_VERSION=//p' /etc/outpost-image 2>/dev/null))"
+
+on_exit() {
+  local rc=$?
+  if [[ $rc -ne 0 ]]; then
+    log "The first start failed (exit $rc); it runs again at the next start."
+    write_report failed || true
+  fi
+}
+trap on_exit EXIT
+
+read_conf
+check_conf
+wifi_country
+user_manager
+prepare_env
+install_outpost
+host_helpers first
+if [[ "$HOTSPOT" == on ]]; then
+  # no reboot needed: joins WIFI_SSID or a Wi-Fi of its own, else the hotspot
+  systemctl start --no-block hotspot-fallback.service
+fi
+write_report
+forget_passwords
+touch "$DONE_FILE"
+systemctl disable outpost-firstboot.service >/dev/null 2>&1 || true
+log "Done. How to open Outpost: $REPORT"

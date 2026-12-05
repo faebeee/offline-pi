@@ -74,6 +74,8 @@ host/hotspot-pi/         # host-level utility, no container (see below)
 host/network-guard/      # host-level: enforces the network module's block list (root)
 host/hotspot-name/       # host-level: <name>.local and the captive portal on the hotspot (avahi + dnsmasq + nft, root)
 host/usb-storage/        # host-level: automount a USB drive (fstab + udev)
+image/                   # the Outpost OS image: Raspberry Pi OS + Outpost, installed offline at first start
+.github/workflows/os-image.yml # CI: builds the image (arm64) per push to main (artifact) and per release
 docs/                    # the documentation (Markdown chapters), shown by Info
 data/                    # gitignored default home of every *_DIR
 ```
@@ -682,6 +684,32 @@ then sources `lib/common.sh` (and what else it needs).
   over `podman-compose`. On macOS it always uses `podman-compose` (`podman
   compose` may hand over to Docker Compose, which resolves bind mounts such
   as `/` on the Mac, not in the VM) and adds `-f compose.macos.yml`.
+
+### Outpost OS image (`image/`)
+
+`sudo image/build-image.sh` builds a Raspberry Pi OS Lite image with
+Outpost on it (process mode, built, every module's tools, the map fonts,
+`APT_PACKAGES` of `image/image.lock`); details in `image/README.md`. Its
+first start (`image/files/outpost-firstboot`, root) runs `./install.sh
+--yes --processes` as the account `outpost` **without internet**, then the
+host helpers as root. Rules:
+
+- **Nothing the install fetches may be missing from the image.** Every
+  download path in `lib/runtime.sh` checks `runtime_offline` (refuses it
+  under `OUTPOST_OFFLINE_INSTALL=true`); a new download in an install or
+  start step gets the same check, and its file goes onto the image
+  (`prepare-outpost.sh`, `image.lock`). A new apt package an installer or
+  host helper needs goes into `APT_PACKAGES`. `verify-offline.sh` proves
+  it in every build, with the network cut off.
+- **Nothing per device on the image**: no `.env`, no data folder (accounts,
+  setup code, TLS authority, instance id are made at the first start;
+  `verify-offline.sh` checks).
+- A host helper the install would offer with sudo checks
+  `OUTPOST_HOST_HELPERS=external` (`network_helpers_external`): the image
+  installs it as root afterwards (`outpost-firstboot --host-helpers`, also
+  after `outpost install|update`).
+- Inputs pinned like the rest (base image and fonts by SHA-256); the
+  scripts in `image/files/` have no `.sh` and are listed in `ci.yml`.
 
 ### Logging & prompts
 
