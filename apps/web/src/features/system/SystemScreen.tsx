@@ -30,6 +30,7 @@ import "./system.css";
 import { fixed } from "../../app/format";
 import { formatList, useT, type T } from "../../app/i18n";
 import { systemMessages } from "./messages";
+import { ModuleSwitches } from "../modules/ModuleSwitches";
 
 type ST = T<(typeof systemMessages)["en"]>;
 
@@ -552,6 +553,7 @@ function Dashboard({
           />
         </article>
 
+        <ModuleSwitches />
         <ContainersCard info={s.containers} />
         <ConnectionsCard conn={s.connections} />
 

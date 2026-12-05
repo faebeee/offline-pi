@@ -16,7 +16,7 @@ downloads).
 ## Modules
 
 Core always runs; the other modules are chosen at install and switched on
-and off on the dashboard.
+and off on the System screen.
 
 | Module | Screen | API | Internal port | Description |
 |---|---|---|---|---|
@@ -154,7 +154,7 @@ their old images.
 What a new version changes is in the [changelog](docs/07-changelog.md).
 
 Outpost starts by itself when the host boots (a systemd user unit,
-`outpost.service`) and stops cleanly at shutdown. Switching a module off on the dashboard
+`outpost.service`) and stops cleanly at shutdown. Switching a module off on the System screen
 stops its container; it stays off until it is switched on again. A crashed
 container is restarted by Podman.
 

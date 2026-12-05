@@ -41,7 +41,7 @@ on the home page.
 
 | Module | Screen | What it does |
 |---|---|---|
-| Home | `/` | Every installed module as a tile, with on/off switches. |
+| Home | `/` | The dashboard: condition, map, alerts, system health, log, board, missions and supplies. |
 | Maps | `/maps` | Self-hosted vector maps: download a region once, then pan, zoom and search without internet. |
 | Network | `/network` | Who is on the Pi's Wi-Fi hotspot: MAC address, vendor, IP, signal; block and unblock devices. |
 | Files | `/files` | A shared folder on the Pi: upload, download and share files with everyone on its network. |

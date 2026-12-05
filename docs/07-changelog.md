@@ -11,7 +11,13 @@ under **Unreleased**.
 
 ## Unreleased
 
-Nothing yet.
+### Added
+
+- Home is now a tactical dashboard: a status bar with the condition (green, amber, red) and key figures, a map with saved places and the waypoints of open missions, what needs a look (expired or low supplies, water below your target, active and upcoming missions, open needs; for admins also under-voltage, a full disk, heat, memory and modules that should run but don't), the system's health (power, temperature, CPU, memory, disk, internet, modules, the last hour), a log of what happened (posts, missions, notes, supplies, places, power events; for admins also the activity log), and a short view of the board, missions and supplies. Every app is listed in the status bar with its state, the ones that are not running first; the module tiles are gone from Home.
+
+### Changed
+
+- The on/off switches for modules moved from Home to the System screen (Modules on this Pi, admins only).
 
 ## 0.8.0 (2026-12-04)
 

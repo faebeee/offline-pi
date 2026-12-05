@@ -108,6 +108,14 @@ export class MissionsStore implements OnModuleInit {
       .map((m) => this.summary(m));
   }
 
+  /** When each mission was made and last changed, and by whom: the dashboard's log. */
+  journal(): { id: string; title: string; status: MissionSummary['status']; createdAt: number; updatedAt: number; by: string | null }[] {
+    return this.data.missions.map((m) => ({
+      id: m.id, title: m.title, status: m.status, createdAt: m.createdAt, updatedAt: m.updatedAt,
+      by: m.createdBy?.name ?? (m.origin === this.instance.id ? null : m.originName),
+    }));
+  }
+
   /** The waypoints of every open mission (planning, ready, active): the Maps screen's mission layer. */
   waypoints(): MissionWaypoint[] {
     return this.data.missions

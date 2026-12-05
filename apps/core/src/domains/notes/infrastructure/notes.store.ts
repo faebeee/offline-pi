@@ -142,6 +142,14 @@ export class NotesStore implements OnModuleInit {
     return [...this.data.notes].sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }) || a.createdAt - b.createdAt).map((n) => this.summary(n));
   }
 
+  /** When each note was made and last changed, and by whom: the dashboard's log. */
+  journal(): { id: string; title: string; createdAt: number; updatedAt: number; by: string | null }[] {
+    return this.data.notes.map((n) => ({
+      id: n.id, title: n.title, createdAt: n.createdAt, updatedAt: n.updatedAt,
+      by: n.createdBy?.name ?? (n.origin === this.instance.id ? null : n.originName),
+    }));
+  }
+
   /** Every note's title and plain text, for the overall search (domain search). */
   texts(): { id: string; title: string; text: string; updatedAt: number }[] {
     return this.data.notes.map((n) => ({ id: n.id, title: n.title, text: n.text, updatedAt: n.updatedAt }));

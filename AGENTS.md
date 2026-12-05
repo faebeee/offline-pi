@@ -157,7 +157,8 @@ core ──HTTP──> the host's Ollama :11434 (Assistant, if set up)
   core's image carries them, checksum-pinned (`apps/core/Dockerfile`,
   stage `tools`). The browser only ever talks to one origin: no CORS, no
   ports in links.
-- **Start/stop**: which installed modules run is chosen on the dashboard
+- **Start/stop**: which installed modules run is chosen on the System
+  screen (`ModuleSwitches`)
   and stored in `CORE_DATA_DIR/modules.json` (the modules switched
   *off*). A domain that runs a process for its module calls
   `ModulesService.attach(id, { state, start, stop })` (start must be
@@ -640,7 +641,7 @@ then sources `lib/common.sh` (and what else it needs).
   folder and gets the new images. Never discards local commits or changes; prints the
   `git reset --hard <old> && ./start.sh` way back.
 - **`manage.sh`**: `status`, `start|stop <module>` (through core's API, so
-  the dashboard state stays right), `logs [module]`, `autostart
+  the System screen's switches stay right), `logs [module]`, `autostart
   on|off|status`, `users` (accounts and roles), `users reset-password
   NAME` (hidden prompt twice, logs the account out everywhere; the way back
   from a forgotten admin password), `<module> <cmd>`.

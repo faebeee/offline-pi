@@ -14,6 +14,6 @@ import { SystemEvents } from './system.events';
 @Module({
   controllers: [SystemController, PackageController, BackupController],
   providers: [CollectorService, HistoryService, InternetService, UpdateService, PackageService, BackupService, SystemEvents],
-  exports: [CollectorService, InternetService, UpdateService],
+  exports: [CollectorService, InternetService, UpdateService, HistoryService],
 })
 export class SystemModule {}

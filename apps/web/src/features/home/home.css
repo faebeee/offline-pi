@@ -1,0 +1,401 @@
+/* Home: the tactical dashboard. Layout only, tokens only (components from @outpost/ui). */
+
+/* ------------------------------------------------------------ status bar */
+
+.dash-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-4);
+  margin-block: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--ok);
+  background: var(--s1);
+}
+
+.dash-status.is-cau { border-left-color: var(--cau); }
+.dash-status.is-crit { border-left-color: var(--crit); }
+
+.dash-condition {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 220px;
+  flex: 1 1 220px;
+}
+
+.dash-condition-title {
+  font: 700 20px/24px var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dash-figs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: var(--space-2);
+  flex: 3 1 420px;
+}
+
+.dash-fig {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: inherit;
+  text-decoration: none;
+}
+
+a.dash-fig:hover {
+  border-color: var(--line2);
+}
+
+.dash-fig-value {
+  font: 600 18px/22px var(--font-mono);
+}
+
+/* the apps: a row across the bottom of the status bar, the ones that don't run first */
+.dash-apps {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.dash-apps-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dash-app {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: inherit;
+  text-decoration: none;
+}
+
+.dash-app:hover {
+  border-color: var(--line2);
+}
+
+.dash-app.is-crit { border-color: var(--crit); }
+.dash-app.is-cau { border-color: var(--cau); }
+.dash-app.is-off { color: var(--fg2); }
+
+/* ----------------------------------------------------------------- grid */
+
+.dash-grid {
+  display: grid;
+  gap: var(--space-4);
+  margin-block: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "alerts"
+    "map"
+    "system"
+    "log"
+    "short";
+}
+
+.dash-area-map { grid-area: map; }
+.dash-area-alerts { grid-area: alerts; }
+.dash-area-system { grid-area: system; }
+.dash-area-log { grid-area: log; }
+.dash-area-short {
+  grid-area: short;
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+@media (min-width: 1000px) {
+  /* map and log on the left, alerts and system on the right; the short views in a row under them */
+  .dash-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-areas:
+      "map alerts"
+      "map system"
+      "log system"
+      "short short";
+    grid-template-rows: auto 1fr auto auto;
+  }
+
+  .dash-area-short {
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+}
+
+.dash-grid > div {
+  min-width: 0;
+}
+
+.dash-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.dash-panel .help {
+  margin: 0;
+}
+
+/* ------------------------------------------------------------------ map */
+
+.dash-map-canvas {
+  flex: 1 1 auto;
+  height: 360px;
+  border: 1px solid var(--line);
+  background: var(--map, var(--bg));
+}
+
+@media (min-width: 1000px) {
+  /* as tall as the alerts and system beside it, at least 440 px */
+  .dash-map-canvas {
+    height: auto;
+    min-height: 440px;
+  }
+}
+
+.dash-map-note {
+  display: grid;
+  min-height: 160px;
+  place-items: center;
+  border: 1px dashed var(--line);
+  padding: var(--space-4);
+  text-align: center;
+}
+
+/* --------------------------------------------------------------- alerts */
+
+/* the most urgent rows stand out: a coloured edge */
+.dash-alerts .dash-tone-crit .row {
+  box-shadow: inset 3px 0 0 var(--crit);
+}
+
+.dash-alerts .dash-tone-cau .row {
+  box-shadow: inset 3px 0 0 var(--cau);
+}
+
+/* the sentences are the point: wrap them rather than cut them off */
+.dash-alerts .row-title {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+}
+
+.dash-clear {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-left: 3px solid var(--ok);
+  background: var(--bg);
+}
+
+/* --------------------------------------------------------------- system */
+
+.dash-checks {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dash-check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "icon name value"
+    "icon cells cells";
+  align-items: center;
+  column-gap: var(--space-2);
+  row-gap: var(--space-1);
+}
+
+.dash-check > .icon,
+.dash-check > svg {
+  grid-area: icon;
+}
+
+.dash-check-name {
+  grid-area: name;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg2);
+}
+
+.dash-check-value {
+  grid-area: value;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  text-align: right;
+}
+
+.dash-check.is-cau .dash-check-value { color: var(--cau); }
+.dash-check.is-crit .dash-check-value { color: var(--crit); }
+.dash-check.is-off .dash-check-value { color: var(--fg3); }
+
+.dash-check > .cells,
+.dash-check > span[aria-hidden] {
+  grid-area: cells;
+}
+
+.dash-check > .cells {
+  height: 6px;
+}
+
+.dash-spark {
+  margin: 0;
+}
+
+.dash-spark svg {
+  display: block;
+  width: 100%;
+  height: 48px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.dash-spark path {
+  fill: none;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.dash-spark-cpu { stroke: var(--info); }
+
+.dash-spark-temp {
+  stroke: var(--acc);
+  stroke-dasharray: 4 3;
+}
+
+.dash-system-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+
+.dash-system-link {
+  margin-left: auto;
+  color: var(--acc);
+}
+
+/* ------------------------------------------------------------------ log */
+
+.dash-log-scroll {
+  max-height: 520px;
+  overflow-y: auto;
+  padding-right: var(--space-1);
+}
+
+.dash-log-day {
+  position: sticky;
+  top: 0;
+  margin: 0;
+  padding: var(--space-2) 0 var(--space-1);
+  background: var(--s1);
+}
+
+.dash-log-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-left: 1px solid var(--line);
+  margin-left: 22px;
+}
+
+.dash-log-entry {
+  position: relative;
+}
+
+/* a tick on the time line, coloured by tone */
+.dash-log-entry::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: -4px;
+  width: 7px;
+  height: 7px;
+  background: var(--s3);
+}
+
+.dash-log-entry.is-ok::before { background: var(--ok); }
+.dash-log-entry.is-cau::before { background: var(--cau); }
+.dash-log-entry.is-crit::before { background: var(--crit); }
+
+.dash-log-row {
+  display: grid;
+  grid-template-columns: max-content auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  color: inherit;
+  text-decoration: none;
+}
+
+a.dash-log-row:hover {
+  background: var(--s2);
+}
+
+.dash-log-time {
+  min-width: 5ch;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg2);
+}
+
+.dash-log-row > svg {
+  align-self: center;
+}
+
+.dash-log-text {
+  overflow-wrap: anywhere;
+}
+
+.dash-log-by {
+  color: var(--fg2);
+  font-size: 13px;
+}
+
+/* -------------------------------------------------------- short views */
+
+.dash-short-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dash-counts {
+  margin: 0;
+}
+
+
+/* the log's explanation is for wide screens; on a phone the heading is enough */
+@media (max-width: 600px) {
+  .dash-log .card-head .label {
+    display: none;
+  }
+}

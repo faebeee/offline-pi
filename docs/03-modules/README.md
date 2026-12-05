@@ -131,7 +131,7 @@ Only admins can start and stop modules. See
 
 ## Pages
 
-- [Home](01-home.md): the module tiles, their state badges and the switches
+- [Home](01-home.md): the dashboard: condition, situation map, alerts, system health, log, and the apps that are not running
   to start and stop modules.
 - [Maps](02-maps.md): download map regions once, then use them offline,
   with saved places.

@@ -4021,6 +4021,28 @@
           "search"
         ]
       }
+    },
+    "/api/dashboard": {
+      "get": {
+        "operationId": "dashboardGet",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What needs a look, pinned and new posts, open missions, urgent supplies and recent notes.",
+        "tags": [
+          "dashboard"
+        ]
+      }
     }
   },
   "info": {
@@ -10474,6 +10496,399 @@
           "q",
           "hits",
           "skipped"
+        ]
+      },
+      "AttentionItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "stable key, e.g. \"supplies.expired\" or \"mission.active:<id>\""
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "system.power",
+              "system.disk",
+              "system.temp",
+              "system.memory",
+              "supplies.expired",
+              "supplies.water",
+              "supplies.expiring",
+              "supplies.low",
+              "mission.active",
+              "mission.soon",
+              "board.needs"
+            ]
+          },
+          "tone": {
+            "type": "string",
+            "description": "crit: act now; cau: soon; info: good to know",
+            "enum": [
+              "info",
+              "crit",
+              "cau"
+            ]
+          },
+          "value": {
+            "type": "number",
+            "description": "the number the sentence is about: a count, days of water, percent or °C (0 for a mission)"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "a name the sentence mentions (a mission's title), else null"
+          },
+          "at": {
+            "type": "string",
+            "nullable": true,
+            "description": "a mission's start as entered (YYYY-MM-DDTHH:MM, the outpost's local time), else null"
+          },
+          "link": {
+            "type": "string",
+            "description": "where to look: a path in the web app, e.g. \"/supplies\" or \"/missions?id=<id>\""
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "tone",
+          "value",
+          "name",
+          "at",
+          "link"
+        ]
+      },
+      "DashboardLogEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "stable key"
+          },
+          "at": {
+            "type": "number",
+            "description": "seconds since epoch"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "power",
+              "board.posted",
+              "board.updated",
+              "board.done",
+              "mission.created",
+              "mission.updated",
+              "note.created",
+              "note.updated",
+              "supply.updated",
+              "place.added",
+              "place.updated",
+              "activity"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "description": "what it is about: a post's, mission's, note's, item's or place's name; for \"activity\" its target"
+          },
+          "by": {
+            "type": "string",
+            "nullable": true,
+            "description": "who did it (an account or another outpost), when known"
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true,
+            "description": "more about it: a post's kind (notice, need, ...), a mission's status,\na power event (\"under-voltage:on\"), an activity's action (\"files.delete\")"
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "info",
+              "ok",
+              "crit",
+              "cau"
+            ]
+          },
+          "link": {
+            "type": "string",
+            "nullable": true,
+            "description": "where to look in the web app, else null"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "kind",
+          "title",
+          "by",
+          "detail",
+          "tone",
+          "link"
+        ]
+      },
+      "DashboardCheck": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "power",
+              "cpu",
+              "disk",
+              "memory",
+              "internet",
+              "modules",
+              "temperature"
+            ]
+          },
+          "tone": {
+            "type": "string",
+            "description": "ok, cau, crit; off: no reading (not a Pi, check switched off)",
+            "enum": [
+              "off",
+              "ok",
+              "crit",
+              "cau"
+            ]
+          },
+          "value": {
+            "type": "number",
+            "nullable": true,
+            "description": "volts, °C, percent; modules: how many run; internet: null"
+          },
+          "of": {
+            "type": "number",
+            "nullable": true,
+            "description": "modules: how many should run; else null"
+          },
+          "state": {
+            "type": "string",
+            "nullable": true,
+            "description": "internet: online, offline, checking, disabled; else null"
+          }
+        },
+        "required": [
+          "id",
+          "tone",
+          "value",
+          "of",
+          "state"
+        ]
+      },
+      "DashboardPoint": {
+        "type": "object",
+        "properties": {
+          "t": {
+            "type": "number",
+            "description": "ms since epoch"
+          },
+          "cpu": {
+            "type": "number",
+            "nullable": true
+          },
+          "temp": {
+            "type": "number",
+            "nullable": true
+          },
+          "mem": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "t",
+          "cpu",
+          "temp",
+          "mem"
+        ]
+      },
+      "DashboardSystem": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "description": "the worst of the checks",
+            "enum": [
+              "ok",
+              "crit",
+              "cau"
+            ]
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardCheck"
+            }
+          },
+          "uptimeSec": {
+            "type": "number",
+            "nullable": true
+          },
+          "troubleSinceBoot": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "the Pi reported under-voltage or throttling since it booted (null: not a Pi)"
+          },
+          "powerEvents": {
+            "type": "number",
+            "description": "power events in the last 24 hours"
+          },
+          "history": {
+            "description": "the last hour, one point a minute",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardPoint"
+            }
+          }
+        },
+        "required": [
+          "level",
+          "checks",
+          "uptimeSec",
+          "troubleSinceBoot",
+          "powerEvents",
+          "history"
+        ]
+      },
+      "DashboardBoard": {
+        "type": "object",
+        "properties": {
+          "posts": {
+            "description": "pinned posts that are still open, then the newest open ones",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardPost"
+            }
+          },
+          "kinds": {
+            "description": "open and done posts per kind",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BoardKinds"
+              }
+            ]
+          }
+        },
+        "required": [
+          "posts",
+          "kinds"
+        ]
+      },
+      "DashboardMissions": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "description": "active, ready and planning missions: active first, then by start",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissionSummary"
+            }
+          },
+          "openCount": {
+            "type": "number",
+            "description": "how many there are in all (open ones beyond the list included)"
+          },
+          "activeCount": {
+            "type": "number",
+            "description": "how many of them are active"
+          }
+        },
+        "required": [
+          "open",
+          "openCount",
+          "activeCount"
+        ]
+      },
+      "DashboardSupplies": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/SuppliesStatus"
+          },
+          "urgent": {
+            "description": "expired, then expiring (soonest first), then low items",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplyItem"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "urgent"
+        ]
+      },
+      "Dashboard": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "this outpost's name (as other outposts see it)"
+          },
+          "generatedAt": {
+            "type": "number",
+            "description": "seconds since epoch, like every other time in the API"
+          },
+          "attention": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttentionItem"
+            }
+          },
+          "log": {
+            "description": "the newest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardLogEntry"
+            }
+          },
+          "system": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardSystem"
+              }
+            ]
+          },
+          "board": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardBoard"
+              }
+            ]
+          },
+          "missions": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardMissions"
+              }
+            ]
+          },
+          "supplies": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DashboardSupplies"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "generatedAt",
+          "attention",
+          "log",
+          "system",
+          "board",
+          "missions",
+          "supplies"
         ]
       },
       "MissionsChanged": {

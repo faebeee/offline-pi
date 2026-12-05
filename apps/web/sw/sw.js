@@ -21,6 +21,8 @@ const SAVED = "x-outpost-saved";
 const KEEP = [
   /^\/api\/auth\/state$/,
   /^\/api\/modules$/,
+  // Home's digest (every account; an admin's also names the Pi's state, dropped on logout like the rest)
+  /^\/api\/dashboard$/,
   /^\/api\/board\/(status|posts)$/,
   /^\/api\/notes$/,
   /^\/api\/notes\/[^/]+$/,

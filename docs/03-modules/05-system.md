@@ -68,6 +68,7 @@ into it.
 | Memory | Used, available and total memory, swap, and a usage chart |
 | Storage | Every disk (SD card, SSD, boot partition) with a fill bar, free space, device and file system. `NEARLY FULL` from 90%, `FULL` from 95%. Also disk read and write speed |
 | Network | Download and upload speed per interface, the Wi-Fi signal (in dBm and percent), the Pi's IP addresses, and a throughput chart |
+| Modules on this Pi | Every optional module with its badge and an on/off switch. See below |
 | Apps and containers | Every container on the Pi: module, state, health, path or ports, uptime, CPU, memory and image |
 | Connections | Open ports and active network connections |
 | System | Hostname, model, OS, kernel, architecture, uptime, processes and the time of the last reading |
@@ -80,6 +81,66 @@ Values the Pi cannot measure show `--` or `n/a`. Voltage and throttle
 readings need the Pi's firmware tool (`vcgencmd`); on other hardware they
 show as unavailable.
 
+### Badge states
+
+The same badges appear in the switch list, in the status bar on [Home](01-home.md#status-bar) and on a module's screen when it is not running.
+
+| Badge | Colour | Meaning | What to do |
+|---|---|---|---|
+| `RUNNING` | Green | The module runs. The line under it says `On`, or `On (switched off)` if it runs although its switch is off | Nothing |
+| `STARTING` | Amber, striped | Core is starting it, or its health check has not passed yet | Wait a few seconds |
+| `STOPPING` | Amber, striped | Core is stopping it | Wait |
+| `OFF` | Grey | Switched off on purpose | Switch it on if you need it |
+| `STOPPED` | Red | Switched on, but not running. The line shows the error, or `Switched on but not running` | Check [Logs](06-logs.md), then switch it off and on again |
+| `UNHEALTHY` | Red | Running, but its health check fails | Check [Logs](06-logs.md) |
+| `NO CONTAINER` | Red | Installed, but its container is missing | Run `./start.sh` on the Pi |
+| `NOT CONFIGURED` | Amber | A setting the module needs (its `requires` in the manifest) is still empty | Run `./install.sh` on the Pi |
+| `NOT INSTALLED` | Grey | Not chosen during installation | Run `./install.sh` on the Pi and select it |
+
+### Modules on this Pi
+
+This card lists every optional module (Maps, Library, Network) with its
+badge, a short status line and an on/off switch. The card head shows how
+many installed modules are running, for example `2 OF 3 RUNNING`. Every
+app, with the state of those that don't run, is also in the status bar on
+[Home](01-home.md#status-bar), for every account.
+
+- Turn a switch on to start the module, off to stop it. The badge changes
+  to `STARTING` or `STOPPING` while core works.
+- A switch is disabled when the module is not installed, not configured,
+  busy, or when core cannot control containers. The line under the name
+  says why.
+- If starting or stopping fails, a red banner `Could not start <module>`
+  or `Could not stop <module>` shows the error.
+
+You can do the same from a terminal on the Pi with
+`./manage.sh start <module>` and `./manage.sh stop <module>`. See
+[Everyday commands](../04-operations/01-everyday-commands.md).
+
+#### What survives a reboot
+
+Your choice is stored on the Pi, not in the browser. A module you switched
+off stays off after a restart of the Pi or of Outpost, until you switch
+it on again. Outpost starts by itself when the Pi boots, and every module
+that is switched on is started again.
+
+Stopping a module never deletes its data. Maps regions, library books and
+saved places stay on disk.
+
+#### Adding or removing modules
+
+The switches only start and stop modules that are installed. To add or
+remove a module, run `./install.sh` on the Pi again and change your choice.
+See [Install](../02-installation/01-install.md).
+
+#### Admins and users
+
+Only admins can start and stop modules (see
+[Users and login](14-users.md#admins-and-users)), and only admins open the
+System screen. The START button on a module's screen, shown while it is
+not running, is for admins too; a user sees `Ask an admin to start it`
+there.
+
 ### Apps and containers
 
 The state badge is green for running, amber for paused or stopping and red
@@ -89,7 +150,7 @@ their screen.
 
 Optional modules have START and STOP buttons. STOP asks for a second press
 (CONFIRM STOP within 4 seconds). Core's own row says `This app`. This works
-like the switches on [Home](01-home.md), and only admins can use the
+like the switches under Modules on this Pi, and only admins can use the
 buttons.
 
 ### Backup
